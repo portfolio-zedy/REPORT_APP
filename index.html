@@ -2105,9 +2105,14 @@ async function loadRoster() {
     if (!Array.isArray(j.members)) throw new Error('The member database script is an older version that cannot send the member list.');
     S.roster = { members: j.members.map(m => Object.assign({}, m)), at: new Date() };
     pushRosterToCompiler(); renderStatus();
-    return { ok: true, msg: 'Loaded ' + S.roster.members.length.toLocaleString() + ' members.' };
+    S.people = null; let extra = '';
+    try {   // optional: the member details (phone, occupation, residence). Older database scripts simply do not have this action.
+      const r2 = await fetch(s.dbUrl + (s.dbUrl.includes('?') ? '&' : '?') + 'action=members&key=' + encodeURIComponent(key)), j2 = await r2.json();
+      if (j2 && j2.ok && Array.isArray(j2.members) && j2.members.length) { S.people = j2.members.map(m => Object.assign({}, m)); extra = ' Details (phone, occupation, residence) loaded for ' + S.people.length.toLocaleString() + ' people.'; }
+    } catch (e) { /* details are optional */ }
+    return { ok: true, msg: 'Loaded ' + S.roster.members.length.toLocaleString() + ' members.' + extra };
   } catch (e) {
-    S.roster = null; renderStatus();
+    S.roster = null; S.people = null; renderStatus();
     return { ok: false, msg: e && e.name === 'TypeError' ? 'Could not reach the member database. Check the link and your internet.' : (e.message || 'Failed') };
   }
 }
@@ -4475,6 +4480,8 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
   const sgn = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + fmt(Math.abs(v), 1);
   const tone = v => (v > 0.005 ? 'up' : v < -0.005 ? 'down' : '');
   const PHONE = /phone|mobile|whatsapp|\btel\b|contact/i;
+  const people = () => (S.people && S.people.length ? { members: S.people } : S.roster);      // detailed list first, the compiler roster otherwise
+  const LABELS = { phone: 'Phone', occupation: 'Occupation', state: 'State of residence', city: 'City / town' }, ORDER = ['phone', 'occupation', 'state', 'city'], HIDE = /^(submitted.?by|timestamp|id|row)$/i;
 
   function build() {
     const b = S.book; if (!b) return null;
@@ -4515,17 +4522,17 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
   }
 
   /* ---------- members ---------- */
-  const label = k => String(k).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, c => c.toUpperCase());
+  const label = k => LABELS[k] || String(k).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, c => c.toUpperCase());
   const val = (k, v) => { v = String(v).trim();
     if (PHONE.test(k) && /\d{6,}/.test(v)) return '<a href="tel:' + esc(v.replace(/[^\d+]/g, '')) + '">' + esc(v) + '</a>';
     if (/e-?mail/i.test(k) && /@/.test(v)) return '<a href="mailto:' + esc(v) + '">' + esc(v) + '</a>';
     return '<b>' + esc(v) + '</b>'; };
   function memberCard(m, extra) {
-    const keys = Object.keys(m).filter(k => k !== 'name' && k !== 'tribe' && String(m[k] === null || m[k] === undefined ? '' : m[k]).trim() && !/^n\/?a$/i.test(String(m[k]).trim()));
+    const keys = Object.keys(m).filter(k => k !== 'name' && k !== 'tribe' && !HIDE.test(k) && String(m[k] === null || m[k] === undefined ? '' : m[k]).trim() && !/^n\/?a$/i.test(String(m[k]).trim())).sort((a, b) => { const x = ORDER.indexOf(a), y = ORDER.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     return '<div class="mb"><div class="mb-h"><b>' + esc(m.name || 'No name') + '</b>' + (extra || '') + '</div>' + (keys.length ? '<div class="mb-g">' + keys.map(k => '<div><span>' + esc(label(k)) + '</span>' + val(k, m[k]) + '</div>').join('') + '</div>' : '') + '</div>'; }
   const onlyBasics = R => { const ks = new Set(); R.members.slice(0, 50).forEach(m => Object.keys(m).forEach(k => ks.add(k))); return [...ks].every(k => /^(tribe|name|state|city)$/.test(k)); };
   function membersSection(tribes, showTribe) {
-    const R = S.roster;
+    const R = people();
     if (!R) return '<div class="banner info"><span class="ic">i</span><div><b>The member database is not loaded.</b> Add its link and access key in Settings &gt; Member database, then tap <b>Test &amp; load roster</b>. The people in each tribe will show here.</div></div>';
     const set = new Set(tribes.map(t => t.n));
     X.mem = R.members.filter(m => set.has(tribeNo(m.tribe))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -4562,7 +4569,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
       else {
         const trs = tribesOf(e), sub = e.kind === 'hub' ? e.tribes : e.hubs; X.rows = sub;
         h = summary(e) + '<h4 class="dr-sub">' + (e.kind === 'hub' ? 'Tribes in this hub' : 'Hubs in this colony') + ' <small>' + sub.length + '</small></h4>' + (sub.length ? toolbar() + '<div id="drList"></div>' : '<div class="empty">None are mapped here yet.</div>') +
-          '<div class="row" style="margin-top:12px"><button type="button" class="btn accent" data-members="' + e.kind + ':' + esc(e.key) + '">Show all members (' + (S.roster ? S.roster.members.filter(m => trs.some(t => t.n === tribeNo(m.tribe))).length : 'roster not loaded') + ')</button></div>';
+          '<div class="row" style="margin-top:12px"><button type="button" class="btn accent" data-members="' + e.kind + ':' + esc(e.key) + '">Show all members (' + (people() ? people().members.filter(m => trs.some(t => t.n === tribeNo(m.tribe))).length : 'roster not loaded') + ')</button></div>';
       }
     }
     body.innerHTML = h; const sel = g('drSort'); if (sel) sel.value = X.sort;
@@ -4595,7 +4602,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
 
   /* ---------- search: also look inside the member database ---------- */
   function memberHits(q) {
-    const R = S.roster; if (!R) return null;
+    const R = people(); if (!R) return null;
     const f = srFold(q); if (f.length < 2) return [];
     const toks = f.split(' ').filter(Boolean), digits = q.replace(/\D/g, '');
     return R.members.filter(m => toks.every(t => srFold(m.name).includes(t)) || (digits.length >= 6 && Object.keys(m).some(k => PHONE.test(k) && String(m[k]).replace(/\D/g, '').includes(digits))));
