@@ -859,10 +859,11 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 </div>
 <div id="privacyCover" aria-hidden="true"><div class="lk-tile"><img alt="" id="coverImg"></div><h1>LBD <em>DAILY REPORT</em></h1></div>
 <div id="authScreen" class="on" role="dialog" aria-modal="true" aria-label="Admin sign in">
+  <div class="auth-bg" id="authNet" aria-hidden="true"><span class="beam b1"></span><span class="beam b2"></span></div>
   <div class="auth-wrap">
     <aside class="auth-side">
       <div class="as-brand"><span class="dr-tile"><img alt="" id="authLogo"></span><div><b>LBD</b><span class="s">Daily Report Tool</span></div></div>
-      <div class="as-copy"><h2>Admin access</h2><p>Follow attendance and ask for name or mapping updates. Every new admin is approved by the central admin before they can enter.</p>
+      <div class="as-copy"><div class="as-chip"><i></i>Live attendance network</div><h2>Admin access</h2><p>Follow attendance and ask for name or mapping updates. Every new admin is approved by the central admin before they can enter.</p>
         <ul><li>See live attendance and reports</li><li>Request updates, with a reason</li><li>The central admin approves every change</li></ul></div>
       <div class="as-foot">LIVING BY DESIGN NATION</div>
     </aside>
@@ -1716,7 +1717,7 @@ function head(title, sub, iso, kind) {
   return '<header class="rp-head"><div class="rp-brand"><img src="' + LOGO + '" alt=""><div class="wm"><b>LIVING BY DESIGN</b><span>NATION</span></div></div>' +
     '<div class="rp-title"><h1>' + esc(title) + '</h1>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '<span class="rp-date">' + esc(longDate(iso)) + '</span></div></header><div class="rp-rule"></div>';
 }
-const CUM_KINDS = ['tribe', 'hub', 'colony', 'league', 'nneoma'];
+const CUM_KINDS = ['tribe', 'hub', 'colony', 'league', 'nneoma', 'monthly'];
 function foot(iso, kind) {
   return '<footer class="rp-foot"><span>Prepared by ' + esc(S.settings.prepared || 'Data & HR Desk') + ' · Living by Design Nation</span><span>' + (CUM_KINDS.includes(kind) ? 'Bethel attendance · cumulative average to ' + esc(shortDate(iso)) : 'Bethel attendance · ' + esc(shortDate(iso)) + ' vs ' + esc(shortDate(prevIso(iso)))) + '</span></footer>';
 }
@@ -1924,6 +1925,60 @@ function reportBrief(D) {
 }
 
 /* ------------------------------------------------------------------ catalogue */
+/* ------------------------------------------------------------------ MONTHLY (month to date, as of the report day) */
+function monthlyData(iso) {
+  const b = S.book, di = b.dates.indexOf(iso); if (di < 0) return null;
+  const assoc = s => String(s || '').replace(/^DPT\.?\s+/i, '').trim();
+  const row = (id, who, base, vals, hasBase) => {
+    const avg = avgUpTo(vals, di), has = base !== null && base !== undefined && !isNaN(base);
+    return { id, who, base: hasBase && has ? base : null, avg, score: (hasBase && has && avg !== null) ? r2(avg - base) : null };
+  };
+  const tribes = b.tribes.map(t => row('Tribe ' + t.n, (t.chief || '') + (assoc(t.deputy) ? ' & ASSOCIATE ' + assoc(t.deputy) : ''), t.baseline, t.vals, true)).filter(r => r.avg !== null);
+  const hubs = b.hubs.map(h => row(h.label, (h.veteran || '') + (hubDeputyGet(h.n) ? ' & ASSOCIATE ' + hubDeputyGet(h.n) : ''), h.baseline, h.vals, true)).filter(r => r.avg !== null);
+  const colonies = b.colonies.map(c => row(c.name, c.regent || '', c.baseline, c.vals, true)).filter(r => r.avg !== null);
+  const districts = (isAdminRole() && S.area) ? [] : b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => row(d.name, d.mayor || '', null, d.vals, false)).filter(r => r.avg !== null);
+  return { iso, days: b.dates.slice(0, di + 1).filter((d, i) => b.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined)).length,
+    sections: [['Tribes', 'Tribe', 'Chief & associate', tribes, 'tribes'], ['Hubs', 'Hub', 'Veteran & associate', hubs, 'hubs'], ['Colonies', 'Colony', 'Regent & associate', colonies, 'colonies'], ['Districts', 'District', 'Mayor', districts, 'districts']].filter(x => x[3].length) };
+}
+const MONTHLY_PARTS = {
+  tribes:    { name: 'Monthly Tribes',    file: 'MONTHLY TRIBES REPORT',    color: '#2f7d5b', sub: 'Every tribe · cumulative average vs baseline', desc: 'Month to date for every tribe: chief and associate, baseline, cumulative average and cumulative average minus baseline.' },
+  hubs:      { name: 'Monthly Hubs',      file: 'MONTHLY HUBS REPORT',      color: '#5b4b8a', sub: 'Every hub · cumulative average vs baseline',   desc: 'Month to date for every hub: veteran and associate, baseline, cumulative average and cumulative average minus baseline.' },
+  colonies:  { name: 'Monthly Colonies',  file: 'MONTHLY COLONIES REPORT',  color: '#c9772b', sub: 'Every colony · cumulative average vs baseline', desc: 'Month to date for every colony: regent, baseline, cumulative average and cumulative average minus baseline.' },
+  districts: { name: 'Monthly Districts', file: 'MONTHLY DISTRICTS REPORT', color: '#3b5b92', sub: 'States and countries · cumulative average',     desc: 'Month to date for every district: mayor and cumulative average (districts have no baseline in the workbook).' }
+};
+function reportMonthly(D, only) {
+  const M = monthlyData(D.iso);
+  const mname = parseIso(D.iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
+  const secs = only ? M.sections.filter(x => x[4] === only) : M.sections, part = only ? MONTHLY_PARTS[only] : null;
+  const inner = (secs.length ? secs.map((x, k) => {
+    const rows = x[3];
+    return '<div style="' + (k ? 'break-before:page;' : '') + '">' + sec(x[0], 'month to date', rows.length) + table([
+      { h: x[1], td: 'name', w: '84px' }, { h: esc(x[2]), td: 'sub' },
+      { h: 'Baseline', cls: 'c', td: 'num', w: '62px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '78px' }, { h: 'Cumulative avg − baseline', cls: 'c', td: 'scorecell', w: '130px' }
+    ], rows.map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) + '</div>';
+  }).join('') : noData('Nothing to show here yet.')) + '<div class="rp-note">Cumulative average is the average attendance over the ' + M.days + ' day' + (M.days === 1 ? '' : 's') + ' recorded this month up to ' + esc(shortDate(D.iso)) + '. Score is cumulative average minus baseline: above zero means above baseline.' + (!only || only === 'districts' ? ' Districts have no baseline in the workbook, so only their cumulative average is shown.' : '') + '</div>';
+  return wrap('monthly', 'portrait', D.iso, (part ? part.name : 'Monthly') + ' Report · ' + mname, part ? part.sub : 'Tribes, hubs, colonies and districts · cumulative average vs baseline', inner);
+}
+function exportMonthlyCsv(only) {
+  const b = S.book; if (!b) { toast('The workbook is not connected.'); return; }
+  const M = monthlyData(S.expDate); if (!M || !M.sections.length) { toast('No numbers have been entered yet.'); return; }
+  only = (only && MONTHLY_PARTS[only]) ? only : '';
+  const secs = only ? M.sections.filter(x => x[4] === only) : M.sections; if (!secs.length) { toast('Nothing to export for this one yet.'); return; }
+  const nm = v => (v === null || v === undefined) ? '' : Number(Number(v).toFixed(2));
+  const out = [];
+  secs.forEach((x, k) => {
+    if (k) out.push([]);
+    out.push([x[0].toUpperCase() + ' · month to date, ' + M.iso]);
+    out.push([x[1], x[2], 'Baseline', 'Cumulative average', 'Cumulative average - baseline']);
+    x[3].forEach(r => out.push([r.id, r.who, nm(r.base), nm(r.avg), nm(r.score)]));
+  });
+  const esc2 = v => { v = String(v === null || v === undefined ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const text = '\ufeff' + out.map(r => r.map(esc2).join(',')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = 'LBD_monthly_' + (only ? only + '_' : '') + 'report_' + M.iso + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast((only ? MONTHLY_PARTS[only].name : 'Monthly report') + ' downloaded');
+}
+
 const DOCS = [
   { id: 'brief', name: 'Daily Brief', file: 'DAILY BRIEF', color: '#1f3a5f', orient: 'portrait', desc: 'NEW · one-page summary: headline, charts, movers and what needs attention.', build: reportBrief },
   { id: 'tribe', name: 'Daily Tribe Report', file: 'DAILY TRIBE REPORT', color: '#2f7d5b', orient: 'portrait', desc: 'Every tribe against its baseline: best, average and least, by cumulative average.', build: reportTribe },
@@ -1931,6 +1986,11 @@ const DOCS = [
   { id: 'district', name: 'Daily District Report', file: 'DAILY DISTRICT REPORT', color: '#3b5b92', orient: 'portrait', desc: 'States and countries, plus the "not in database" count.', build: reportDistrict },
   { id: 'colony', name: 'Daily Colony Report', file: 'DAILY COLONY REPORT', color: '#c9772b', orient: 'portrait', desc: 'The seven colonies ranked by cumulative average minus baseline.', build: reportColony },
   { id: 'league', name: 'Daily League Report', file: 'DAILY LEAGUE REPORT', color: '#1f3a5f', orient: 'portrait', desc: 'Colonies plus the five best and least hubs and tribes (districts by daily change).', build: reportLeague },
+  { id: 'monthly_tribes', group: 'monthly', part: 'tribes', name: MONTHLY_PARTS.tribes.name, file: MONTHLY_PARTS.tribes.file, color: MONTHLY_PARTS.tribes.color, orient: 'portrait', csv: true, desc: MONTHLY_PARTS.tribes.desc, build: D => reportMonthly(D, 'tribes') },
+  { id: 'monthly_hubs', group: 'monthly', part: 'hubs', name: MONTHLY_PARTS.hubs.name, file: MONTHLY_PARTS.hubs.file, color: MONTHLY_PARTS.hubs.color, orient: 'portrait', csv: true, desc: MONTHLY_PARTS.hubs.desc, build: D => reportMonthly(D, 'hubs') },
+  { id: 'monthly_colonies', group: 'monthly', part: 'colonies', name: MONTHLY_PARTS.colonies.name, file: MONTHLY_PARTS.colonies.file, color: MONTHLY_PARTS.colonies.color, orient: 'portrait', csv: true, desc: MONTHLY_PARTS.colonies.desc, build: D => reportMonthly(D, 'colonies') },
+  { id: 'monthly_districts', group: 'monthly', part: 'districts', name: MONTHLY_PARTS.districts.name, file: MONTHLY_PARTS.districts.file, color: MONTHLY_PARTS.districts.color, orient: 'portrait', csv: true, desc: MONTHLY_PARTS.districts.desc, build: D => reportMonthly(D, 'districts') },
+  { id: 'monthly', group: 'monthly', part: '', name: 'Monthly · all together', file: 'MONTHLY REPORT', color: '#0f766e', orient: 'portrait', csv: true, desc: 'Tribes, hubs, colonies and districts in one file, each on its own page.', build: D => reportMonthly(D) },
   { id: 'nneoma', name: "Chief Nneoma's Report", file: 'CHIEF NNEOMAS REPORT', color: '#2b6f77', orient: 'landscape', desc: 'Admin teams ranked by cumulative average minus baseline.', central: true, build: reportNneoma },
   { id: 'maps', name: "Map's Copy", file: 'MAPS COPY', color: '#3d4651', orient: 'landscape', desc: 'S/N, salary scale and overall performance against the workbook baselines.', central: true, build: reportMaps },
   { id: 'maps2', name: "Map's Copy · picked baseline", file: 'MAPS COPY FROM BASELINE', color: '#8a5a1c', orient: 'landscape', desc: 'Same layout, but you pick the baseline day: baseline is that day\'s attendance and the average is counted from that day.', central: true, build: reportMaps2 }
@@ -1958,7 +2018,7 @@ function renderStatus() {
   h += s.practice ? '<span class="chip practice">PRACTICE MODE</span>' : '';
   if (S.book) h += chip('ok', 'Workbook: ' + (S.book.workbook || 'connected'));
   else h += chip(S.bookErr ? 'bad' : 'warn', S.bookErr ? 'Workbook not reachable' : 'Workbook: connecting…');
-  h += S.roster ? chip('ok', 'Roster: ' + S.roster.members.length.toLocaleString() + ' members') : chip(s.practice ? 'warn' : 'warn', 'Roster not loaded');
+  h += S.people ? chip('ok', 'Members: ' + S.people.length.toLocaleString()) : (S.roster ? chip('ok', 'Roster: ' + S.roster.members.length.toLocaleString() + ' members') : chip('warn', 'Members not loaded'));
   $('statusChips').innerHTML = h;
   if (typeof afterStatus === 'function') afterStatus();
 }
@@ -2091,6 +2151,7 @@ async function loadPeople(quiet) {
   if (quiet && S.people) return;
   try { const r = await Engine.call('getMembers'); S.people = Array.isArray(r.members) ? r.members.map(m => Object.assign({}, m)) : null; S.peopleNote = r.note || ''; }
   catch (e) { S.people = null; S.peopleNote = /unknown action/i.test(e.message || '') ? 'The workbook script has no members action yet (add Members.gs).' : (e.message || ''); }
+  try { renderStatus(); } catch (e) {}
   if (S.page === 'search' && typeof renderSearch === 'function') renderSearch();
 }
 async function refreshBook(quiet) {
@@ -2416,9 +2477,16 @@ function renderExports() {
   bsel.innerHTML = days.map(d => '<option value="' + d + '"' + (d === S.settings.altBase ? ' selected' : '') + '>' + esc(longDate(d)) + '</option>').join('');
   const D = computeDay(b, S.expDate);
   $('expMsg').innerHTML = D.hasYesterday ? '' : '<div class="banner warn"><span class="ic">!</span><div>Yesterday (' + esc(shortDate(D.prev)) + ') has no numbers in the workbook, so scores for this day compare against zero.</div></div>';
-  $('docGrid').innerHTML = DOCS.filter(d => (!d.central || !isAdminRole()) && !(isAdminRole() && S.area && (d.id === 'district' || d.id === 'league'))).map(d => '<div class="doc" style="--c:' + d.color + '"><h4>' + esc(d.name) + '</h4><p>' + esc(d.desc) + '</p><div class="row"><button class="btn small ghost" data-prev="' + d.id + '">Preview</button>' + (isAdminRole() ? '' : '<button class="btn small" data-pdf="' + d.id + '">Save PDF</button>') + '</div></div>').join('');
-  $('docGrid').insertAdjacentHTML('beforeend', '<div class="doc" style="--c:#0f766e"><h4>Backend data</h4><p>The numbers behind the reports, straight from the workbook: every day recorded, the baseline, the average and cumulative minus baseline. Download as a spreadsheet (CSV).</p><div class="row">' + [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts']].map(t => '<button class="btn small ghost" data-be="' + t[0] + '">⬇ ' + t[1] + '</button>').join('') + '</div></div>');
+  const admin = isAdminRole(), gh = (t, h) => '<div class="doc-group"><h3>' + t + '</h3><span>' + h + '</span></div>';
+  const card = d => '<div class="doc" style="--c:' + d.color + '"><h4>' + esc(d.name) + '</h4><p>' + esc(d.desc) + '</p><div class="row"><button class="btn small ghost" data-prev="' + d.id + '">Preview</button>' + (admin ? '' : '<button class="btn small" data-pdf="' + d.id + '">Save PDF</button>' + (d.csv ? '<button class="btn small ghost" data-mcsv="' + (d.part || 'all') + '">⬇ CSV</button>' : '')) + '</div></div>';
+  const daily = DOCS.filter(d => !d.group && (!d.central || !admin) && !(admin && S.area && (d.id === 'district' || d.id === 'league')));
+  const MM = monthlyData(S.expDate), have = {}; ((MM && MM.sections) || []).forEach(x => have[x[4]] = 1);
+  const monthly = DOCS.filter(d => d.group === 'monthly' && (d.part ? have[d.part] : MM && MM.sections.length));
+  $('docGrid').innerHTML = gh('Daily reports', 'compared with the day before') + daily.map(card).join('') +
+    (monthly.length ? gh('Monthly reports', 'month to date, up to the day you picked') + monthly.map(card).join('') : '');
+  $('docGrid').insertAdjacentHTML('beforeend', gh('Data', 'for spreadsheets') + '<div class="doc" style="--c:#0f766e"><h4>Backend data</h4><p>The numbers behind the reports, straight from the workbook: every day recorded, the baseline, the average and cumulative minus baseline. Download as a spreadsheet (CSV).</p><div class="row">' + [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts']].map(t => '<button class="btn small ghost" data-be="' + t[0] + '">⬇ ' + t[1] + '</button>').join('') + '</div></div>');
   $('docGrid').querySelectorAll('[data-be]').forEach(x => x.onclick = () => exportBackendCsv(x.dataset.be));
+  $('docGrid').querySelectorAll('[data-mcsv]').forEach(x => x.onclick = () => exportMonthlyCsv(x.dataset.mcsv === 'all' ? '' : x.dataset.mcsv));
   $('docGrid').querySelectorAll('[data-prev]').forEach(x => x.onclick = () => previewDoc(x.dataset.prev));
   $('docGrid').querySelectorAll('[data-pdf]').forEach(x => x.onclick = () => printDocs([x.dataset.pdf]));
   const lead = document.querySelector('#page-exports .lead'); if (lead) lead.innerHTML = isAdminRole() ? 'Pick the day and preview any report. Reports can be viewed here; saving them is done by the central admin.' : 'Every report in one premium design. Pick the day, preview, then save the report as PDF. The file is named for you (for example <code class="k">OCTOBER 19 DAILY TRIBE REPORT</code>).';
@@ -3375,7 +3443,7 @@ $('ckDriveOpen').onclick = async () => {
   });
 
   /* ---- service worker (needs https or localhost) ---- */
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     navigator.serviceWorker.register('sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
         const w = reg.installing; if (!w) return;
@@ -4018,26 +4086,28 @@ function kpiSpark(vals) {
   const w = 200, h = 72, p = sparkSvg(vals, w, h, 10); if (!p) return '<svg viewBox="0 0 200 72"></svg>';
   const line = p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
   const last = p[p.length - 1];
-  return '<svg viewBox="0 0 200 72" preserveAspectRatio="none"><defs><linearGradient id="gSp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5bd5" stop-opacity=".28"/><stop offset="1" stop-color="#4f5bd5" stop-opacity="0"/></linearGradient></defs><path d="' + line + ' L' + last[0] + ' 72 L' + p[0][0] + ' 72Z" fill="url(#gSp)"/><path d="' + line + '" fill="none" stroke="#4f5bd5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="4" fill="#fff" stroke="#4f5bd5" stroke-width="2"/></svg>';
+  return '<svg viewBox="0 0 200 72" preserveAspectRatio="none"><defs><linearGradient id="gSp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb12e" stop-opacity=".42"/><stop offset="1" stop-color="#ff5a2e" stop-opacity="0"/></linearGradient><linearGradient id="gSpS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="0"><stop offset="0" stop-color="#ffd25a"/><stop offset=".6" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ff4d2e"/></linearGradient></defs>' +
+    '<path class="kt-area" d="' + line + ' L' + last[0] + ' 72 L' + p[0][0] + ' 72Z" fill="url(#gSp)"/><path class="kt-line" pathLength="1" d="' + line + '" fill="none" stroke="url(#gSpS)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle class="kt-dot" cx="' + last[0] + '" cy="' + last[1] + '" r="4.2" fill="#fff" stroke="#ff8a2a" stroke-width="2.2"/></svg>';
 }
 function kpiTimeline(n, rec) {
-  let s = '<svg viewBox="0 0 200 72"><line x1="12" y1="38" x2="188" y2="38" stroke="#d9dcec" stroke-width="2" stroke-linecap="round"/>';
-  for (let i = 0; i < n; i++) { const x = 12 + i * (176 / Math.max(1, n - 1)), on = rec.indexOf(i) >= 0, y = 38 + ((i * 7) % 5 - 2) * (on ? 5 : 0);
-    s += on ? '<circle cx="' + x.toFixed(1) + '" cy="' + y + '" r="' + (i === rec[rec.length - 1] ? 6 : 3.6) + '" fill="#4f5bd5" opacity="' + (i === rec[rec.length - 1] ? 1 : .75) + '"/>' : '<circle cx="' + x.toFixed(1) + '" cy="38" r="2.4" fill="none" stroke="#c4c9de" stroke-width="1.4"/>'; }
+  let s = '<svg viewBox="0 0 200 72"><line x1="12" y1="38" x2="188" y2="38" stroke="rgba(255,214,150,.28)" stroke-width="2" stroke-linecap="round"/>';
+  for (let i = 0; i < n; i++) { const x = 12 + i * (176 / Math.max(1, n - 1)), on = rec.indexOf(i) >= 0, y = 38 + ((i * 7) % 5 - 2) * (on ? 5 : 0), isLast = i === rec[rec.length - 1];
+    s += on ? '<circle class="kt-pop" style="animation-delay:' + (i * 22) + 'ms" cx="' + x.toFixed(1) + '" cy="' + y + '" r="' + (isLast ? 6 : 3.6) + '" fill="' + (isLast ? '#ffc43c' : '#ff8a2a') + '" opacity="' + (isLast ? 1 : .85) + '"/>' : '<circle cx="' + x.toFixed(1) + '" cy="38" r="2.4" fill="none" stroke="rgba(255,214,150,.4)" stroke-width="1.4"/>'; }
   return s + '</svg>';
 }
 function kpiGauge(pct) {
   const p = Math.max(0, Math.min(100, pct));
-  return '<svg viewBox="0 0 200 72"><path d="M62 62 A38 38 0 0 1 138 62" fill="none" stroke="#e1e4f2" stroke-width="9" stroke-linecap="round" pathLength="100"/><path d="M62 62 A38 38 0 0 1 138 62" fill="none" stroke="#4f5bd5" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="' + p.toFixed(1) + ' 100"/></svg>';
+  return '<svg viewBox="0 0 200 72"><defs><linearGradient id="gKg" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="138" y2="0"><stop offset="0" stop-color="#ffd25a"/><stop offset=".55" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ff4d2e"/></linearGradient></defs><path d="M62 62 A38 38 0 0 1 138 62" fill="none" stroke="rgba(255,214,150,.22)" stroke-width="9" stroke-linecap="round" pathLength="100"/><path class="kt-gauge" style="--p:' + p.toFixed(1) + '" d="M62 62 A38 38 0 0 1 138 62" fill="none" stroke="url(#gKg)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="' + p.toFixed(1) + ' 100"/></svg>';
 }
 function kpiSquares(on, total) {
   const cols = 20, rows = 3, cells = cols * rows, fill = Math.round(on / Math.max(1, total) * cells);
-  let s = '<svg viewBox="0 0 200 72">'; for (let i = 0; i < cells; i++) { const c = i % cols, r = Math.floor(i / cols); s += '<rect x="' + (10 + c * 9.2).toFixed(1) + '" y="' + (13 + r * 16) + '" width="7" height="11" rx="2.4" fill="' + (i < fill ? '#4f5bd5' : '#dde0f0') + '" opacity="' + (i < fill ? (.5 + .5 * (i / cells)) : 1) + '"/>'; }
+  let s = '<svg viewBox="0 0 200 72">'; for (let i = 0; i < cells; i++) { const c = i % cols, r = Math.floor(i / cols); s += '<rect' + (i < fill ? ' class="kt-pop" style="animation-delay:' + (i * 14) + 'ms"' : '') + ' x="' + (10 + c * 9.2).toFixed(1) + '" y="' + (13 + r * 16) + '" width="7" height="11" rx="2.4" fill="' + (i < fill ? (i % 3 === 0 ? '#ffc43c' : i % 3 === 1 ? '#ff8a2a' : '#ff6a4a') : 'rgba(255,214,150,.2)') + '" opacity="' + (i < fill ? (.6 + .4 * (i / cells)) : 1) + '"/>'; }
   return s + '</svg>';
 }
 function kpiRows(items) {
-  let s = '<svg viewBox="0 0 200 72">'; const cols = ['#e5534b', '#f0a62a', '#4f5bd5'];
-  (items.length ? items : [null, null, null]).slice(0, 3).forEach((it, i) => { const y = 10 + i * 20; s += '<circle cx="18" cy="' + (y + 6) + '" r="4" fill="' + (it ? cols[i] : '#d3d7e8') + '"/><rect x="30" y="' + y + '" width="' + (it ? 150 - i * 22 : 110 - i * 15) + '" height="12" rx="6" fill="#e1e4f2"/>'; });
+  let s = '<svg viewBox="0 0 200 72">'; const cols = ['#ff6a4a', '#ffc43c', '#ff8a2a'];
+  (items.length ? items : [null, null, null]).slice(0, 3).forEach((it, i) => { const y = 10 + i * 20; s += '<circle cx="18" cy="' + (y + 6) + '" r="4" fill="' + (it ? cols[i] : 'rgba(255,214,150,.35)') + '"/><rect x="30" y="' + y + '" width="' + (it ? 150 - i * 22 : 110 - i * 15) + '" height="12" rx="6" fill="rgba(255,240,214,' + (it ? '.28' : '.14') + ')"/>'; });
   return s + '</svg>';
 }
 function areaChart(vals, labels) {
@@ -4055,6 +4125,24 @@ function areaChart(vals, labels) {
     '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="7" fill="#4f5bd5" opacity=".18"/><circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="4.6" fill="#4f5bd5" stroke="#fff" stroke-width="2"/>' +
     '<g transform="translate(' + Math.min(W - 70, Math.max(10, lx - 34)).toFixed(1) + ' ' + Math.max(2, ly - 36).toFixed(1) + ')"><rect width="68" height="24" rx="12" fill="#121a2c"/><text x="34" y="16.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" font-family="inherit">' + esc(bub) + '</text></g>' +
     '<text x="' + L + '" y="' + (H - 10) + '" font-size="11.5" fill="#7b849a" font-family="inherit">' + esc(labels[0]) + '</text><text x="' + (W - R) + '" y="' + (H - 10) + '" text-anchor="end" font-size="11.5" fill="#7b849a" font-family="inherit">' + esc(labels[labels.length - 1]) + '</text></svg>';
+}
+function heroChart(vals, labels) {
+  const W = 720, H = 200, L = 14, R = 14, T = 28, B = 28;
+  const mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), lo = Math.max(0, mn - (mx - mn) * .35), hi = mx + (mx - mn) * .18 || mx + 1, rng = hi - lo || 1;
+  const X = i => L + i * (W - L - R) / Math.max(1, vals.length - 1), Y = v => T + (1 - (v - lo) / rng) * (H - T - B);
+  let line = '', grid = '';
+  vals.forEach((v, i) => { line += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' '; });
+  for (let g = 0; g < 4; g++) { const y = T + g * (H - T - B) / 3; grid += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="3 6"/>'; }
+  const i = vals.length - 1, lx = X(i), ly = Y(vals[i]);
+  let dots = ''; if (vals.length <= 40) vals.forEach((v, k) => { dots += '<circle class="hc-dot" cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="2.8" fill="#3a0f08" stroke="#ffc43c" stroke-width="1.6"/>'; });
+  const bub = fmt(vals[i]), bx = Math.min(W - 70, Math.max(10, lx - 34)).toFixed(1), by = Math.max(2, ly - 38).toFixed(1);
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '"><defs><linearGradient id="gHeroA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb12e" stop-opacity=".42"/><stop offset="1" stop-color="#ff5a2e" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="gHeroS" gradientUnits="userSpaceOnUse" x1="' + L + '" y1="0" x2="' + (W - R) + '" y2="0"><stop offset="0" stop-color="#ffd25a"/><stop offset=".55" stop-color="#ff8a2a"/><stop offset="1" stop-color="#ff4d2e"/></linearGradient></defs>' + grid +
+    '<path class="hc-area" d="' + line + 'L' + lx.toFixed(1) + ' ' + (H - B) + ' L' + X(0) + ' ' + (H - B) + 'Z" fill="url(#gHeroA)"/>' +
+    '<path class="hc-line" pathLength="1" d="' + line + '" fill="none" stroke="url(#gHeroS)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' + dots +
+    '<circle class="hc-pulse" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="6" fill="#ffc43c"/><circle class="hc-dot" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="5" fill="#fff" stroke="#ff8a2a" stroke-width="2.4"/>' +
+    '<g class="hc-bub" transform="translate(' + bx + ' ' + by + ')"><rect width="68" height="24" rx="12" fill="#fff"/><text x="34" y="16.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#7a1c0b" font-family="inherit">' + esc(bub) + '</text></g>' +
+    '<text x="' + L + '" y="' + (H - 9) + '" font-size="11.5" fill="rgba(255,255,255,.72)" font-family="inherit">' + esc(labels[0]) + '</text><text x="' + (W - R) + '" y="' + (H - 9) + '" text-anchor="end" font-size="11.5" fill="rgba(255,255,255,.72)" font-family="inherit">' + esc(labels[labels.length - 1]) + '</text></svg>';
 }
 function kpi(opts) {
   return '<div class="kpi fade-in' + (opts.go || opts.drill ? ' link' : '') + '"' + (opts.go ? ' data-go="' + opts.go + '"' : '') + (opts.drill ? ' data-drill="' + opts.drill + '" role="button" tabindex="0"' : '') + '><div class="k-thumb">' + opts.thumb + '</div><div class="k-body"><div class="k-lab"><span class="k-ic ' + (opts.tone || '') + '">' + SVG(K_ICON[opts.icon]) + '</span>' + esc(opts.label) + '</div><div class="k-val">' + opts.val + '</div><div class="k-foot">' + (opts.pill || '') + '<span>' + opts.foot + '</span></div></div></div>';
@@ -4099,8 +4187,10 @@ function renderDashboard() {
   const cap = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const sg = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + fmt(Math.abs(v), 1);
   const callout = (tone, icon, label, row, nameOf, whoOf) => !row ? '' : '<div class="callout"><div class="cl"><span class="k-ic ' + tone + '" style="width:22px;height:22px;border-radius:7px">' + SVG(K_ICON[icon]) + '</span>' + label + '</div><div class="cv">' + esc(nameOf(row)) + '</div><div class="cs"><b>' + sg(row.overall) + '</b> vs baseline · avg ' + fmt(row.avg, 1) + ' / base ' + fmt(row.baseline, 1) + '</div>' + (whoOf(row) ? '<div class="cs">' + esc(whoOf(row).slice(0, 30)) + '</div>' : '') + '</div>';
-  const hero = '<div class="card hero fade-in"><div class="eyebrow"><span style="color:var(--accent)">✦</span> LATEST DAY · ' + esc(shortDate(b.dates[li])) + '</div><h2>' + fmt(lastT) + ' in attendance</h2><div class="sub">' + esc(longDate(b.dates[li])) + ' · ' + b.tribes.length + ' tribes · ' + b.colonies.length + ' colonies · ' + b.hubs.length + ' hubs</div>' +
-    '<div class="chart">' + (totals.length > 1 ? areaChart(totals, [shortDate(b.dates[rec[0]]), shortDate(b.dates[li])]) : '<div class="empty">One more day and the trend line appears.</div>') + '</div>' +
+  const legend = '<div class="hero-legend" aria-hidden="true"><span><i style="background:#ffc43c;color:#ffc43c"></i>Colony</span><span><i style="background:#ff8a30;color:#ff8a30"></i>Hub</span><span><i style="background:#ff6a4a;color:#ff6a4a"></i>Tribe</span><span class="dim">bright = reporting</span></div>';
+  const chips = '<div class="hero-chips">' + (prevT ? '<span class="' + (delta >= 0 ? 'up' : 'dn') + '"><b>' + (delta >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(delta), 1) + '%</b> vs ' + esc(shortDate(prevDay)) + '</span>' : '') + '<span><b>' + fmt(vs, 1) + '%</b> of baseline</span><span><b>' + rep + '</b> of ' + b.tribes.length + ' tribes reporting</span></div>';
+  const hero = '<div class="card hero live fade-in"><div class="hero-net" aria-hidden="true"></div>' + legend + '<div class="hero-in"><div class="eyebrow"><i class="live-dot"></i> LIVE NETWORK · LATEST DAY · ' + esc(shortDate(b.dates[li])) + '</div><h2><span class="hero-num">' + fmt(lastT) + '</span><small>in attendance</small></h2><div class="sub">' + esc(longDate(b.dates[li])) + ' · ' + b.tribes.length + ' tribes · ' + b.colonies.length + ' colonies · ' + b.hubs.length + ' hubs</div>' + chips +
+    '<div class="chart">' + (totals.length > 1 ? heroChart(totals, [shortDate(b.dates[rec[0]]), shortDate(b.dates[li])]) : '<div class="empty">One more day and the trend line appears.</div>') + '</div>' +
     '<div class="callouts">' +
       callout('g', 'trophy', 'Top colony', rc[0], r => cap(r.name), r => '') +
       callout('a', 'alert', 'Least colony', rc.length > 1 ? rc[rc.length - 1] : null, r => cap(r.name), r => '') +
@@ -4108,7 +4198,7 @@ function renderDashboard() {
       callout('a', 'alert', 'Least hub', rh.length > 1 ? rh[rh.length - 1] : null, r => r.label, r => cap(strip(r.veteran, /^VETERAN\s+/i))) +
       callout('g', 'star', 'Best tribe', rt[0], r => r.label.replace('TRIBE', 'Tribe'), r => cap(strip(r.chief, /^CHIEF\s+/i))) +
       callout('a', 'alert', 'Least tribe', rt.length > 1 ? rt[rt.length - 1] : null, r => r.label.replace('TRIBE', 'Tribe'), r => cap(strip(r.chief, /^CHIEF\s+/i))) +
-    '</div></div>';
+    '</div></div></div>';
   const colList = '<div class="card fade-in"><h3>Colonies on ' + esc(shortDate(b.dates[li])) + '</h3>' + cols.map(c => '<div style="margin:10px 0"><div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:600;font-size:13.5px">' + esc(cap(c.n)) + '</span><span class="hint">' + fmt(c.v) + '</span></div><div style="height:8px;border-radius:8px;background:#eceef7;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + (c.v / mxc * 100).toFixed(1) + '%;border-radius:8px;background:linear-gradient(90deg,#7b86f2,#4f5bd5)"></div></div></div>').join('') + '</div>';
   const mini = (S.reqs || []).slice(0, 4);
   const reqList = '<div class="card fade-in"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + (admin ? 'My latest requests' : 'Latest requests') + '</h3><button class="btn small ghost" data-go="requests">Open</button></div>' +
@@ -4128,6 +4218,7 @@ function renderDashboard() {
   const topTribes = topCard('Top 5 tribes', D.tribes, r => r.label.replace('TRIBE', 'Tribe'), r => cap(strip(r.chief, /^CHIEF\s+/i)));
   box.innerHTML = '<div class="kpis">' + cards + '</div>' + hero + (admin ? '<div class="dash-two">' + reqList + colList + '</div>' : colVs + '<div class="dash-two eq">' + topHubs + topTribes + '</div>');
   wireDash(box);
+  try { const hn = box.querySelector('.hero-net'); if (hn && typeof LBDNet !== 'undefined') LBDNet.mount(hn, { spec: netSpecFromBook(b, li), labels: true, rate: 9 }); if (typeof countUps === 'function') countUps(box); } catch (e) { /* the animation is optional */ }
 }
 function wireDash(box) {
   box.querySelectorAll('[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
@@ -4670,6 +4761,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
 #authBio { text-align: center; margin: 2px 0 4px; }
 #authBio .auth-btn.bio { margin-top: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .bio-sub { font-size: 12.5px; color: #6b7590; margin-top: 8px; } .bio-forget { background: none; border: 0; color: #4f5bd5; font-size: 12.5px; cursor: pointer; margin-top: 4px; text-decoration: underline; }
+#authBio[hidden], .bio-or[hidden] { display: none !important; }
 .bio-or { display: flex; align-items: center; gap: 10px; color: #8b93aa; font-size: 12px; margin: 12px 0 4px; } .bio-or::before, .bio-or::after { content: ''; flex: 1; height: 1px; background: #e4e8f3; }
 .areasel { min-height: 36px; padding: 4px 8px; border: 1px solid #dde1ee; border-radius: 10px; font-size: 14px; background: #fff; max-width: 180px; }
 </style>
@@ -4696,17 +4788,25 @@ window.LBDBio = (function () {
   const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const rnd = n => crypto.getRandomValues(new Uint8Array(n));
-  const webOK = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  const native = () => !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
+  const nativeBio = () => (window.Capacitor && (Capacitor.Plugins && Capacitor.Plugins.BiometricAuth || (Capacitor.registerPlugin && Capacitor.registerPlugin('BiometricAuth')))) || null;
+  const webOK = () => native() ? !!nativeBio() : !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
   const save = o => { try { if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) {} };
-  async function platformOK() { if (!webOK()) return false; try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } }
+  async function platformOK() {
+    if (!webOK()) return false;
+    if (native()) { try { const r = await nativeBio().checkBiometry(); return !!(r && (r.isAvailable || r.deviceIsSecure)); } catch (e) { return false; } }
+    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+  }
   async function create(label) {
+    if (native()) return 'native';
     const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'LBD Daily Report Tool', id: location.hostname },
       user: { id: rnd(16), name: 'lbd-' + label, displayName: label }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
     return b64u(c.rawId);
   }
   async function verify(credId) {          // fingerprint, face or the phone's screen lock must pass ("user verified")
+    if (native()) { await nativeBio().authenticate({ reason: 'Sign in to LBD', cancelTitle: 'Cancel', allowDeviceCredential: true, androidTitle: 'LBD sign-in', androidSubtitle: 'Use your fingerprint, face or screen lock' }); return; }
     const challenge = rnd(32);
     const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000, allowCredentials: [{ type: 'public-key', id: unb64u(credId), transports: ['internal'] }] } });
     const cd = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON)), ad = new Uint8Array(a.response.authenticatorData);
@@ -4777,6 +4877,536 @@ window.LBDBio = (function () {
   window.showAuth = function () { _show.apply(this, arguments); LBDBio.refreshUi(); if (!auto && LBDBio.has() && LBDBio.supported() && A.tab === 'signin') { auto = true; setTimeout(() => LBDBio.login(true), 700); } auto = true; };
   LBDBio.refreshUi();
 })();
+</script>
+<style>
+/* =====================================================================
+   MATERIAL 3 LAYER: colour roles, shapes, typography, top app bar, navigation bar, buttons, cards, fields, dialogs, snackbar
+   (switch it off by removing class "m3" from <body>)
+   ===================================================================== */
+:root {
+  --md-primary: #4355b9; --md-on-primary: #fff; --md-primary-container: #dfe0ff; --md-on-primary-container: #00105c;
+  --md-secondary-container: #e0e1f9; --md-on-secondary-container: #181a2c;
+  --md-tertiary-container: #ffd8ec; --md-on-tertiary-container: #31101d;
+  --md-surface: #fbf8ff; --md-surface-low: #f5f2fa; --md-surface-container: #efecf4; --md-surface-high: #e9e6ee; --md-surface-highest: #e4e1e9;
+  --md-on-surface: #1b1b21; --md-on-surface-variant: #46464f; --md-outline: #767680; --md-outline-variant: #c7c5d0;
+  --md-error: #ba1a1a; --md-error-container: #ffdad6; --md-inverse-surface: #303036; --md-inverse-on-surface: #f2f0f7;
+  --md-r-sm: 8px; --md-r-md: 12px; --md-r-lg: 16px; --md-r-xl: 28px;
+}
+body.m3 { background: var(--md-surface); color: var(--md-on-surface); font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; accent-color: var(--md-primary); -webkit-tap-highlight-color: transparent; }
+body.m3 { --accent: var(--md-primary); --accent-soft: var(--md-primary-container); --accent-ink: var(--md-on-primary-container); --bg: var(--md-surface); --line: var(--md-outline-variant); --ink: var(--md-on-surface); --mute: var(--md-on-surface-variant); }
+
+/* top app bar */
+body.m3 .topbar { background: var(--md-surface); color: var(--md-on-surface); box-shadow: none; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.m3 .topbar::after { display: none; }
+body.m3 .topbar .ttl b { color: var(--md-on-surface); letter-spacing: .08em; font-weight: 600; } body.m3 .topbar .ttl b em { color: var(--md-primary); letter-spacing: .1em; font-weight: 500; }
+body.m3 .topbar .ttl span { color: var(--md-on-surface-variant); }
+body.m3 .topbar img { background: transparent; box-shadow: none; padding: 0; }
+body.m3 .topbar .chip { background: var(--md-surface-container); color: var(--md-on-surface-variant); border: 1px solid var(--md-outline-variant); border-radius: var(--md-r-sm); font-weight: 500; letter-spacing: .1px; }
+body.m3 .topbar .chip.practice { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); border-color: transparent; box-shadow: none; letter-spacing: .5px; }
+body.m3 .topbar button, body.m3 .topbar .hamb { background: transparent; color: var(--md-on-surface-variant); box-shadow: none; border: 0; border-radius: 50%; }
+
+/* navigation bar (phone) */
+@media (max-width: 960px) {
+  body.m3 .tabbar { background: var(--md-surface-container); border-top: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 12px 6px calc(14px + env(safe-area-inset-bottom)); gap: 0; }
+  body.m3 .tabbar button { padding: 0; gap: 4px; color: var(--md-on-surface-variant); font-size: 12px; font-weight: 500; letter-spacing: .4px; border-radius: 0; min-height: 56px; justify-content: flex-start; background: none; }
+  body.m3 .tabbar button svg { width: 24px; height: 24px; margin-top: 4px; position: relative; z-index: 1; color: var(--md-on-surface-variant); }
+  body.m3 .tabbar button::before, body.m3 .tabbar button.on::before { content: ""; position: absolute; top: 0; left: 50%; right: auto; width: 64px; height: 32px; margin-left: -32px; border-radius: 16px; background: transparent; transition: background .2s, width .2s; }
+  body.m3 .tabbar button.on::before { background: var(--md-secondary-container); }
+  body.m3 .tabbar button.on svg { color: var(--md-on-secondary-container); } body.m3 .tabbar button.on { color: var(--md-on-surface); font-weight: 700; }
+  body.m3 .tabbar button:active::before { background: var(--md-surface-highest); } body.m3 .tabbar button.on:active::before { background: var(--md-primary-container); }
+}
+
+/* navigation drawer */
+body.m3 .drawer { background: var(--md-surface-low); color: var(--md-on-surface); border-radius: 0 var(--md-r-xl) var(--md-r-xl) 0; box-shadow: none; }
+body.m3 .drawer *, body.m3 .nav button { color: inherit; }
+body.m3 .nav button { color: var(--md-on-surface-variant); height: 56px; border-radius: 28px; font-weight: 500; letter-spacing: .1px; }
+body.m3 .nav button .ic { background: transparent; border-radius: 0; color: inherit; } body.m3 .nav button:hover { background: var(--md-surface-high); color: var(--md-on-surface); }
+body.m3 .nav button.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 700; } body.m3 .nav button.on::before { display: none; } body.m3 .nav button.on .ic { background: transparent; color: var(--md-on-secondary-container); }
+body.m3 .nav-sec { color: var(--md-on-surface-variant); letter-spacing: .5px; font-weight: 500; }
+body.m3 .drawer-back { background: rgba(0,0,0,.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* cards */
+body.m3 .card, body.m3 .kpi, body.m3 .callout, body.m3 .dr-sum, body.m3 .dr-row, body.m3 .mb, body.m3 .sr-card { background: #fff; border: 1px solid var(--md-outline-variant); box-shadow: none; border-radius: var(--md-r-lg); }
+body.m3 .kpi { border-radius: 20px; } body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover, body.m3 button.dr-row:hover { box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.12); border-color: var(--md-outline-variant); background: #fff; transform: none; }
+body.m3 .hero { background: var(--md-primary-container); border: 0; color: var(--md-on-primary-container); border-radius: var(--md-r-xl); } body.m3 .hero .sub, body.m3 .hero .eyebrow { color: var(--md-on-primary-container); opacity: .8; }
+body.m3 .dash-h { font-weight: 500; letter-spacing: -.01em; }
+body.m3 .dr-head, body.m3 .dr-head:hover { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+
+/* buttons: filled, tonal, outlined shapes */
+body.m3 .btn { background: var(--md-primary); color: var(--md-on-primary); border-radius: 999px; min-height: 40px; padding: 0 24px; font-weight: 500; letter-spacing: .1px; box-shadow: none; position: relative; overflow: hidden; filter: none; }
+body.m3 .btn:hover:not(:disabled) { box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+body.m3 .btn.ghost { background: var(--md-secondary-container); color: var(--md-on-secondary-container); } body.m3 .btn.gold { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+body.m3 .btn.danger { background: var(--md-error); color: #fff; } body.m3 .btn.small { min-height: 32px; padding: 0 16px; font-size: 13px; } body.m3 .btn:disabled { background: rgba(27,27,33,.12); color: rgba(27,27,33,.38); box-shadow: none; opacity: 1; }
+body.m3 .auth-btn { border-radius: 999px; font-weight: 500; letter-spacing: .1px; background: var(--md-primary); }
+
+/* text fields, chips, banners */
+body.m3 input[type=text], body.m3 input[type=url], body.m3 input[type=password], body.m3 input[type=date], body.m3 input[type=time], body.m3 input[type=search], body.m3 input[type=number], body.m3 input[type=email], body.m3 select, body.m3 textarea { border: 1px solid var(--md-outline); border-radius: var(--md-r-sm); background: #fff; color: var(--md-on-surface); }
+body.m3 input:focus, body.m3 select:focus, body.m3 textarea:focus { outline: none; border-color: var(--md-primary); box-shadow: inset 0 0 0 1px var(--md-primary); }
+body.m3 .banner { border-radius: var(--md-r-md); } body.m3 .banner.info { background: var(--md-primary-container); color: var(--md-on-primary-container); } body.m3 .banner.bad { background: var(--md-error-container); color: #410002; }
+body.m3 .pill { border-radius: 8px; } body.m3 .sr-chip { border-radius: var(--md-r-sm); }
+body.m3 .auth-tabs { background: var(--md-surface-container); border-radius: 999px; } body.m3 .auth-tabs button.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); box-shadow: none; }
+
+/* dialogs and snackbar */
+body.m3 .modalback, body.m3 .drill-back { background: rgba(0,0,0,.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.m3 .modal { background: var(--md-surface-high); border-radius: var(--md-r-xl); box-shadow: 0 6px 24px rgba(0,0,0,.2); } body.m3 .modal h3 { font-weight: 500; font-size: 22px; }
+body.m3 .drill { background: var(--md-surface); border-radius: var(--md-r-xl); } body.m3 .drill-top { background: var(--md-surface); border-bottom: 1px solid var(--md-outline-variant); }
+body.m3 .toast, body.m3 #toast, body.m3 .snack { background: var(--md-inverse-surface); color: var(--md-inverse-on-surface); border-radius: var(--md-r-sm); box-shadow: 0 3px 8px rgba(0,0,0,.3); font-weight: 400; }
+@media (max-width: 700px) { body.m3 .modal, body.m3 .modal.wide { border-radius: 0; } body.m3 .drill { border-radius: 0; } }
+
+/* ripple */
+.md-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: mdr .55s ease-out forwards; pointer-events: none; }
+@keyframes mdr { to { transform: scale(1); opacity: 0; } }
+body.m3 .nav button, body.m3 .dr-row, body.m3 .kpi { position: relative; overflow: hidden; }
+body.m3 .kpi { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .md-ripple { animation: none; display: none; } }
+
+/* ===================== LOGIN THEME: burnt orange, red, yellow, white ===================== */
+#authScreen { --bo: #cc5500; --bo-d: #a94400; --red: #c8281e; --yel: #f5b82e; --cream: #fff7ec; background: #2a0a07; }
+.auth-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(1200px 700px at 84% 6%, rgba(245,184,46,.34), transparent 60%), radial-gradient(1000px 660px at 0% 100%, rgba(204,85,0,.62), transparent 62%), linear-gradient(140deg, #2a0a07 0%, #5c130a 46%, #9a3208 100%); }
+.auth-bg .net-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-bg::before { content: ""; position: absolute; inset: -2px; background-image: linear-gradient(rgba(255,214,150,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,214,150,.07) 1px, transparent 1px); background-size: 56px 56px;
+  -webkit-mask: radial-gradient(ellipse at 50% 45%, #000 15%, transparent 74%); mask: radial-gradient(ellipse at 50% 45%, #000 15%, transparent 74%); animation: authGrid 26s linear infinite; }
+.auth-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(18,3,2,.6) 100%); }
+.auth-bg .beam { position: absolute; width: 130vmax; height: 26vmax; left: -15vmax; border-radius: 50%; will-change: transform; }
+.auth-bg .b1 { top: 18%; background: radial-gradient(ellipse at center, rgba(255,140,40,.20), transparent 66%); transform: rotate(-16deg); animation: authBeam1 22s ease-in-out infinite alternate; }
+.auth-bg .b2 { top: 52%; background: radial-gradient(ellipse at center, rgba(245,184,46,.15), transparent 66%); transform: rotate(12deg); animation: authBeam2 28s ease-in-out infinite alternate; }
+
+#authScreen .auth-wrap { position: relative; z-index: 1; background: transparent; border: 1px solid rgba(255,214,150,.28);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 50px 120px -30px rgba(0,0,0,.7), 0 0 100px -14px rgba(255,120,30,.38); animation: authIn .8s cubic-bezier(.2,.8,.2,1) both; }
+#authScreen .auth-wrap::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 3; background: linear-gradient(90deg, #f5b82e, #cc5500, #c8281e, #cc5500, #f5b82e); background-size: 200% 100%; animation: authBar 5s linear infinite; }
+
+/* left panel: translucent, so the live network shows through it */
+#authScreen .auth-side { background: linear-gradient(165deg, rgba(34,8,5,.74), rgba(112,28,10,.6) 55%, rgba(176,62,8,.5)); }
+#authScreen .auth-side p { color: rgba(255,255,255,.94); }
+#authScreen .auth-side li { color: #fff; }
+#authScreen .auth-side li::before { background: var(--yel); color: #7a2e00; box-shadow: 0 0 0 4px rgba(245,184,46,.25); }
+#authScreen .auth-side .as-brand span.s, #authScreen .auth-side .as-foot { color: #ffe9c4; }
+#authScreen .auth-side h2 { text-shadow: 0 2px 18px rgba(0,0,0,.4); }
+#authScreen .as-brand .dr-tile { animation: authPulse 2.8s ease-out infinite; }
+.as-chip { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.26); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; backdrop-filter: blur(6px); }
+.as-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--yel); animation: livePulse 2s ease-out infinite; }
+#authScreen .as-copy > * { animation: authRise .7s cubic-bezier(.2,.8,.2,1) both; }
+#authScreen .as-copy > :nth-child(2) { animation-delay: .1s; } #authScreen .as-copy > :nth-child(3) { animation-delay: .2s; } #authScreen .as-copy > :nth-child(4) { animation-delay: .3s; }
+
+/* form side */
+#authScreen .auth-main { background: #fff; }
+#authScreen .auth-tabs { background: var(--cream); border: 1px solid rgba(204,85,0,.12); }
+#authScreen .auth-tabs button { color: #6b4a33; }
+#authScreen .auth-tabs button.on { background: #fff; color: var(--bo-d); box-shadow: 0 1px 3px rgba(150,60,0,.18), inset 0 -3px 0 var(--bo); }
+#authScreen .auth-main h3 { position: relative; padding-bottom: 10px; }
+#authScreen .auth-main h3::after { content: ""; position: absolute; left: 0; bottom: 0; width: 46px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--yel), var(--bo), var(--red)); }
+#authScreen .auth-main .sub { margin-top: 6px; }
+#authScreen .auth-main input[type=text], #authScreen .auth-main input[type=email], #authScreen .auth-main input[type=password], #authScreen .auth-main input[type=url], #authScreen .auth-main input[type=tel], #authScreen .auth-main select { border-color: #efd9c6; background: #fffdfa; transition: border-color .15s, box-shadow .15s; }
+#authScreen .auth-main input:focus, #authScreen .auth-main select:focus { border-color: var(--bo); box-shadow: 0 0 0 4px rgba(204,85,0,.18); }
+#authScreen .pw .eye { background: var(--cream); color: var(--bo-d); }
+#authScreen .auth-check, #authScreen .auth-check input { accent-color: var(--bo); }
+#authScreen .auth-btn { position: relative; overflow: hidden; color: #fff; background: linear-gradient(135deg, var(--bo) 0%, var(--red) 100%); box-shadow: 0 12px 26px -10px rgba(200,60,10,.75); }
+#authScreen .auth-btn:hover { box-shadow: 0 16px 30px -10px rgba(200,40,20,.8); filter: saturate(1.08); }
+#authScreen .auth-btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 38%; left: -60%; transform: skewX(-22deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent); animation: authShine 4.2s ease-in-out infinite; }
+#authScreen .auth-btn:focus-visible, #authScreen .auth-tabs button:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px; }
+#authScreen .auth-foot button, #authScreen .bio-forget { color: var(--bo-d); }
+#authScreen .bio-or { color: #8a6a52; } #authScreen .bio-or::before, #authScreen .bio-or::after { background: #f0dcc9; }
+#authScreen .bio-sub { color: #7a5c46; }
+#authScreen #authPending .big { background: #fff1d6; color: var(--bo); }
+
+@keyframes authIn { from { opacity: 0; transform: translateY(28px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes authRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes authGrid { to { background-position: 56px 56px; } }
+@keyframes authBeam1 { from { transform: translateX(-6vmax) rotate(-16deg); } to { transform: translateX(10vmax) rotate(-12deg); } }
+@keyframes authBeam2 { from { transform: translateX(8vmax) rotate(12deg); } to { transform: translateX(-8vmax) rotate(8deg); } }
+@keyframes authBar { to { background-position: -200% 0; } }
+@keyframes authShine { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+@keyframes authPulse { 0% { box-shadow: 0 0 0 0 rgba(245,184,46,.7); } 70%, 100% { box-shadow: 0 0 0 14px rgba(245,184,46,0); } }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(255,196,60,.75); } 70%, 100% { box-shadow: 0 0 0 10px rgba(255,196,60,0); } }
+
+@media (max-width: 860px) {
+  #authScreen { background: #2a0a07; }
+  #authScreen .auth-wrap { animation: none; grid-template-rows: auto 1fr; background: transparent; }
+  #authScreen .auth-main { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg::before, .auth-bg .beam, #authScreen .auth-wrap, #authScreen .auth-wrap::before, #authScreen .auth-btn::after, #authScreen .as-brand .dr-tile, .as-chip i, #authScreen .as-copy > * { animation: none !important; }
+}
+@media print { .auth-bg { display: none !important; } }
+
+/* ===================== DASHBOARD: live network hero + motion ===================== */
+#dashBody .hero.live { position: relative; padding: 0; min-height: 480px; color: #fff; border: 0; border-radius: 28px; isolation: isolate; overflow: hidden;
+  background: radial-gradient(900px 420px at 88% -12%, rgba(245,184,46,.34), transparent 60%), radial-gradient(760px 440px at -4% 112%, rgba(204,85,0,.58), transparent 62%), linear-gradient(140deg, #2a0a07 0%, #5c130a 50%, #8f2a07 100%);
+  box-shadow: 0 34px 70px -34px rgba(170,50,8,.75), inset 0 0 0 1px rgba(255,190,110,.16); }
+#dashBody .hero.live.fade-in { animation: heroIn .85s .12s cubic-bezier(.2,.8,.2,1) both; }
+#dashBody .hero.live::before { content: ""; position: absolute; inset: 0; z-index: 0; background-image: linear-gradient(rgba(255,214,150,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,214,150,.06) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask: radial-gradient(ellipse at 60% 50%, #000 10%, transparent 75%); mask: radial-gradient(ellipse at 60% 50%, #000 10%, transparent 75%); animation: authGrid 30s linear infinite; }
+#dashBody .hero.live::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(28,7,4,.8) 0, rgba(28,7,4,.4) 44%, transparent 72%); }
+.hero.live .hero-net { position: absolute; inset: 0; z-index: 0; }
+.hero.live .hero-net .net-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero.live .hero-in { position: relative; z-index: 2; padding: 26px 28px 24px; }
+#dashBody .hero.live .eyebrow { color: #ffd98a; opacity: 1; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc43c; display: inline-block; animation: livePulse 2s ease-out infinite; }
+#dashBody .hero.live h2 { color: #fff; margin: 10px 0 4px; font-size: clamp(40px, 7vw, 66px); line-height: 1; letter-spacing: -.045em; font-weight: 780; text-shadow: 0 4px 30px rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+#dashBody .hero.live h2 small { font-size: 17px; font-weight: 500; letter-spacing: 0; opacity: .88; margin-left: 10px; text-shadow: none; }
+#dashBody .hero.live .sub { color: rgba(255,255,255,.84); opacity: 1; }
+.hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.hero-chips span { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: #fff; }
+.hero-chips b { color: #ffe08a; } .hero-chips .dn b { color: #ffb4a6; }
+.hero-legend { position: absolute; top: 18px; right: 22px; z-index: 3; display: flex; gap: 12px; align-items: center; font-size: 11px; color: rgba(255,255,255,.78); }
+.hero-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; box-shadow: 0 0 8px currentColor; } .hero-legend .dim { opacity: .65; }
+#dashBody .hero.live .chart { margin: 10px 0 14px; max-width: 700px; padding: 8px 8px 0; background: rgba(28,7,4,.38); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+#dashBody .hero.live .chart .empty { color: rgba(255,255,255,.8); }
+#dashBody .hero.live .callout { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; transition: transform .25s, background .25s, border-color .25s; }
+#dashBody .hero.live .callout:hover { transform: translateY(-3px); background: rgba(255,255,255,.14); border-color: rgba(255,214,150,.5); }
+#dashBody .hero.live .callout .cl { color: rgba(255,255,255,.76); } #dashBody .hero.live .callout .cv { color: #fff; } #dashBody .hero.live .callout .cs { color: rgba(255,255,255,.78); } #dashBody .hero.live .callout .cs b { color: #ffe08a; }
+#dashBody .hero.live .k-ic.g { background: rgba(255,196,60,.2); color: #ffd36a; } #dashBody .hero.live .k-ic.a { background: rgba(255,110,80,.22); color: #ff9c86; }
+.hc-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hcDraw 1.7s .35s cubic-bezier(.4,0,.2,1) forwards; }
+.hc-area, .hc-dot, .hc-bub { opacity: 0; animation: hcFade .8s 1.5s ease forwards; }
+.hc-pulse { transform-box: fill-box; transform-origin: center; animation: hcPulse 2.2s 2s ease-out infinite; }
+@keyframes hcDraw { to { stroke-dashoffset: 0; } } @keyframes hcFade { to { opacity: 1; } }
+@keyframes hcPulse { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(3.6); opacity: 0; } }
+@keyframes heroIn { from { opacity: 0; transform: translateY(22px) scale(.99); } to { opacity: 1; transform: none; } }
+
+.kpis .kpi.fade-in { animation: kpiIn .65s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.kpis .kpi:nth-child(1) { --i: 0; } .kpis .kpi:nth-child(2) { --i: 1; } .kpis .kpi:nth-child(3) { --i: 2; } .kpis .kpi:nth-child(4) { --i: 3; } .kpis .kpi:nth-child(5) { --i: 4; } .kpis .kpi:nth-child(6) { --i: 5; } .kpis .kpi:nth-child(7) { --i: 6; }
+@keyframes kpiIn { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+.kpi { position: relative; }
+.kpi::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #f5b82e, #cc5500, #c8281e); transform: scaleX(0); transform-origin: left; transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+.kpi:hover::after, .kpi:focus-visible::after { transform: scaleX(1); }
+body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover { box-shadow: 0 18px 38px -18px rgba(204,85,0,.5); transform: translateY(-3px); }
+.kpi .k-ic { transition: transform .3s cubic-bezier(.2,.8,.2,1); } .kpi:hover .k-ic { transform: rotate(-8deg) scale(1.12); }
+#dashBody .dash-two > .fade-in:nth-child(1), #dashBody > .card.fade-in:not(.hero) { animation: kpiIn .7s .4s cubic-bezier(.2,.8,.2,1) both; }
+#dashBody .dash-two > .fade-in:nth-child(2) { animation: kpiIn .7s .5s cubic-bezier(.2,.8,.2,1) both; }
+.vb-bar i { transform-origin: left; animation: barGrow 1.2s .55s cubic-bezier(.2,.8,.2,1) both; } @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 760px) {
+  #dashBody .hero.live { min-height: 0; border-radius: 22px; }
+  #dashBody .hero.live::after { background: linear-gradient(180deg, rgba(28,7,4,.72), rgba(28,7,4,.38)); }
+  .hero.live .hero-in { padding: 20px 16px 16px; } .hero-legend { display: none; }
+  #dashBody .hero.live h2 small { display: block; margin: 6px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpis .kpi.fade-in, #dashBody .hero.live.fade-in, #dashBody .hero.live::before, .vb-bar i, .hc-line, .hc-area, .hc-dot, .hc-pulse, .hc-bub, .live-dot, #dashBody .dash-two > .fade-in, #dashBody > .card.fade-in { animation: none !important; }
+  .hc-line { stroke-dashoffset: 0 !important; } .hc-area, .hc-dot, .hc-bub { opacity: 1 !important; }
+}
+@media print { #dashBody .hero.live::before { display: none; } }
+
+/* ===================== EXPORTS: categories ===================== */
+.doc-group { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding-bottom: 8px; border-bottom: 2px solid #f3e2cf; position: relative; }
+.doc-group:first-child { margin-top: 0; }
+.doc-group h3 { margin: 0; font-size: 15px; letter-spacing: .02em; color: #5c130a; }
+.doc-group h3::before { content: ""; display: inline-block; width: 4px; height: 14px; border-radius: 3px; margin-right: 8px; vertical-align: -2px; background: linear-gradient(180deg, #f5b82e, #cc5500, #c8281e); }
+.doc-group span { font-size: 12px; color: #8a6a52; }
+
+/* ===================== DASHBOARD CARDS: login theme (burnt orange, red, yellow, white) ===================== */
+.kpi { background: linear-gradient(180deg, #fff 0%, #fffaf3 100%); border: 1px solid rgba(204,85,0,.16); box-shadow: 0 1px 2px rgba(120,40,0,.06), 0 20px 36px -24px rgba(170,50,8,.5); }
+.kpi:hover { box-shadow: 0 2px 4px rgba(120,40,0,.08), 0 24px 42px -18px rgba(204,85,0,.5); }
+.k-thumb { position: relative; isolation: isolate; border: 1px solid rgba(255,190,110,.22);
+  background: radial-gradient(120% 150% at 88% -20%, rgba(245,184,46,.4), transparent 56%), radial-gradient(110% 130% at -6% 118%, rgba(204,85,0,.6), transparent 60%), linear-gradient(140deg, #2a0a07 0%, #5c130a 55%, #8f2a07 100%); }
+.k-thumb::before { content: ""; position: absolute; inset: 0; z-index: 0; background-image: linear-gradient(rgba(255,214,150,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,214,150,.07) 1px, transparent 1px); background-size: 16px 16px; -webkit-mask: radial-gradient(ellipse at 60% 50%, #000 10%, transparent 80%); mask: radial-gradient(ellipse at 60% 50%, #000 10%, transparent 80%); animation: authGrid 30s linear infinite; }
+.k-thumb svg { position: relative; z-index: 1; filter: drop-shadow(0 0 6px rgba(255,150,40,.45)); }
+.k-lab { color: #5c2a14; }
+.k-val { color: #2a0a07; }
+.k-foot { color: #8a6a52; }
+.k-ic { background: #fff1d6; color: #cc5500; }
+.k-ic.g { background: #fff0bf; color: #a96d00; } .k-ic.a { background: #ffe3d0; color: #c8420a; } .k-ic.p { background: #ffe0dc; color: #c8281e; } .k-ic.r { background: #c8281e; color: #fff; }
+.kpi .pill { background: #fff1d6; color: #a94400; }
+.kpi .pill.up { background: #e3f4e8; color: #166a3b; } .kpi .pill.down { background: #fde0da; color: #a82d22; } .kpi .pill.warn { background: #ffe4d1; color: #b13a08; }
+.kpi:focus-visible { outline: 3px solid #f5b82e; outline-offset: 2px; }
+.kt-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hcDraw 1.4s .3s cubic-bezier(.4,0,.2,1) forwards; }
+.kt-area, .kt-dot { opacity: 0; animation: hcFade .7s 1.2s ease forwards; }
+.kt-pop { transform-box: fill-box; transform-origin: center; animation: ktPop .5s cubic-bezier(.2,.9,.3,1.3) both; }
+.kt-gauge { animation: ktGauge 1.3s .3s cubic-bezier(.3,.8,.2,1) both; }
+@keyframes ktPop { from { opacity: 0; transform: scale(.2); } to { transform: scale(1); } }
+@keyframes ktGauge { from { stroke-dasharray: 0 100; } to { stroke-dasharray: var(--p) 100; } }
+@media (max-width: 760px) { .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } .k-lab { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) {
+  .k-thumb::before, .kt-line, .kt-area, .kt-dot, .kt-pop, .kt-gauge { animation: none !important; }
+  .kt-line { stroke-dashoffset: 0 !important; } .kt-area, .kt-dot { opacity: 1 !important; }
+}
+
+/* ===================== PHONES: keep the live network on show ===================== */
+@media (max-width: 860px) {
+  /* the network lives in the top part of the screen; the form slides over it like a sheet */
+  #authScreen .auth-wrap { grid-template-rows: auto 1fr; }
+  #authScreen .auth-side { min-height: clamp(210px, 34svh, 300px); justify-content: space-between; background: linear-gradient(180deg, rgba(34,8,5,.42), rgba(112,28,10,.12) 70%, transparent); padding: calc(18px + env(safe-area-inset-top)) 22px 34px; }
+  #authScreen .auth-side .as-copy { display: block; margin-top: auto; }
+  #authScreen .auth-side .as-copy p, #authScreen .auth-side .as-copy ul { display: none; }
+  #authScreen .auth-side .as-copy .as-chip { margin-bottom: 8px; font-size: 10px; padding: 5px 10px; }
+  #authScreen .auth-side .as-copy h2 { margin: 0; font-size: 26px; }
+  #authScreen .auth-main { position: relative; margin-top: -22px; border-radius: 26px 26px 0 0; box-shadow: 0 -18px 50px -10px rgba(255,120,30,.35), 0 -2px 0 rgba(245,184,46,.9); }
+  .auth-bg::after { background: radial-gradient(ellipse at 50% 12%, transparent 40%, rgba(18,3,2,.55) 100%); }
+}
+@media (max-width: 760px) {
+  #dashBody .hero.live::after { background: linear-gradient(180deg, rgba(28,7,4,.56), rgba(28,7,4,.16) 55%, rgba(28,7,4,.34)); }
+  #dashBody .hero.live h2, #dashBody .hero.live .sub, #dashBody .hero.live .eyebrow { text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+  .hero.live .hero-net { opacity: 1; }
+}
+</style>
+<script>
+/* Material 3: ripple on press, theme colour for the phone's status bar */
+(function () {
+  document.body.classList.add('m3');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', '#fbf8ff');
+  document.addEventListener('pointerdown', e => {
+    const host = e.target.closest && e.target.closest('.btn, .auth-btn, .nav button, .dr-row, .kpi[data-drill], .kpi[data-go]'); if (!host || host.disabled) return;
+    const r = host.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2, sp = document.createElement('span'); sp.className = 'md-ripple';
+    sp.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (e.clientX - r.left - size / 2) + 'px;top:' + (e.clientY - r.top - size / 2) + 'px';
+    const cs = getComputedStyle(host); if (cs.position === 'static') host.style.position = 'relative';
+    host.appendChild(sp); sp.addEventListener('animationend', () => sp.remove()); setTimeout(() => sp.remove(), 800);
+  }, { passive: true });
+})();
+</script>
+<script>
+/* =====================================================================
+   LBD LIVING NETWORK: colonies > hubs > tribes drawn as a glowing graph.
+   Light travels from every tribe up through its hub to its colony, the way
+   attendance flows in. Used behind the sign-in page and in the dashboard hero.
+   Pure canvas, no libraries. Stops by itself when its host leaves the page.
+   ===================================================================== */
+var LBDNet = (function () {
+  var TAU = Math.PI * 2;
+  var YEL = '255,196,60', ORG = '255,122,26', RED = '255,84,52', WHT = '255,240,214';
+  var sprites = {};
+  function reduced() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  function glow(rgb) {
+    if (sprites[rgb]) return sprites[rgb];
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(' + rgb + ',1)'); r.addColorStop(0.22, 'rgba(' + rgb + ',0.5)'); r.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return (sprites[rgb] = c);
+  }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* a believable structure for the sign-in page (no data is available before sign-in) */
+  function synth() {
+    var names = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'], r = rng(11), spec = { colonies: [], hubs: [], tribes: [] }, hn = 0, tn = 0;
+    names.forEach(function (n, i) {
+      spec.colonies.push({ id: 'c' + i, label: n, w: 0.55 + r() * 0.45, lit: true });
+      var hubs = 3 + (i % 3);
+      for (var j = 0; j < hubs; j++) {
+        var hid = 'h' + (++hn); spec.hubs.push({ id: hid, col: 'c' + i, w: 0.4 + r() * 0.6, lit: true });
+        var tr = 2 + Math.floor(r() * 3);
+        for (var k = 0; k < tr; k++) spec.tribes.push({ id: 't' + (++tn), hub: hid, w: 0.3 + r() * 0.7, lit: r() > 0.08 });
+      }
+    });
+    return spec;
+  }
+
+  function mount(host, opt) {
+    opt = opt || {};
+    if (host._net) host._net.destroy();
+    var spec = opt.spec || synth(), still = reduced();
+    var cv = document.createElement('canvas'); cv.className = 'net-cv'; cv.setAttribute('aria-hidden', 'true');
+    host.insertBefore(cv, host.firstChild);
+    var ctx = cv.getContext('2d');
+    var W = 0, H = 0, dpr = 1, nodes = [], edges = [], tribeIdx = [], litTribes = [], pulses = [], flashes = [];
+    var time = 0, last = 0, acc = 0, raf = 0, tmo = 0, dead = false, px = 0, py = 0, mouse = { x: -9999, y: -9999, on: false };
+    var maxP = 90;
+
+    function layout() {
+      nodes = []; edges = []; tribeIdx = []; litTribes = [];
+      var r = rng(7), m = Math.min(W, H), cx = W * (opt.cx || 0.5), cy = H * (opt.cy || 0.5), rx = W * (opt.rx || 0.34), ry = H * (opt.ry || 0.29), nc = spec.colonies.length || 1, pad = 10;
+      function add(o) { o.ph = r() * TAU; o.sp = 0.25 + r() * 0.5; o.amp = (o.kind === 0 ? 3 : o.kind === 1 ? 4.5 : 6) * (0.6 + r() * 0.8); o.x = o.bx; o.y = o.by; o.charge = 0; nodes.push(o); return nodes.length - 1; }
+      function clamp(v, hi) { return Math.max(pad, Math.min(hi - pad, v)); }
+      var cIdx = {}, hIdx = {};
+      spec.colonies.forEach(function (c, i) {
+        var a = nc === 1 ? -Math.PI / 2 : -Math.PI / 2 + i * TAU / nc;
+        cIdx[c.id] = add({ kind: 0, bx: nc === 1 ? cx : clamp(cx + Math.cos(a) * rx, W), by: nc === 1 ? cy : clamp(cy + Math.sin(a) * ry, H), r: 6 + 5 * c.w, lit: c.lit, label: c.label, ang: a, w: c.w, parent: -1 });
+      });
+      spec.colonies.forEach(function (c) {
+        var ci = cIdx[c.id], cn = nodes[ci], hubs = spec.hubs.filter(function (h) { return h.col === c.id; }), k = hubs.length;
+        hubs.forEach(function (h, j) {
+          var ang = nc === 1 ? j * TAU / Math.max(1, k) : cn.ang + (k === 1 ? 0 : (j / (k - 1) - 0.5) * Math.min(2.3, 0.6 + k * 0.32));
+          var d = m * (0.15 + r() * 0.045), hi = add({ kind: 1, bx: clamp(cn.bx + Math.cos(ang) * d, W), by: clamp(cn.by + Math.sin(ang) * d, H), r: 3.4 + 2.6 * h.w, lit: h.lit, ang: ang, w: h.w, parent: ci });
+          hIdx[h.id] = hi; edges.push({ a: ci, b: hi, t: 0, lit: h.lit }); nodes[hi].edge = edges.length - 1;
+        });
+      });
+      spec.hubs.forEach(function (h) {
+        var hi = hIdx[h.id]; if (hi === undefined) return;
+        var hn = nodes[hi], ts = spec.tribes.filter(function (t) { return t.hub === h.id; }), k = ts.length;
+        ts.forEach(function (t, j) {
+          var ang = hn.ang + (k === 1 ? 0 : (j / (k - 1) - 0.5) * Math.min(2.5, 0.7 + k * 0.36)), d = m * (0.07 + r() * 0.035);
+          var ti = add({ kind: 2, bx: clamp(hn.bx + Math.cos(ang) * d, W), by: clamp(hn.by + Math.sin(ang) * d, H), r: 1.7 + 1.9 * t.w, lit: t.lit, ang: ang, w: t.w, parent: hi });
+          edges.push({ a: hi, b: ti, t: 1, lit: t.lit }); nodes[ti].edge = edges.length - 1; tribeIdx.push(ti); if (t.lit) litTribes.push(ti);
+        });
+      });
+      if (opt.ring !== false && nc > 2) {
+        for (var i = 0; i < nc; i++) edges.push({ a: cIdx[spec.colonies[i].id], b: cIdx[spec.colonies[(i + 1) % nc].id], t: 2, lit: true });
+      }
+    }
+
+    function resize() {
+      W = host.clientWidth; H = host.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1); maxP = W < 600 ? 55 : 90;
+      cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); layout();
+    }
+
+    function onMove(e) {
+      var b = host.getBoundingClientRect();
+      mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top;
+      mouse.on = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= b.width && mouse.y <= b.height;
+    }
+    window.addEventListener('pointermove', onMove, { passive: true });
+
+    function spawn(i) {
+      if (pulses.length >= maxP) return;
+      var n = nodes[i]; if (!n || n.edge === undefined) return;
+      pulses.push({ e: n.edge, from: i, t: 0, dur: 1.0 + Math.random() * 0.9, hop: 0 });
+    }
+
+    function step(dt) {
+      time += dt;
+      var tx = mouse.on ? (mouse.x - W / 2) / W : 0, ty = mouse.on ? (mouse.y - H / 2) / H : 0;
+      px += (tx - px) * Math.min(1, dt * 2.5); py += (ty - py) * Math.min(1, dt * 2.5);
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i], depth = n.kind === 0 ? 14 : n.kind === 1 ? 24 : 36;
+        n.x = n.bx + Math.sin(time * n.sp + n.ph) * n.amp - px * depth; n.y = n.by + Math.cos(time * n.sp * 0.9 + n.ph) * n.amp - py * depth;
+        if (n.charge > 0) n.charge = Math.max(0, n.charge - dt * 0.45);
+      }
+      var rate = opt.rate || 7; if (W < 600) rate *= 0.6;
+      acc += dt * rate;
+      while (acc >= 1) { acc -= 1; var pool = litTribes.length ? litTribes : tribeIdx; if (pool.length) spawn(pool[Math.floor(Math.random() * pool.length)]); }
+      for (var p = pulses.length - 1; p >= 0; p--) {
+        var q = pulses[p]; q.t += dt / q.dur;
+        if (q.t >= 1) {
+          pulses.splice(p, 1);
+          var ed = edges[q.e], up = nodes[ed.a];
+          if (up.kind === 1) { var hub = up; if (hub.edge !== undefined) pulses.push({ e: hub.edge, from: ed.a, t: 0, dur: 1.2 + Math.random() * 0.4, hop: 1 }); hub.charge = Math.min(1, hub.charge + 0.25); }
+          else { up.charge = Math.min(1, up.charge + 0.3); flashes.push({ n: ed.a, t: 0 }); }
+        }
+      }
+      for (var f = flashes.length - 1; f >= 0; f--) { flashes[f].t += dt / 1.2; if (flashes[f].t >= 1) flashes.splice(f, 1); }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      var i, n, e, a, b;
+      // links
+      ctx.lineCap = 'round';
+      [[0, 0.26, 1.3], [1, 0.15, 1], [2, 0.1, 1]].forEach(function (kind) {
+        ctx.beginPath(); ctx.strokeStyle = 'rgba(255,214,150,' + kind[1] + ')'; ctx.lineWidth = kind[2]; ctx.setLineDash(kind[0] === 2 ? [3, 7] : []);
+        for (i = 0; i < edges.length; i++) { e = edges[i]; if (e.t !== kind[0] || !e.lit) continue; a = nodes[e.a]; b = nodes[e.b]; ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.strokeStyle = 'rgba(255,214,150,0.05)'; ctx.lineWidth = 1;
+      for (i = 0; i < edges.length; i++) { e = edges[i]; if (e.lit) continue; a = nodes[e.a]; b = nodes[e.b]; ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+      ctx.stroke();
+      // cursor light and constellation lines
+      if (mouse.on) {
+        ctx.globalAlpha = 0.22; ctx.drawImage(glow(WHT), mouse.x - 150, mouse.y - 150, 300, 300); ctx.globalAlpha = 1;
+        for (i = 0; i < nodes.length; i++) {
+          n = nodes[i]; var dx = n.x - mouse.x, dy = n.y - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 150 && n.lit) { ctx.strokeStyle = 'rgba(255,224,150,' + ((1 - d / 150) * 0.4).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
+        }
+      }
+      // pulses
+      for (i = 0; i < pulses.length; i++) {
+        var q = pulses[i], ed = edges[q.e], from = nodes[ed.b], to = nodes[ed.a];
+        for (var k = 3; k >= 0; k--) {
+          var tt = Math.max(0, q.t - k * 0.055), ee = tt * tt * (3 - 2 * tt), x = from.x + (to.x - from.x) * ee, y = from.y + (to.y - from.y) * ee, s = (q.hop ? 30 : 22) - k * 4;
+          ctx.globalAlpha = (1 - k * 0.27) * (q.hop ? 0.95 : 0.75); ctx.drawImage(glow(q.hop ? YEL : WHT), x - s / 2, y - s / 2, s, s);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // nodes
+      for (i = 0; i < nodes.length; i++) {
+        n = nodes[i];
+        var prox = 0; if (mouse.on) { var ddx = n.x - mouse.x, ddy = n.y - mouse.y, dd = Math.sqrt(ddx * ddx + ddy * ddy); if (dd < 120) prox = 1 - dd / 120; }
+        if (!n.lit) { ctx.fillStyle = 'rgba(255,200,150,0.26)'; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.85, 0, TAU); ctx.fill(); continue; }
+        var tw = 0.72 + 0.28 * Math.sin(time * 1.6 + n.ph), rgb = n.kind === 0 ? YEL : n.kind === 1 ? ORG : RED, gs = n.r * (n.kind === 0 ? 8 : n.kind === 1 ? 7.5 : 8.5) * (1 + prox * 0.7 + n.charge * 0.5);
+        ctx.globalAlpha = Math.min(1, (0.5 + n.charge * 0.5) * tw + prox * 0.3); ctx.drawImage(glow(rgb), n.x - gs / 2, n.y - gs / 2, gs, gs); ctx.globalAlpha = 1;
+        ctx.fillStyle = n.kind === 0 ? 'rgb(255,246,226)' : 'rgb(' + (n.kind === 1 ? '255,176,96' : '255,150,120') + ')';
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r * (1 + prox * 0.35 + n.charge * 0.2), 0, TAU); ctx.fill();
+        if (n.kind === 0) { ctx.strokeStyle = 'rgba(' + YEL + ',' + (0.35 + n.charge * 0.5).toFixed(2) + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4 + n.charge * 3, 0, TAU); ctx.stroke(); }
+      }
+      // colony flashes (a pulse has just arrived)
+      for (i = 0; i < flashes.length; i++) {
+        var fl = flashes[i], cn = nodes[fl.n];
+        ctx.strokeStyle = 'rgba(' + YEL + ',' + ((1 - fl.t) * 0.7).toFixed(3) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cn.x, cn.y, cn.r + 4 + fl.t * 36, 0, TAU); ctx.stroke();
+      }
+      // colony names
+      if (opt.labels && W > 520) {
+        ctx.font = '600 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,240,214,0.72)';
+        try { ctx.letterSpacing = '1.6px'; } catch (er) { /* older browsers */ }
+        for (i = 0; i < nodes.length; i++) { n = nodes[i]; if (n.kind !== 0 || !n.label) continue; ctx.fillText(String(n.label).toUpperCase(), n.x, n.y + (n.by > H / 2 ? n.r + 20 : -(n.r + 12))); }
+      }
+    }
+
+    function frame(ts) {
+      if (dead) return;
+      if (!cv.isConnected || !host.isConnected) { destroy(); return; }          // the page replaced this host: stop for good
+      if (!host.clientWidth || !host.clientHeight || document.hidden) { last = 0; tmo = setTimeout(function () { if (!dead) raf = requestAnimationFrame(frame); }, 350); return; }
+      if (host.clientWidth !== W || host.clientHeight !== H) resize();
+      var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
+      step(dt); draw();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function destroy() {
+      if (dead) return; dead = true;
+      try { cancelAnimationFrame(raf); clearTimeout(tmo); } catch (e) {}
+      window.removeEventListener('pointermove', onMove);
+      if (cv.parentNode) cv.parentNode.removeChild(cv);
+      if (host._net === inst) host._net = null;
+    }
+
+    var inst = { destroy: destroy, stats: function () { return { nodes: nodes.length, edges: edges.length, pulses: pulses.length }; } };
+    host._net = inst;
+    if (host.clientWidth && host.clientHeight) resize();
+    if (still) { time = 4; step(0); draw(); } else raf = requestAnimationFrame(frame);
+    return inst;
+  }
+  return { mount: mount, synth: synth };
+})();
+
+/* the dashboard hero draws the real structure: bright = reporting on the latest day */
+function netSpecFromBook(b, li) {
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var val = function (o) { var v = o.vals && o.vals[li]; return typeof v === 'number' ? v : 0; };
+  var mx = function (arr) { var m = 1; arr.forEach(function (o) { m = Math.max(m, val(o)); }); return m; };
+  var hubCol = {}, tribeHub = {}, hubSeen = {};
+  (b.colonyMap || []).forEach(function (m) { if (m.colony) hubCol[m.hub] = norm(m.colony); });
+  (b.hubMap || []).forEach(function (m) { if (m.hub !== null && m.hub !== undefined) tribeHub[m.tribe] = m.hub; });
+  var mc = mx(b.colonies), mh = mx(b.hubs), mt = mx(b.tribes);
+  var colonies = b.colonies.map(function (c) { return { id: norm(c.name), label: c.name, w: Math.sqrt(val(c) / mc), lit: val(c) > 0 }; });
+  var colIds = {}; colonies.forEach(function (c) { colIds[c.id] = 1; });
+  var hubs = b.hubs.filter(function (h) { return hubCol[h.n] && colIds[hubCol[h.n]]; }).map(function (h) { hubSeen[h.n] = 1; return { id: 'h' + h.n, col: hubCol[h.n], w: Math.sqrt(val(h) / mh), lit: val(h) > 0 }; });
+  var tribes = b.tribes.filter(function (t) { return tribeHub[t.n] !== undefined && hubSeen[tribeHub[t.n]]; }).map(function (t) { return { id: 't' + t.n, hub: 'h' + tribeHub[t.n], w: Math.sqrt(val(t) / mt), lit: val(t) > 0 }; });
+  return { colonies: colonies, hubs: hubs, tribes: tribes };
+}
+
+/* numbers count up once when the dashboard opens */
+function countUps(root) {
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  if (typeof S !== 'undefined' && S._cuAt && Date.now() - S._cuAt < 45000) return;       // not again on every refresh
+  if (typeof S !== 'undefined') S._cuAt = Date.now();
+  root.querySelectorAll('.k-val, .hero-num').forEach(function (el) {
+    if (el.children.length) return;
+    var txt = el.textContent.trim(), m = /^([^\d\-]*)(-?\d[\d,]*(?:\.\d+)?)(.*)$/.exec(txt); if (!m) return;
+    var num = parseFloat(m[2].replace(/,/g, '')); if (!isFinite(num) || Math.abs(num) < 1) return;
+    var dp = (m[2].split('.')[1] || '').length, comma = m[2].indexOf(',') >= 0 || num >= 1000, t0 = performance.now(), dur = 1000 + Math.min(900, num / 40);
+    var fmtv = function (v) { var s = Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp, useGrouping: comma }); return m[1] + s + m[3]; };
+    el.textContent = fmtv(0);
+    (function tick(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4); if (p < 1 && el.isConnected) { el.textContent = fmtv(num * e); requestAnimationFrame(tick); } else el.textContent = txt; })(t0);
+  });
+}
+
+/* sign-in page: run the network only while the page is showing */
+(function () {
+  var host = document.getElementById('authNet'), scr = document.getElementById('authScreen'); if (!host || !scr) return;
+  var inst = null;
+  function sync() {
+    var on = scr.classList.contains('on');
+    var phone = window.innerWidth <= 860;
+    if (inst && inst.phone !== phone) { inst.destroy(); inst = null; }          // rotated / resized across the phone breakpoint: lay it out again
+    if (on && !inst) { inst = LBDNet.mount(host, phone ? { labels: false, rate: 7, cx: 0.5, cy: 0.17, rx: 0.4, ry: 0.1 } : { labels: true, rate: 6 }); inst.phone = phone; }
+    else if (!on && inst) { inst.destroy(); inst = null; }
+  }
+  new MutationObserver(sync).observe(scr, { attributes: true, attributeFilter: ['class'] });
+  var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(sync, 250); }, { passive: true });
+  sync();
+})();
+/* if the dashboard was drawn before this script loaded, draw it again so the network appears */
+try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'function') renderDashboard(); } catch (e) {}
 </script>
 </body>
 </html>
