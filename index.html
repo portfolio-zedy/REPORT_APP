@@ -1937,6 +1937,9 @@ function monthlyData(iso) {
   const hubs = b.hubs.map(h => row(h.label, (h.veteran || '') + (hubDeputyGet(h.n) ? ' & ASSOCIATE ' + hubDeputyGet(h.n) : ''), h.baseline, h.vals, true)).filter(r => r.avg !== null);
   const colonies = b.colonies.map(c => row(c.name, c.regent || '', c.baseline, c.vals, true)).filter(r => r.avg !== null);
   const districts = (isAdminRole() && S.area) ? [] : b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => row(d.name, d.mayor || '', null, d.vals, false)).filter(r => r.avg !== null);
+  // highest to lowest by score (cumulative avg − baseline); no score (districts) falls back to cumulative avg; ties by avg, then name
+  const byScore = (a, b) => ((b.score === null ? -Infinity : b.score) - (a.score === null ? -Infinity : a.score) || 0) || (b.avg - a.avg) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+  [tribes, hubs, colonies, districts].forEach(list => list.sort(byScore));
   return { iso, days: b.dates.slice(0, di + 1).filter((d, i) => b.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined)).length,
     sections: [['Tribes', 'Tribe', 'Chief & associate', tribes, 'tribes'], ['Hubs', 'Hub', 'Veteran & associate', hubs, 'hubs'], ['Colonies', 'Colony', 'Regent & associate', colonies, 'colonies'], ['Districts', 'District', 'Mayor', districts, 'districts']].filter(x => x[3].length) };
 }
