@@ -867,6 +867,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
       <div class="as-foot">LIVING BY DESIGN NATION</div>
     </aside>
     <section class="auth-main">
+      <div id="authBio" hidden><button type="button" class="auth-btn bio" id="bioGo"><span>Sign in with fingerprint / face</span></button><div class="bio-sub" id="bioWho"></div><button type="button" class="bio-forget" id="bioForget">Not you? Use another account</button></div><div class="bio-or" id="authOr" hidden>or sign in with your password</div>
       <div class="auth-tabs" id="authTabs"><button type="button" data-at="signin" class="on">Sign in</button><button type="button" data-at="signup">Create account</button><button type="button" data-at="central">Central admin</button></div>
       <div id="authUrlBox" hidden><label class="f" for="authUrl">Workbook link <span class="hint">(from the central admin)</span></label><input type="url" id="authUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
       <div class="hint" id="authHost" hidden style="margin-top:6px"></div>
@@ -881,7 +882,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
         <h3>Request admin access</h3><p class="sub">The central admin reviews every request. You can sign in once you are approved.</p>
         <label class="f" for="suName">Full name</label><input type="text" id="suName" autocomplete="name" maxlength="60">
         <div class="auth-grid"><div><label class="f" for="suEmail">Email</label><input type="email" id="suEmail" autocomplete="email" inputmode="email" autocapitalize="off" maxlength="120"></div><div><label class="f" for="suPhone">Phone <span class="hint">(optional)</span></label><input type="tel" id="suPhone" autocomplete="tel" maxlength="30"></div></div>
-        <label class="f" for="suArea">Hub, colony or district you serve</label><input type="text" id="suArea" maxlength="80" placeholder="For example: Hub 3, or Stewardship colony">
+        <label class="f" for="suArea">Colony you serve</label><select id="suArea"></select>
         <div class="auth-grid"><div><label class="f" for="suPass">Password <span class="hint">(8+ characters)</span></label><div class="pw"><input type="password" id="suPass" autocomplete="new-password"><button type="button" class="eye">Show</button></div></div><div><label class="f" for="suPass2">Confirm password</label><div class="pw"><input type="password" id="suPass2" autocomplete="new-password"><button type="button" class="eye">Show</button></div></div></div>
         <button class="auth-btn" id="suGo" type="submit">Request access</button>
       </form>
@@ -2084,10 +2085,19 @@ function renderSearch() {
 }
 
 /* ---------------------------------------------------------------- loading the workbook + roster */
+/* The engine holds the member-database secrets and sends each signed-in person only the members they may see
+   (everyone for the central admin, just their own colony's tribes for a colony admin). Nothing secret lives in this page. */
+async function loadPeople(quiet) {
+  if (quiet && S.people) return;
+  try { const r = await Engine.call('getMembers'); S.people = Array.isArray(r.members) ? r.members.map(m => Object.assign({}, m)) : null; S.peopleNote = r.note || ''; }
+  catch (e) { S.people = null; S.peopleNote = /unknown action/i.test(e.message || '') ? 'The workbook script has no members action yet (add Members.gs).' : (e.message || ''); }
+  if (S.page === 'search' && typeof renderSearch === 'function') renderSearch();
+}
 async function refreshBook(quiet) {
   try {
     S.bookErr = ''; if (!quiet) { S.book = null; renderStatus(); }
-    await loadWho(); S.book = await Engine.call('getBook');
+    await loadWho(); if (!quiet) { S.people = null; S.peopleNote = ''; }
+    const got = await Promise.all([Engine.call('getBook'), loadPeople(quiet)]); S.book = got[0];      // workbook + members at the same moment
   } catch (e) { S.book = null; S.bookErr = e.message || String(e); }
   renderStatus(); if (S.page === 'search') renderSearch(); if (S.page === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
   if (S.page === 'process') renderCheck(); if (S.page === 'edit') renderEdit(); if (S.page === 'exports') renderExports();
@@ -2108,7 +2118,8 @@ async function loadRoster() {
     S.people = null; let extra = '';
     try {   // optional: the member details (phone, occupation, residence). Older database scripts simply do not have this action.
       const r2 = await fetch(s.dbUrl + (s.dbUrl.includes('?') ? '&' : '?') + 'action=members&key=' + encodeURIComponent(key)), j2 = await r2.json();
-      if (j2 && j2.ok && Array.isArray(j2.members) && j2.members.length) { S.people = j2.members.map(m => Object.assign({}, m)); extra = ' Details (phone, occupation, residence) loaded for ' + S.people.length.toLocaleString() + ' people.'; }
+      if (j2 && j2.ok && Array.isArray(j2.members) && j2.members.some(m => Object.keys(m).some(k => !/^(tribe|name|state|city)$/i.test(k)))) { S.people = j2.members.map(m => Object.assign({}, m)); extra = ' Details (phone, occupation, residence) loaded for ' + S.people.length.toLocaleString() + ' people.'; }
+      else extra = ' Phone and occupation are NOT coming through yet: add MemberDetails.gs to the member database script and deploy a new version.';
     } catch (e) { /* details are optional */ }
     return { ok: true, msg: 'Loaded ' + S.roster.members.length.toLocaleString() + ' members.' + extra };
   } catch (e) {
@@ -2405,11 +2416,12 @@ function renderExports() {
   bsel.innerHTML = days.map(d => '<option value="' + d + '"' + (d === S.settings.altBase ? ' selected' : '') + '>' + esc(longDate(d)) + '</option>').join('');
   const D = computeDay(b, S.expDate);
   $('expMsg').innerHTML = D.hasYesterday ? '' : '<div class="banner warn"><span class="ic">!</span><div>Yesterday (' + esc(shortDate(D.prev)) + ') has no numbers in the workbook, so scores for this day compare against zero.</div></div>';
-  $('docGrid').innerHTML = DOCS.filter(d => !d.central || !isAdminRole()).map(d => '<div class="doc" style="--c:' + d.color + '"><h4>' + esc(d.name) + '</h4><p>' + esc(d.desc) + '</p><div class="row"><button class="btn small ghost" data-prev="' + d.id + '">Preview</button><button class="btn small" data-pdf="' + d.id + '">Save PDF</button></div></div>').join('');
+  $('docGrid').innerHTML = DOCS.filter(d => (!d.central || !isAdminRole()) && !(isAdminRole() && S.area && (d.id === 'district' || d.id === 'league'))).map(d => '<div class="doc" style="--c:' + d.color + '"><h4>' + esc(d.name) + '</h4><p>' + esc(d.desc) + '</p><div class="row"><button class="btn small ghost" data-prev="' + d.id + '">Preview</button>' + (isAdminRole() ? '' : '<button class="btn small" data-pdf="' + d.id + '">Save PDF</button>') + '</div></div>').join('');
   $('docGrid').insertAdjacentHTML('beforeend', '<div class="doc" style="--c:#0f766e"><h4>Backend data</h4><p>The numbers behind the reports, straight from the workbook: every day recorded, the baseline, the average and cumulative minus baseline. Download as a spreadsheet (CSV).</p><div class="row">' + [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts']].map(t => '<button class="btn small ghost" data-be="' + t[0] + '">⬇ ' + t[1] + '</button>').join('') + '</div></div>');
   $('docGrid').querySelectorAll('[data-be]').forEach(x => x.onclick = () => exportBackendCsv(x.dataset.be));
   $('docGrid').querySelectorAll('[data-prev]').forEach(x => x.onclick = () => previewDoc(x.dataset.prev));
   $('docGrid').querySelectorAll('[data-pdf]').forEach(x => x.onclick = () => printDocs([x.dataset.pdf]));
+  const lead = document.querySelector('#page-exports .lead'); if (lead) lead.innerHTML = isAdminRole() ? 'Pick the day and preview any report. Reports can be viewed here; saving them is done by the central admin.' : 'Every report in one premium design. Pick the day, preview, then save the report as PDF. The file is named for you (for example <code class="k">OCTOBER 19 DAILY TRIBE REPORT</code>).';
 }
 function exportBackendCsv(tab) {
   const b = S.book; if (!b) { toast('The workbook is not connected.'); return; }
@@ -2434,10 +2446,11 @@ function exportBackendCsv(tab) {
 }
 function previewDoc(id) {
   const doc = DOCS.find(d => d.id === id), D = computeDay(S.book, S.expDate);
-  openModal('<div class="row"><h3 style="margin:0">' + esc(doc.name) + ' · ' + esc(shortDate(S.expDate)) + '</h3><span class="grow"></span><button class="btn small" id="pvPdf">Save PDF</button><button class="btn small ghost" id="pvClose">Close</button></div><div class="previewwrap" style="margin-top:10px"><div class="previewpage">' + doc.build(D) + '</div></div>', true);
-  $('pvClose').onclick = closeModal; $('pvPdf').onclick = () => { closeModal(); printDocs([id]); };
+  openModal('<div class="row"><h3 style="margin:0">' + esc(doc.name) + ' · ' + esc(shortDate(S.expDate)) + '</h3><span class="grow"></span>' + (isAdminRole() ? '' : '<button class="btn small" id="pvPdf">Save PDF</button>') + '<button class="btn small ghost" id="pvClose">Close</button></div><div class="previewwrap" style="margin-top:10px"><div class="previewpage">' + doc.build(D) + '</div></div>', true);
+  $('pvClose').onclick = closeModal; if ($('pvPdf')) $('pvPdf').onclick = () => { closeModal(); printDocs([id]); };
 }
 function printDocs(ids) {
+  if (isAdminRole()) { toast('Admins can preview reports but not save them.'); return; }      // saving / printing is for the central admin only
   const D = computeDay(S.book, S.expDate), docs = ids.map(i => DOCS.find(d => d.id === i));
   const root = $('printRoot'), multi = docs.length > 1;
   root.classList.toggle('multi', multi);
@@ -3766,11 +3779,11 @@ function roleCacheKey() { const p = activeProfile(); return 'lbd_role:' + (S.set
 async function loadWho() {
   try {
     const r = await Engine.call('whoami');
-    S.role = r.role === 'admin' ? 'admin' : 'central'; S.who = r.name || '';
-    try { localStorage.setItem(roleCacheKey(), JSON.stringify({ role: S.role, who: S.who })); } catch (e) {}
+    S.role = r.role === 'admin' ? 'admin' : 'central'; S.who = r.name || ''; S.area = S.role === 'admin' ? (r.area || '') : '';
+    try { localStorage.setItem(roleCacheKey(), JSON.stringify({ role: S.role, who: S.who, area: S.area })); } catch (e) {}
   } catch (e) {
     if (/unknown action/i.test(e.message || '')) { S.role = 'central'; S.who = ''; }       // older script: no roles yet
-    else { try { const c = JSON.parse(localStorage.getItem(roleCacheKey()) || 'null'); if (c) { S.role = c.role; S.who = c.who; } } catch (x) {} }
+    else { try { const c = JSON.parse(localStorage.getItem(roleCacheKey()) || 'null'); if (c) { S.role = c.role; S.who = c.who; S.area = c.area || ''; } } catch (x) {} }
   }
   applyRole();
 }
@@ -3780,7 +3793,7 @@ function applyRole() {
   const tl = document.querySelector('#tabbar [data-tab=requests] span'); if (tl) tl.textContent = isAdminRole() ? 'Mine' : 'Requests';
   const name = isAdminRole() ? (S.who || 'Admin') : (S.settings.userName || 'Central admin');
   $v('whoName').textContent = name; $v('avInit').textContent = initials(name);
-  $v('whoRole').textContent = isAdminRole() ? 'Admin · can request updates' : 'Central admin · full access';
+  $v('whoRole').textContent = isAdminRole() ? (S.area ? 'Admin · ' + S.area + ' colony' : 'Admin · can request updates') : 'Central admin · full access';
   renderNavSub();
   if (isAdminRole() && ADMIN_PAGES.indexOf(S.page) < 0) go('dashboard');
   if (S.page === 'dashboard') renderDashboard();
@@ -4132,7 +4145,10 @@ function wireDash(box) {
 
 /* ---------------------------------------------------------------- practice workbook: roles + update requests */
 (function () {
-  const ADMIN_OK = ['whoami', 'ping', 'getBook', 'submitRequest', 'listRequests', 'cancelRequest', 'signout'];
+  const MOCK_PEOPLE = (() => { const f = ['Adaeze', 'Bukola', 'Chidi', 'Dami', 'Ebele', 'Femi', 'Gift', 'Hauwa', 'Ifeanyi', 'Jide', 'Kemi', 'Lolade'], l = ['Okafor', 'Ade', 'Eze', 'Bello', 'Nwosu', 'Ojo', 'Musa', 'Obi'], j = ['Teacher', 'Business', 'Civil Servant', 'Student', 'Nurse', 'Engineer'], st = ['Lagos State', 'Enugu State', 'Rivers State', 'FCT Abuja', 'Ogun State'], out = [];
+  for (let t = 1; t <= 89; t++) for (let k = 0; k < 3; k++) { const i = t * 3 + k; out.push({ tribe: 'T' + String(t).padStart(2, '0'), name: f[i % f.length] + ' ' + l[(i * 7) % l.length] + (k ? ' ' + f[(i + 3) % f.length] : ''), phone: '080' + String(30000000 + i * 37), occupation: j[i % j.length], state: st[i % st.length], city: '' }); }
+  return out; })();
+const ADMIN_OK = ['whoami', 'ping', 'getBook', 'submitRequest', 'listRequests', 'cancelRequest', 'signout', 'renew', 'getMembers'];
   const who = () => S.settings.practiceRole === 'admin' ? { role: 'admin', name: (Mock.session && Mock.session.name) || 'Practice admin' } : { role: 'central', name: 'Central admin' };
   function seed(m) {
     if (m.reqs) return; const h = n => new Date(Date.now() - n * 3600e3).toISOString();
@@ -4143,13 +4159,14 @@ function wireDash(box) {
       { id: 'R-demo4', created: h(120), admin: 'Practice admin', status: 'rejected', title: 'Hub 8 · veteran', reason: 'Please change to a different veteran.', edits: [{ type: 'veteran', hub: 8, name: 'DEMO OTHER' }], changes: [{ what: 'Hub 8 · veteran', old: 'DEMO VETERAN 8', val: 'DEMO OTHER' }], decidedBy: 'Central admin', decidedAt: h(100), note: 'Please confirm with the colony regent first.' }
     ];
     m.admins = [{ name: 'Hub 3 admin', key: 'demo-hub3-key1' }, { name: 'Stewardship colony admin', key: 'demo-stew-key2' }];
-    m.accts = [{ id: 'A-demo1', created: h(200), name: 'Practice admin', email: 'admin@lbd.test', phone: '0800 000 0000', area: 'Hub 3', status: 'approved', password: 'demo1234', lastLogin: h(30) }, { id: 'A-demo2', created: h(3), name: 'Ngozi Eze', email: 'ngozi@example.com', phone: '0801 234 5678', area: 'Stewardship colony', status: 'pending', password: 'pass12345' }];
+    m.accts = [{ id: 'A-demo1', created: h(200), name: 'Practice admin', email: 'admin@lbd.test', phone: '0800 000 0000', area: 'Partnership', status: 'approved', password: 'demo1234', lastLogin: h(30) }, { id: 'A-demo2', created: h(3), name: 'Ngozi Eze', email: 'ngozi@example.com', phone: '0801 234 5678', area: 'Stewardship', status: 'pending', password: 'pass12345' }];
   }
   function pubAuth(M, action, body) {
     const clean = a => { const c = Object.assign({}, a); delete c.password; return c; };
     if (action === 'signup') {
       const email = String(body.email || '').toLowerCase();
       if (M.accts.some(a => a.email === email)) throw new Error('An account with this email already exists. Try signing in.');
+      if (COLONY_LIST.indexOf(body.area) < 0) throw new Error('Choose the colony you serve.');
       M.accts.unshift({ id: 'A' + Date.now().toString(36), created: new Date().toISOString(), name: body.name, email, phone: body.phone || '', area: body.area, status: 'pending', password: body.password });
       return { ok: true, status: 'pending' };
     }
@@ -4158,7 +4175,7 @@ function wireDash(box) {
     if (a.status === 'pending') throw new Error('Your account is waiting for approval by the central admin.');
     if (a.status === 'declined') throw new Error('Your sign-up was not approved.' + (a.note ? ' ' + a.note : ''));
     if (a.status !== 'approved') throw new Error('Your access is paused. Contact the central admin.');
-    a.lastLogin = new Date().toISOString(); return { ok: true, token: 'S.practice', name: a.name, role: 'admin' };
+    a.lastLogin = new Date().toISOString(); return { ok: true, token: 'S.practice', name: a.name, role: 'admin', area: a.area };
   }
   const orig = Mock.call;
   Mock.call = async function (action, body) {
@@ -4167,7 +4184,7 @@ function wireDash(box) {
     if (w.role === 'admin' && ADMIN_OK.indexOf(action) < 0) throw new Error('This passcode can only view and request updates.');
     const M = this; seed(M);
     switch (action) {
-      case 'whoami': await sleep(80); return { ok: true, role: w.role, name: w.name };
+      case 'whoami': await sleep(80); return { ok: true, role: w.role, name: w.name, area: w.role === 'admin' ? ((Mock.session && Mock.session.area) || '') : '' };
       case 'submitRequest': { await sleep(120); const r = { id: 'R' + Date.now().toString(36), created: new Date().toISOString(), admin: w.name, status: 'pending', title: body.title || 'Update request', reason: body.reason || '', edits: body.edits || [], changes: body.changes || [] }; M.reqs.unshift(r); return { ok: true, id: r.id }; }
       case 'listRequests': await sleep(100); return { ok: true, requests: JSON.parse(JSON.stringify(M.reqs.filter(r => w.role === 'central' || r.admin === w.name))) };
       case 'cancelRequest': { const r = M.reqs.find(x => x.id === body.id); if (!r || r.status !== 'pending') throw new Error('It has already been decided.'); r.status = 'cancelled'; return { ok: true }; }
@@ -4176,11 +4193,23 @@ function wireDash(box) {
       case 'saveAdmin': { const i = M.admins.findIndex(a => a.name === body.name); if (i >= 0) M.admins[i].key = body.key; else M.admins.push({ name: body.name, key: body.key }); return { ok: true }; }
       case 'removeAdmin': M.admins = M.admins.filter(a => a.name !== body.name); return { ok: true };
       case 'signout': M.session = null; return { ok: true };
+      case 'renew': return { ok: true };
+      case 'getMembers': {
+        await sleep(120);
+        let list = MOCK_PEOPLE;
+        if (w.role === 'admin' && Mock.session && Mock.session.area) {
+          const bk = restrictBookClient(JSON.parse(JSON.stringify(await orig.call(M, 'getBook', {}))), Mock.session.area), ok = {}; bk.tribes.forEach(t => { ok[t.n] = 1; });
+          list = list.filter(m => ok[parseInt(String(m.tribe).replace(/\D/g, ''), 10)]);
+        }
+        return { ok: true, members: JSON.parse(JSON.stringify(list)) };
+      }
+      case 'setArea': { if (w.role !== 'central') throw new Error('Only the central admin can do that.'); const a = M.accts.find(x => x.id === body.id); if (!a) throw new Error('Account not found.'); if (COLONY_LIST.indexOf(body.area) < 0) throw new Error('Choose one of the seven colonies.'); a.area = body.area; return { ok: true, area: a.area }; }
       case 'listAccounts': { if (w.role !== 'central') throw new Error('Only the central admin can do that.'); return { ok: true, accounts: M.accts.map(a => { const c = Object.assign({}, a); delete c.password; return c; }) }; }
       case 'decideAccount': { const a = M.accts.find(x => x.id === body.id); if (!a) throw new Error('Account not found.'); a.status = ({ approved: 'approved', declined: 'declined', suspended: 'suspended', reinstated: 'approved' })[body.decision] || a.status; a.note = body.note || ''; a.decidedBy = 'Central admin'; return { ok: true }; }
       case 'resetPassword': { const a = M.accts.find(x => x.id === body.id); if (!a) throw new Error('Account not found.'); if (String(body.password || '').length < 8) throw new Error('The password must be at least 8 characters.'); a.password = body.password; return { ok: true }; }
       case 'removeAccount': M.accts = M.accts.filter(x => x.id !== body.id); return { ok: true };
     }
+    if (action === 'getBook' && w.role === 'admin' && Mock.session && Mock.session.area) { const out = await orig.call(this, action, body); return restrictBookClient(JSON.parse(JSON.stringify(out)), Mock.session.area); }
     return orig.call(this, action, body);
   };
 })();
@@ -4202,12 +4231,18 @@ const EXEC_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec
   } catch (e) {}
 })();
 /* Put the workbook's /exec link between the quotes and nobody has to paste it: the sign-in page opens ready to use on every phone and computer. */
-const DEFAULT_URL = '';
+let DEFAULT_URL = '';
 const authUrl = () => A.url || ((typeof activeProfile === 'function' && activeProfile()) || {}).url || (EXEC_RE.test(DEFAULT_URL) ? DEFAULT_URL : '') || localStorage.getItem(JOIN_KEY) || '';
 function seedDefaultProfile() {
   const s = S.settings;
   if (EXEC_RE.test(DEFAULT_URL) && !s.profiles.length) { const prof = { id: 'w' + Date.now(), name: 'LBD workbook', url: DEFAULT_URL }; s.profiles.push(prof); s.active = prof.id; s.practice = false; }
 }
+(async function loadConfig() {      // config.json holds ONLY the workbook link. Never put a passcode or key in it: anyone can open that file.
+  try {
+    const r = await fetch('config.json', { cache: 'no-store' }); if (!r.ok) return; const c = await r.json();
+    if (c && EXEC_RE.test(c.workbookUrl || '')) { DEFAULT_URL = c.workbookUrl; seedDefaultProfile(); if (document.getElementById('authScreen').classList.contains('on')) showAuth(A.tab); }
+  } catch (e) { /* no config file: fine */ }
+})();
 function needsAuth() { return !A.skip; }       // every page load opens on the sign-in page
 Engine.public = async function (url, action, body) {
   if (S.settings.practice && !A.url) return Mock.call(action, body || {});
@@ -4259,7 +4294,7 @@ $v('formSignin').addEventListener('submit', async e => {
   try {
     const r = await Engine.public(url, 'signin', { email, password: pass });
     const practice = S.settings.practice && !A.url;
-    if (practice) { Mock.session = { name: r.name }; S.settings.practiceRole = 'admin'; saveSettings(); }
+    if (practice) { Mock.session = { name: r.name, area: r.area || '' }; S.settings.practiceRole = 'admin'; saveSettings(); }
     else {
       let prof = S.settings.profiles.find(p => p.url === url);
       if (!prof) { prof = { id: 'w' + Date.now(), name: 'LBD workbook', url }; S.settings.profiles.push(prof); }
@@ -4268,7 +4303,8 @@ $v('formSignin').addEventListener('submit', async e => {
     }
     S.role = 'admin'; S.who = r.name; S.book = null; S.reqs = null; $v('siPass').value = '';
     hideAuth(); renderStatus(); applyRole(); go('dashboard'); await refreshBook(); await refreshRequests(true);
-    toast('Welcome, ' + r.name);
+    S.area = r.area || ''; applyRole(); toast('Welcome, ' + r.name);
+    if (window.LBDBio) await LBDBio.offer({ role: 'admin', name: r.name, area: r.area || '', secret: practice ? '' : r.token, url, practice });
   } catch (x) { authMsg(x.message); }
   finally { busy(btn, false); }
 });
@@ -4278,7 +4314,7 @@ $v('formSignup').addEventListener('submit', async e => {
   let url; try { url = pickUrl(); } catch (x) { authMsg(x.message); return; }
   if (d.name.length < 2) { authMsg('Please enter your full name.'); return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { authMsg('Please enter a valid email address.'); return; }
-  if (!d.area) { authMsg('Tell us which hub, colony or district you serve.'); return; }
+  if (!d.area) { authMsg('Choose the colony you serve.'); return; }
   if (d.password.length < 8) { authMsg('The password must be at least 8 characters.'); return; }
   if (d.password !== $v('suPass2').value) { authMsg('The two passwords do not match.'); return; }
   busy(btn, true, 'Sending…');
@@ -4296,8 +4332,8 @@ $v('pendBack').addEventListener('click', () => setAuthTab('signin'));
 $v('authCentral').addEventListener('click', () => setAuthTab('central'));
 $v('formCentral').addEventListener('submit', async e => {
   e.preventDefault(); authMsg(''); const btn = $v('ceGo'), pass = $v('cePass').value, practice = S.settings.practice && !A.url;
-  const enter = async who => { $v('cePass').value = ''; A.skip = true; A.url = ''; S.role = 'central'; S.who = who || ''; S.book = null; S.reqs = null; hideAuth(); renderStatus(); applyRole(); go('dashboard'); await refreshBook(); await refreshRequests(true); toast('Signed in as central admin'); };
-  if (practice) { S.settings.practiceRole = 'central'; Mock.session = null; saveSettings(); await enter(''); return; }
+  const enter = async who => { $v('cePass').value = ''; A.skip = true; A.url = ''; S.role = 'central'; S.who = who || ''; S.area = ''; S.book = null; S.reqs = null; hideAuth(); renderStatus(); applyRole(); go('dashboard'); await refreshBook(); await refreshRequests(true); toast('Signed in as central admin'); if (!practice && S.settings.dbUrl && getKey('db') && !S.roster) loadRoster(); };
+  if (practice) { S.settings.practiceRole = 'central'; Mock.session = null; saveSettings(); await enter(''); if (window.LBDBio) await LBDBio.offer({ role: 'central', name: 'Central admin', secret: '', url: 'practice://demo', practice: true }); return; }
   if (!pass) { authMsg('Enter the central admin passcode.'); return; }
   let url; try { url = pickUrl(); } catch (x) { authMsg(x.message); return; }
   busy(btn, true, 'Checking…');
@@ -4311,6 +4347,7 @@ $v('formCentral').addEventListener('submit', async e => {
     catch (x) { if (/unknown action/i.test(x.message || '')) await Engine.call('ping'); else throw x; }
     saveSettings(); moveKeysStore(); try { localStorage.setItem(JOIN_KEY, url); } catch (x) {}
     await enter(who);
+    if (window.LBDBio) await LBDBio.offer({ role: 'central', name: who || 'Central admin', secret: pass, url, practice: false });
   } catch (x) {
     forgetKey('eng:' + prof.id); S.settings.profiles.length = before.n; S.settings.active = before.active; S.settings.practice = before.practice; S.settings.remember = before.remember;
     authMsg(x.message);
@@ -4417,7 +4454,7 @@ async function renderAdmins(body) {
   const rows = S.accts.filter(a => a.status !== 'pending');
   body.innerHTML =
     '<div class="card"><h3>Invite link <small>(send it to people who should ask for access)</small></h3>' + (link ? '<div class="linkbox"><input type="text" readonly id="invLink" value="' + esc(link) + '"><button class="btn" id="btnInvCopy">Copy link</button>' + (navigator.share ? '<button class="btn ghost" id="btnInvShare">Share</button>' : '') + '</div><p class="hint" style="margin:8px 0 0">They open it, tap Create account, and wait for you to approve them under Sign-ups.</p>' : '<div class="banner warn"><span class="ic">!</span><div>Add the workbook link in Settings first.</div></div>') + '</div>' +
-    '<div class="card"><h3>Admin accounts <small>(each one signs in with an email and password)</small></h3>' + (rows.length ? '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>Name</th><th>Serves</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' + rows.map(a => { const st = ACCT_TAG[a.status] || ['', a.status]; return '<tr><td><b>' + esc(a.name) + '</b><div class="hint">' + esc(a.email) + '</div></td><td>' + esc(a.area) + '</td><td><span class="tag ' + st[0] + '">' + st[1] + '</span></td><td class="hint">' + (a.lastLogin ? esc(ago(a.lastLogin)) : 'never') + '</td><td style="white-space:nowrap">' +
+    '<div class="card"><h3>Admin accounts <small>(each one signs in with an email and password)</small></h3>' + (rows.length ? '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>Name</th><th>Serves</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>' + rows.map(a => { const st = ACCT_TAG[a.status] || ['', a.status]; return '<tr><td><b>' + esc(a.name) + '</b><div class="hint">' + esc(a.email) + '</div></td><td><select class="areasel" data-area="' + esc(a.id) + '">' + colonyOpts(a.area, COLONY_LIST.indexOf(a.area) < 0 ? 'Choose colony… (was: ' + String(a.area || '').slice(0, 24) + ')' : '') + '</select></td><td><span class="tag ' + st[0] + '">' + st[1] + '</span></td><td class="hint">' + (a.lastLogin ? esc(ago(a.lastLogin)) : 'never') + '</td><td style="white-space:nowrap">' +
       (a.status === 'approved' ? '<button class="btn small ghost" data-as="' + esc(a.id) + '">Pause</button> ' : '<button class="btn small ghost" data-ar="' + esc(a.id) + '">' + (a.status === 'declined' ? 'Approve' : 'Reinstate') + '</button> ') +
       '<button class="btn small ghost" data-ap2="' + esc(a.id) + '">New password</button> <button class="btn small ghost" data-ax="' + esc(a.id) + '">Remove</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty"><b>No admin accounts yet</b>Approved sign-ups appear here.</div>') + '</div>' +
     '<details class="fold"><summary>Passcode admins <span class="hint">(the older method, still works)</span></summary><div id="legacyAdm" style="padding:0 14px 14px"></div></details>';
@@ -4431,6 +4468,7 @@ async function renderAdmins(body) {
     const v = await pr; if (!v) return; if (String(v).length < 8) { toast('Use at least 8 characters.'); return; }
     try { await Engine.call('resetPassword', { id: a.id, password: String(v) }); toast('Password changed'); } catch (e) { toast(e.message); }
   });
+  body.querySelectorAll('[data-area]').forEach(sel => sel.onchange = async () => { if (!sel.value) return; try { await Engine.call('setArea', { id: sel.dataset.area, area: sel.value }); toast('Colony updated. It applies within a minute.'); const a = S.accts.find(x => x.id === sel.dataset.area); if (a) a.area = sel.value; } catch (e) { toast(e.message); } });
   const c = body.querySelector('#btnInvCopy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Invite link copied'); } catch (e) { $v('invLink').select(); toast('Press copy on your keyboard'); } };
   const sh = body.querySelector('#btnInvShare'); if (sh) sh.onclick = () => navigator.share({ title: 'LBD Daily Report: admin access', text: 'Open this link, tap Create account, and wait for approval.', url: link }).catch(() => {});
   const det = body.querySelector('details'); det.addEventListener('toggle', () => { if (det.open) renderAdminsLegacy($v('legacyAdm')); });
@@ -4439,6 +4477,8 @@ document.addEventListener('DOMContentLoaded', () => { $v('btnPreviewAuth'); });
 </script>
 
 <style>
+/* normal admins can preview reports but not print or save them */
+@media print { body.role-admin > *:not(#printRoot) { display: none !important; } }
 /* explorer */
 .kpi[data-drill] { cursor: pointer; } .kpi[data-drill]:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(40,50,110,.14); }
 .drill-back { position: fixed; inset: 0; background: rgba(10,20,40,.55); z-index: 120; display: none; align-items: center; justify-content: center; padding: 18px; }
@@ -4480,7 +4520,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
   const sgn = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + fmt(Math.abs(v), 1);
   const tone = v => (v > 0.005 ? 'up' : v < -0.005 ? 'down' : '');
   const PHONE = /phone|mobile|whatsapp|\btel\b|contact/i;
-  const people = () => (S.people && S.people.length ? { members: S.people } : S.roster);      // detailed list first, the compiler roster otherwise
+  const people = () => (S.people ? { members: S.people } : S.roster);      // detailed list first, the compiler roster otherwise
   const LABELS = { phone: 'Phone', occupation: 'Occupation', state: 'State of residence', city: 'City / town' }, ORDER = ['phone', 'occupation', 'state', 'city'], HIDE = /^(submitted.?by|timestamp|id|row)$/i;
 
   function build() {
@@ -4530,10 +4570,10 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
   function memberCard(m, extra) {
     const keys = Object.keys(m).filter(k => k !== 'name' && k !== 'tribe' && !HIDE.test(k) && String(m[k] === null || m[k] === undefined ? '' : m[k]).trim() && !/^n\/?a$/i.test(String(m[k]).trim())).sort((a, b) => { const x = ORDER.indexOf(a), y = ORDER.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     return '<div class="mb"><div class="mb-h"><b>' + esc(m.name || 'No name') + '</b>' + (extra || '') + '</div>' + (keys.length ? '<div class="mb-g">' + keys.map(k => '<div><span>' + esc(label(k)) + '</span>' + val(k, m[k]) + '</div>').join('') + '</div>' : '') + '</div>'; }
-  const onlyBasics = R => { const ks = new Set(); R.members.slice(0, 50).forEach(m => Object.keys(m).forEach(k => ks.add(k))); return [...ks].every(k => /^(tribe|name|state|city)$/.test(k)); };
+  const onlyBasics = R => { if (!R || !R.members.length) return false; const ks = new Set(); R.members.slice(0, 50).forEach(m => Object.keys(m).forEach(k => ks.add(k))); return [...ks].every(k => /^(tribe|name|state|city)$/.test(k)); };
   function membersSection(tribes, showTribe) {
     const R = people();
-    if (!R) return '<div class="banner info"><span class="ic">i</span><div><b>The member database is not loaded.</b> Add its link and access key in Settings &gt; Member database, then tap <b>Test &amp; load roster</b>. The people in each tribe will show here.</div></div>';
+    if (!R) return '<div class="banner info"><span class="ic">i</span><div><b>Members are not loaded.</b> They load automatically when you sign in. ' + (S.peopleNote ? esc(S.peopleNote) : 'If this stays empty, ask the central admin to connect the member database to the workbook (Members.gs).') + '</div></div>';
     const set = new Set(tribes.map(t => t.n));
     X.mem = R.members.filter(m => set.has(tribeNo(m.tribe))).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     X.showTribe = showTribe; X.mq = '';
@@ -4613,13 +4653,129 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
     const hits = memberHits(q);
     if (hits === null) { box.insertAdjacentHTML('beforeend', '<div class="sr-meta" style="margin-top:14px">The member database is not loaded, so people in it cannot be searched. Load it in Settings &gt; Member database.</div>'); return; }
     if (!hits.length) { box.insertAdjacentHTML('beforeend', '<div class="sr-meta" style="margin-top:14px">No member in the database matches “' + esc(q) + '”.</div>'); return; }
+    const needDetails = onlyBasics(people());
     const nm = box.querySelector('.sr-meta'); if (nm && /^Nothing matched/.test(nm.textContent)) nm.remove();   // people were found, so the "nothing matched" note would be wrong
     const M = S.book ? build() : null, LIM = 30;
     const ctx = m => { const n = tribeNo(m.tribe), t = M && n !== null ? M.tById[n] : null; if (!t && n === null) return '';
       return '<div class="mb-ctx">' + (n !== null ? '<button type="button" class="sr-chip tribe" data-drill-open="tribe:' + n + '">Tribe ' + n + '</button>' : '') + (t && t.hub ? '<button type="button" class="sr-chip hub" data-drill-open="hub:' + t.hub.key + '">' + esc(t.hub.name) + '</button>' : '') + (t && t.hub && t.hub.colony ? '<button type="button" class="sr-chip colony" data-drill-open="colony:' + esc(t.hub.colony.key) + '">' + esc(t.hub.colony.name) + '</button>' : '') + (t && t.lead ? '<span class="sr-sub">Chief: ' + esc(t.lead) + '</span>' : '') + '</div>'; };
-    box.insertAdjacentHTML('beforeend', '<div class="sr-meta" style="margin-top:14px"><b>' + hits.length + '</b> member' + (hits.length === 1 ? '' : 's') + ' in the database match “' + esc(q) + '”' + (hits.length > LIM ? ' · showing the first ' + LIM : '') + '</div>' + hits.slice(0, LIM).map(m => '<div class="sr-card">' + memberCard(m, '') + ctx(m) + '</div>').join(''));
+    box.insertAdjacentHTML('beforeend', (needDetails ? '<div class="banner warn" style="margin-top:14px"><span class="ic">!</span><div><b>Phone and occupation are not coming through.</b> The member database is only sending name, tribe and state. Add <b>MemberDetails.gs</b> to its script and deploy a new version, then tap <b>Test &amp; load roster</b> in Settings.</div></div>' : '') + '<div class="sr-meta" style="margin-top:14px"><b>' + hits.length + '</b> member' + (hits.length === 1 ? '' : 's') + ' in the database match “' + esc(q) + '”' + (hits.length > LIM ? ' · showing the first ' + LIM : '') + '</div>' + hits.slice(0, LIM).map(m => '<div class="sr-card">' + memberCard(m, '') + ctx(m) + '</div>').join(''));
   }
   if (typeof renderSearch === 'function') { const rs = renderSearch; window.renderSearch = function () { const r = rs.apply(this, arguments); try { addMembers(); } catch (e) { /* search must never break */ } return r; }; }
+})();
+</script>
+<style>
+/* colony select + fingerprint sign-in */
+.auth-main select { width: 100%; min-height: 46px; border: 1px solid #dde1ee; border-radius: 13px; padding: 10px 14px; background: #fff; font-size: 16px; color: inherit; box-sizing: border-box; }
+.auth-main select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(79,91,213,.14); }
+#authBio { text-align: center; margin: 2px 0 4px; }
+#authBio .auth-btn.bio { margin-top: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bio-sub { font-size: 12.5px; color: #6b7590; margin-top: 8px; } .bio-forget { background: none; border: 0; color: #4f5bd5; font-size: 12.5px; cursor: pointer; margin-top: 4px; text-decoration: underline; }
+.bio-or { display: flex; align-items: center; gap: 10px; color: #8b93aa; font-size: 12px; margin: 12px 0 4px; } .bio-or::before, .bio-or::after { content: ''; flex: 1; height: 1px; background: #e4e8f3; }
+.areasel { min-height: 36px; padding: 4px 8px; border: 1px solid #dde1ee; border-radius: 10px; font-size: 14px; background: #fff; max-width: 180px; }
+</style>
+<script>
+/* =====================================================================
+   COLONIES + FINGERPRINT / FACE SIGN-IN
+   ===================================================================== */
+const COLONY_LIST = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'];
+const colonyOpts = (sel, placeholder) => (placeholder ? '<option value="">' + placeholder + '</option>' : '') + COLONY_LIST.map(c => '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + c + '</option>').join('');
+(function () { const el = document.getElementById('suArea'); if (el) el.innerHTML = colonyOpts('', 'Choose your colony…'); })();
+
+/* the same rule the server applies: a colony admin only ever holds their colony, its hubs and their tribes (used by practice mode) */
+function restrictBookClient(book, area) {
+  const a = normName(area), match = n => normName(n).replace(/\s*colony$/, '') === a;
+  const colonyMap = (book.colonyMap || []).filter(m => match(m.colony)), hubSet = {}, tribeSet = {};
+  colonyMap.forEach(m => { hubSet[m.hub] = 1; });
+  const hubMap = (book.hubMap || []).filter(m => hubSet[m.hub]); hubMap.forEach(m => { tribeSet[m.tribe] = 1; });
+  book.colonies = (book.colonies || []).filter(c => match(c.name)); book.hubs = (book.hubs || []).filter(h => hubSet[h.n]); book.tribes = (book.tribes || []).filter(t => tribeSet[t.n]);
+  book.districts = []; book.hubMap = hubMap; book.colonyMap = colonyMap; book.restrictedTo = area; return book;
+}
+
+window.LBDBio = (function () {
+  const KEY = 'lbd_bio_v1', NAG = 'lbd_bio_nag', enc = new TextEncoder(), g = id => document.getElementById(id);
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const webOK = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const save = o => { try { if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) {} };
+  async function platformOK() { if (!webOK()) return false; try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } }
+  async function create(label) {
+    const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'LBD Daily Report Tool', id: location.hostname },
+      user: { id: rnd(16), name: 'lbd-' + label, displayName: label }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
+    return b64u(c.rawId);
+  }
+  async function verify(credId) {          // fingerprint, face or the phone's screen lock must pass ("user verified")
+    const challenge = rnd(32);
+    const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000, allowCredentials: [{ type: 'public-key', id: unb64u(credId), transports: ['internal'] }] } });
+    const cd = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON)), ad = new Uint8Array(a.response.authenticatorData);
+    const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(location.hostname)));
+    if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(challenge) || !rpHash.every((v, i) => v === ad[i]) || !(ad[32] & 0x04)) throw new Error('bad');
+  }
+
+  /* ---- the button on the sign-in page ---- */
+  function refreshUi() {
+    const B = load(), box = g('authBio'); if (!box) return;
+    const show = !!B && webOK() && A.tab !== 'signup';
+    box.hidden = !show; g('authOr').hidden = !show; if (!show) return;
+    g('bioWho').textContent = (B.role === 'central' ? 'Central admin' : 'Signed in before as ' + B.name + (B.area ? ' · ' + B.area : ''));
+  }
+  let running = false;
+  async function login(auto) {
+    const B = load(); if (!B || running) return; running = true; const btn = g('bioGo'); btn.disabled = true; authMsg('');
+    try {
+      try { await verify(B.cred); }
+      catch (e) { if (!auto) authMsg(e && e.name === 'NotAllowedError' ? 'Not verified. Try again, or sign in with your password.' : 'Could not verify your fingerprint or face. Use your password.'); return; }
+      const practice = !!B.practice && S.settings.practice && !A.url;
+      if (practice) { if (B.role === 'admin') { Mock.session = { name: B.name, area: B.area || '' }; S.settings.practiceRole = 'admin'; } else { Mock.session = null; S.settings.practiceRole = 'central'; } saveSettings(); }
+      else {
+        if (B.practice) throw new Error('This fingerprint was set up in practice mode. Sign in with your password.');
+        if (!EXEC_RE.test(B.url || '')) throw new Error('The workbook link is missing. Sign in with your password once.');
+        let prof = S.settings.profiles.find(p => p.url === B.url);
+        if (!prof) { prof = { id: 'w' + Date.now(), name: 'LBD workbook', url: B.url }; S.settings.profiles.push(prof); }
+        S.settings.active = prof.id; S.settings.practice = false; saveSettings(); setKey('eng:' + prof.id, B.secret);
+        let r; try { r = await Engine.call('whoami'); } catch (e) { if (/unknown action/i.test(e.message || '')) r = { role: 'central', name: B.name }; else throw e; }
+        if ((B.role === 'admin') !== (r.role === 'admin')) throw new Error('Your access changed. Sign in with your password.');
+        if (B.role === 'admin') { try { await Engine.call('renew'); } catch (e) {} S.area = r.area || B.area || ''; }
+      }
+      A.skip = true; A.url = ''; S.role = B.role === 'admin' ? 'admin' : 'central'; S.who = B.role === 'admin' ? B.name : ''; S.area = B.role === 'admin' ? (S.area || B.area || '') : '';
+      S.book = null; S.reqs = null; hideAuth(); renderStatus(); applyRole(); go('dashboard'); await refreshBook(); await refreshRequests(true);
+      if (B.role === 'central' && S.settings.dbUrl && getKey('db') && !S.roster) loadRoster();
+      toast('Welcome, ' + (B.role === 'admin' ? B.name : 'central admin'));
+    } catch (e) {
+      const m = e && e.message || 'Could not sign in.';
+      if (/ended|wrong passcode|not accepted|access changed|sign in again/i.test(m)) { save(null); refreshUi(); authMsg('Your saved session is no longer valid. Sign in with your password once to turn fingerprint sign-in back on.', 'warn'); }
+      else authMsg(m);
+    } finally { running = false; btn.disabled = false; }
+  }
+  /* ---- offered right after a normal sign-in ---- */
+  async function offer(info) {
+    try {
+      if (!(await platformOK())) return;
+      const ex = load();
+      if (ex && ex.role === info.role && ex.name === info.name && ex.url === info.url) { ex.secret = info.secret; ex.area = info.area || ''; ex.practice = !!info.practice; save(ex); return; }   // same account: keep the stored session fresh
+      const nag = +localStorage.getItem(NAG) || 0; if (nag >= 2) return;
+      const yes = await ask({ title: 'Sign in with your fingerprint or face next time?', ok: 'Turn on',
+        body: '<p>Next time you can open the app with your fingerprint, face or phone screen lock instead of typing your ' + (info.role === 'central' ? 'passcode' : 'email and password') + '.</p><p class="hint">This device will remember your sign-in, protected by your phone\'s lock. Do this only on your own phone or computer.</p>' });
+      if (!yes) { try { localStorage.setItem(NAG, String(nag + 1)); } catch (e) {} return; }
+      const cred = await create(info.name || 'admin');
+      save({ cred, role: info.role, name: info.name, area: info.area || '', secret: info.secret, url: info.url, practice: !!info.practice, at: Date.now() });
+      toast('Fingerprint / face sign-in is on for this device');
+    } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Fingerprint set-up was cancelled.' : 'Fingerprint sign-in could not be turned on here.'); }
+  }
+  const forget = () => { save(null); refreshUi(); authMsg('Fingerprint sign-in is off on this device.'); };
+  return { offer, login, refreshUi, forget, has: () => !!load(), supported: webOK };
+})();
+(function () {
+  const bg = document.getElementById('bioGo'), ic = document.querySelector('#lkBio svg');
+  if (ic) bg.insertAdjacentHTML('afterbegin', ic.outerHTML.replace('<svg', '<svg width="22" height="22"'));
+  bg.addEventListener('click', () => LBDBio.login(false));
+  document.getElementById('bioForget').addEventListener('click', () => LBDBio.forget());
+  const _tab = window.setAuthTab; window.setAuthTab = function () { _tab.apply(this, arguments); LBDBio.refreshUi(); };
+  let auto = false; const _show = window.showAuth;
+  window.showAuth = function () { _show.apply(this, arguments); LBDBio.refreshUi(); if (!auto && LBDBio.has() && LBDBio.supported() && A.tab === 'signin') { auto = true; setTimeout(() => LBDBio.login(true), 700); } auto = true; };
+  LBDBio.refreshUi();
 })();
 </script>
 </body>
