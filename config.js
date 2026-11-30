@@ -1,3 +1,3 @@
 {
-  "workbookUrl": "https://docs.google.com/spreadsheets/d/1wmvy73Xwa8QoiH80kbgND8p698tARWgM0OO6E_7xCak/edit?gid=327365199#gid=327365199"
+  "workbookUrl": "https://script.google.com/macros/s/AKfycbzyE9Zznpo6HBgbv2AQpErgmvX7l2UPDnO52-9cxdsl5rCdbJqaMgWKwJGSgqV-6cQJ/exec"
 }
