@@ -5411,5 +5411,80 @@ function countUps(root) {
 /* if the dashboard was drawn before this script loaded, draw it again so the network appears */
 try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'function') renderDashboard(); } catch (e) {}
 </script>
+
+<style id="authScrollFx">
+/* ===== Sign-up / sign-in: smooth, scrollable form with scroll effects ===== */
+#authScreen { display: none; align-items: flex-start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; scroll-padding: 84px 0 120px; scrollbar-width: thin; scrollbar-color: rgba(245,184,46,.55) transparent; }
+#authScreen.on { display: flex; }
+#authScreen::-webkit-scrollbar { width: 8px; } #authScreen::-webkit-scrollbar-thumb { background: rgba(245,184,46,.5); border-radius: 8px; }
+/* overflow:clip keeps the rounded corners but lets sticky children work */
+#authScreen .auth-wrap { overflow: hidden; overflow: clip; margin: auto; }
+/* thin progress bar that fills as you scroll */
+.auth-prog { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 260; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.auth-prog i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--sp, 0)); background: linear-gradient(90deg, #f5b82e, #cc5500, #c8281e); }
+#authScreen.scrolled ~ .auth-prog, .auth-prog.on { opacity: 1; }
+/* fields glide in as they enter view */
+#authScreen.rv-ready .rv { opacity: 0; transform: translateY(18px); transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+#authScreen.rv-ready .rv.in { opacity: 1; transform: none; }
+/* tabs float with a shadow once you scroll; submit button stays reachable (phones) */
+@media (max-width: 860px) {
+  #authScreen .auth-tabs { position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 6; align-self: stretch; display: flex; transition: box-shadow .2s; }
+  #authScreen .auth-tabs button { flex: 1; }
+  #authScreen.scrolled .auth-tabs { box-shadow: 0 10px 22px -10px rgba(60,20,0,.45); }
+  #authScreen .auth-main form .auth-btn { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; }
+  #authScreen .auth-wrap { min-height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #authScreen { scroll-behavior: auto; }
+  #authScreen.rv-ready .rv { opacity: 1; transform: none; transition: none; }
+}
+</style>
+<script>
+(function () {
+  var scr = document.getElementById('authScreen'); if (!scr) return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mobile = function () { return window.innerWidth <= 860; };
+
+  /* progress bar (sibling after the screen so :has-free CSS works) */
+  var prog = document.createElement('div'); prog.className = 'auth-prog'; prog.setAttribute('aria-hidden', 'true'); prog.innerHTML = '<i></i>';
+  scr.insertAdjacentElement('afterend', prog);
+  function onScroll() {
+    var max = scr.scrollHeight - scr.clientHeight, y = scr.scrollTop;
+    scr.classList.toggle('scrolled', y > 8);
+    prog.classList.toggle('on', max > 8 && y > 8 && scr.classList.contains('on'));
+    prog.style.setProperty('--sp', max > 0 ? Math.min(1, y / max) : 0);
+  }
+  scr.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  /* reveal-on-scroll for form fields */
+  var items = scr.querySelectorAll('.auth-main form > label.f, .auth-main form > .auth-grid, .auth-main form > .auth-check, .auth-main form > h3, .auth-main form > .sub');
+  if (!reduce && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { root: scr, threshold: 0.05 });
+    items.forEach(function (el, i) { el.classList.add('rv'); el.style.setProperty('--d', (Math.min(i % 8, 7) * 0.04) + 's'); io.observe(el); });
+    scr.classList.add('rv-ready');
+  }
+
+  /* switching tabs: back to the top, smoothly */
+  var tabs = document.getElementById('authTabs');
+  if (tabs) tabs.addEventListener('click', function () { scr.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); });
+
+  /* keep the focused field clear of the keyboard / sticky bars */
+  scr.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || !mobile()) return;
+    setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } catch (x) {} }, 260);
+  });
+
+  /* when an error/success message appears, bring it into view */
+  var msg = document.getElementById('authMsg');
+  if (msg && 'MutationObserver' in window) new MutationObserver(function () {
+    if (msg.textContent.trim()) msg.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }).observe(msg, { childList: true, characterData: true, subtree: true });
+
+  onScroll();
+})();
+</script>
 </body>
 </html>
