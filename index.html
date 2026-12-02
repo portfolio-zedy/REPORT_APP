@@ -1278,6 +1278,13 @@ async function ensureKey(slot, label) {
 }
 
 /* ---------------------------------------------------------------- engine client */
+/* Must match ENGINE_VERSION in Code.gs. The engine reports its own version with ping and
+   getBook; when it is missing or different the engine script is out of date and the buttons
+   that need the newest Code.gs (like new month) explain what to do. */
+const UI_VERSION = 'lbd-v28';
+function engineOutdatedNote() {
+  return 'The engine Apps Script is running an older Code.gs than this app (' + UI_VERSION + '). Open the engine workbook\'s Apps Script (Extensions > Apps Script), paste the latest Code.gs over it, then Deploy > Manage deployments > Edit > New version > Deploy. Then try again.';
+}
 const Engine = {
   async call(action, body) {
     body = body || {};
@@ -1295,7 +1302,15 @@ const Engine = {
     } finally { clearTimeout(timer); }
     let j;
     try { j = await r.json(); } catch (e) { throw new Error('The workbook link did not give a proper answer. In Apps Script, deploy it as a Web app that runs as you and is open to "Anyone".'); }
-    if (!j.ok) { if (/passcode/i.test(j.error || '')) forgetKey(slot); if (/sign in again/i.test(j.error || '')) { forgetKey(slot); if (typeof sessionEnded === 'function') setTimeout(sessionEnded, 0); } throw new Error(j.error || 'The workbook did not accept the request.'); }
+    if (!j.ok) {
+      if (/passcode/i.test(j.error || '')) forgetKey(slot);
+      if (/sign in again/i.test(j.error || '')) { forgetKey(slot); if (typeof sessionEnded === 'function') setTimeout(sessionEnded, 0); }
+      let msg = j.error || 'The workbook did not accept the request.';
+      /* "type the workbook name exactly" only comes from an old newMonth_ that clears this
+         workbook in place; the app now always makes a copy and never asks for the name. */
+      if (action === 'newMonth' && /type the workbook name exactly/i.test(msg)) msg = engineOutdatedNote() + ' (Nothing was changed.)';
+      throw new Error(msg);
+    }
     return j;
   }
 };
@@ -1311,8 +1326,8 @@ const Mock = {
   async call(action, body) {
     this.init(); await sleep(150);
     switch (action) {
-      case 'ping': return { workbook: this.book.workbook, timezone: 'Africa/Lagos' };
-      case 'getBook': return clone(this.book);
+      case 'ping': return { version: UI_VERSION, workbook: this.book.workbook, timezone: 'Africa/Lagos' };
+      case 'getBook': { const pb = clone(this.book); pb.version = UI_VERSION; return pb; }
       case 'writeDay': return this.writeDay(body);
       case 'edit': return this.edit(body);
       case 'history': return { items: this.log.slice().reverse().slice(0, 40).map(l => ({ id: l.id, time: l.time, action: l.action, date: l.date, note: l.note, status: l.status, cells: l.cells.length })) };
@@ -2636,7 +2651,7 @@ function wire() {
   $('btnWinReset').onclick = () => { $('setWinStart').value = '03:30'; $('setWinEnd').value = '06:15'; $('setQmin').value = '60'; showWindowProblem(); };
   $('btnSaveSettings').onclick = async () => { if (showWindowProblem()) { $('saveMsg').textContent = 'Not saved: fix the counting settings first.'; setTimeout(() => { $('saveMsg').textContent = ''; }, 4000); return; } readSettingsForm(); moveKeysStore(); saveSettings(); const recount = pushConfigToCompiler() && !!S.res; Mock.book = null; $('saveMsg').textContent = recount ? 'Saved ✓ (file re-counted)' : 'Saved ✓'; renderStatus(); await refreshBook(); if (!S.settings.practice && S.settings.dbUrl) loadRoster(); setTimeout(() => { $('saveMsg').textContent = ''; }, 2500); };
   $('btnTestDb').onclick = async () => { readSettingsForm(); $('dbTestMsg').innerHTML = '<span class="spin"></span> Testing…'; const r = await loadRoster(); $('dbTestMsg').textContent = (r.ok ? '✓ ' : '✖ ') + r.msg; };
-  $('btnTestEngine').onclick = async () => { readSettingsForm(); saveSettings(); $('engTestMsg').innerHTML = '<span class="spin"></span> Testing…'; try { const r = await Engine.call('ping'); $('engTestMsg').textContent = '✓ Connected to "' + r.workbook + '"'; await refreshBook(); } catch (e) { $('engTestMsg').textContent = '✖ ' + e.message; } };
+  $('btnTestEngine').onclick = async () => { readSettingsForm(); saveSettings(); $('engTestMsg').innerHTML = '<span class="spin"></span> Testing…'; try { const r = await Engine.call('ping'); $('engTestMsg').textContent = '✓ Connected to "' + r.workbook + '"' + (!r.version ? ' — ✖ the engine script is an OLDER Code.gs: paste the latest Code.gs into the engine Apps Script and deploy a new version' : (r.version !== UI_VERSION ? ' — ! the engine script (' + r.version + ') and this app (' + UI_VERSION + ') are different versions; update the older one' : '')); await refreshBook(); } catch (e) { $('engTestMsg').textContent = '✖ ' + e.message; } };
 }
 async function init() {
   wire(); if (typeof seedDefaultProfile === 'function') seedDefaultProfile(); renderStatus(); startCompiler();
@@ -2931,6 +2946,7 @@ async function renderMonth() {
     const sugName = (() => { const old = S.book.workbook || '', ml = monthLabel(nx.m), cur = MONTH_NAMES[(+S.book.dates[0].slice(5, 7)) - 1];
       const re = new RegExp(cur, 'i'); if (re.test(old)) return old.replace(re, hit => hit === hit.toUpperCase() ? MONTH_NAMES[nx.m - 1] : ml).replace(S.book.dates[0].slice(0, 4), String(nx.y)); return old + ' - ' + ml + ' ' + nx.y; })();
     h += '<div class="card"><h3>Start a new month</h3>' +
+      (!S.book.version ? '<div class="banner warn"><span class="ic">!</span><div><b>The engine Apps Script is running an older Code.gs.</b> It does not know how to make the new month as a copy yet, so starting a new month would ask to clear this workbook. Paste the latest Code.gs into the engine Apps Script (Extensions > Apps Script) and deploy a new version first: Deploy > Manage deployments > Edit > New version > Deploy.</div></div>' : '') +
       '<div class="banner info"><span class="ic">i</span><div>The tool makes the new month as a <b>new workbook in the same Drive folder</b>. It copies everything from this one (tribes, chiefs and deputies, hubs, colonies, districts, mappings, formulas and design), puts in the new dates, empties the daily numbers and sets the baselines. <b>' + esc(S.book.workbook) + ' is not changed or cleared.</b></div></div>' +
       '<p>This workbook is for <b>' + esc(S.book.workbook) + '</b>, starting ' + esc(shortDate(S.book.dates[0])) + '.</p>' +
       '<div class="row" style="align-items:flex-end"><div><label class="f">New month</label>' + monthSel('nmMonth', nx.m) + ' <input type="text" id="nmYear" value="' + nx.y + '" style="width:80px"></div>' +
