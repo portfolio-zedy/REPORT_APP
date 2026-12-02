@@ -1289,7 +1289,7 @@ const Engine = {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 120000);
     let r;
     try {
-      r = await fetch(prof.url, { method: 'POST', body: JSON.stringify(Object.assign({ key: key, action: action }, body)), signal: ctrl.signal });
+      r = await fetch(prof.url, { method: 'POST', body: JSON.stringify(Object.assign({ key: key, action: action }, prof.bookId ? { bookId: prof.bookId } : {}, body)), signal: ctrl.signal });
     } catch (e) {
       throw new Error(e && e.name === 'AbortError' ? 'The workbook took too long to answer. Try again.' : 'Could not reach the workbook. Check the link and your internet connection.');
     } finally { clearTimeout(timer); }
@@ -1646,7 +1646,24 @@ Mock.newMonth = function (body) {
   const res = { dryRun: !!body.dryRun, month: MONTH_NAMES[mo - 1], year: y, days, firstDate: isos[0], lastDate: isos[days - 1], oldMonth: MONTH_NAMES[+b.dates[0].slice(5, 7) - 1], oldFirst: b.dates[0], clearedCells: cleared, perSheet: per,
     headers: [{ sheet: 'MAINDASH', headers: 'typed' }, { sheet: 'HUB DB', headers: 'typed' }, { sheet: 'COLONY DASH', headers: 'follow a formula' }, { sheet: 'District DASH', headers: 'follow a formula' }],
     baselineMode: keep ? 'keep' : 'average', baselineCount: sets.length, baselineSample: sets.slice(0, 8).map(c => ({ label: c.label, old: c.old === null ? '' : c.old, value: c.value })), workbook: b.workbook };
+  const copyMode = body.mode !== 'inPlace';
+  const distSets = []; if (!keep) b.districts.forEach(d => { const a = avg(d.vals); if (a !== null) distSets.push({ name: d.name, value: a }); });
+  res.districtBaselines = distSets.length; res.baselineCount += distSets.length; res.mode = copyMode ? 'copy' : 'inPlace';
+  res.baselineSample = res.baselineSample.concat(distSets.map(d => ({ label: 'District ' + d.name + ' baseline', old: '', value: d.value }))).slice(0, 8);
+  const oldCap = MONTH_NAMES[+b.dates[0].slice(5, 7) - 1], newCap = MONTH_NAMES[mo - 1];
+  const sugg = /november|december|january|february|march|april|may|june|july|august|september|october/i.test(b.workbook) ? b.workbook.replace(/january|february|march|april|may|june|july|august|september|october|november|december/i, h => h === h.toUpperCase() ? newCap : newCap.charAt(0) + newCap.slice(1).toLowerCase()).replace(String(b.dates[0].slice(0, 4)), String(y)) : b.workbook + ' - ' + newCap.charAt(0) + newCap.slice(1).toLowerCase() + ' ' + y;
+  if (copyMode) { res.newName = sugg; res.folder = 'LBD (practice folder)'; res.nameTaken = false; }
   if (body.dryRun) return res;
+  if (copyMode) {
+    const nm = String(body.newName || '').trim() || sugg;
+    this.prevBooks = (this.prevBooks || []).concat([{ name: b.workbook, book: clone(b) }]);
+    sets.forEach(c => c.apply()); distSets.forEach(d => { const r = b.districts.find(x => x.name === d.name); if (r) r.baseline = d.value; });
+    b.workbook = nm; b.dates = isos.concat([]); [b.tribes, b.hubs, b.colonies, b.districts].forEach(l => l.forEach(r => { r.vals = isos.map(() => null); }));
+    this.avgState = null; this.init2(); this.log = [];
+    res.mode = 'copy'; res.oldName = this.prevBooks[this.prevBooks.length - 1].name; res.newName = nm; res.folder = 'LBD (practice folder)'; res.newBookId = ''; res.newBookUrl = ''; res.warnings = [];
+    res.note = 'Done. ' + newCap.charAt(0) + newCap.slice(1).toLowerCase() + ' ' + y + ' is ready in a new workbook, "' + nm + '", in the same Drive folder. ' + oldCap.charAt(0) + oldCap.slice(1).toLowerCase() + ' was not changed. (Practice: nothing real was created.)';
+    return res;
+  }
   if (String(body.confirm || '') !== b.workbook) throw new Error('To go ahead, type the workbook name exactly: ' + b.workbook);
   if (body.backup !== false) { res.backupName = b.workbook + ' (backup before ' + MONTH_NAMES[mo - 1] + ' ' + y + ')'; res.backupUrl = ''; }
   sets.forEach(c => c.apply());
@@ -2911,17 +2928,19 @@ async function renderMonth() {
   } else h += '<div class="banner ok" style="margin-top:12px"><span class="ic">✓</span><div>Every tab the tool needs is there.</div></div>';
   h += '</div>';
   if (S.book) {
+    const sugName = (() => { const old = S.book.workbook || '', ml = monthLabel(nx.m), cur = MONTH_NAMES[(+S.book.dates[0].slice(5, 7)) - 1];
+      const re = new RegExp(cur, 'i'); if (re.test(old)) return old.replace(re, hit => hit === hit.toUpperCase() ? MONTH_NAMES[nx.m - 1] : ml).replace(S.book.dates[0].slice(0, 4), String(nx.y)); return old + ' - ' + ml + ' ' + nx.y; })();
     h += '<div class="card"><h3>Start a new month</h3>' +
-      '<div class="banner info"><span class="ic">i</span><div>Do this on a <b>copy</b> of last month\'s workbook: in Google Sheets choose File → Make a copy, open the copy\'s Apps Script, paste Code.gs (the single engine script), add the <code class="k">ACCESS_KEY</code> property, deploy it, and put its link in Settings. The tool also saves its own backup copy before it clears anything.</div></div>' +
+      '<div class="banner info"><span class="ic">i</span><div>The tool makes the new month as a <b>new workbook in the same Drive folder</b>. It copies everything from this one (tribes, chiefs and deputies, hubs, colonies, districts, mappings, formulas and design), puts in the new dates, empties the daily numbers and sets the baselines. <b>' + esc(S.book.workbook) + ' is not changed or cleared.</b></div></div>' +
       '<p>This workbook is for <b>' + esc(S.book.workbook) + '</b>, starting ' + esc(shortDate(S.book.dates[0])) + '.</p>' +
       '<div class="row" style="align-items:flex-end"><div><label class="f">New month</label>' + monthSel('nmMonth', nx.m) + ' <input type="text" id="nmYear" value="' + nx.y + '" style="width:80px"></div>' +
-      '<div><label class="f">Baselines</label><select id="nmBase"><option value="average">Set from the average of the month just ended (recommended)</option><option value="keep">Keep the baselines as they are</option></select></div>' +
-      '<div><label class="f">&nbsp;</label><label><input type="checkbox" id="nmBackup" checked> Save a backup copy first</label></div></div>' +
-      '<div class="row" style="margin-top:10px"><button class="btn" data-act="nmPreview">Preview what will change</button></div><div id="nmOut"></div></div>';
+      '<div><label class="f">Baselines</label><select id="nmBase"><option value="average">Set from the average of the month just ended (recommended)</option><option value="keep">Keep the baselines as they are</option></select></div></div>' +
+      '<label class="f">Name of the new workbook</label><input type="text" id="nmName" value="' + esc(sugName) + '" style="width:100%;max-width:520px"><p class="hint">Suggested from this workbook\'s name. Change it if you like. It is created in the same Drive folder.</p>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" data-act="nmPreview">Preview what will happen</button></div><div id="nmOut"></div></div>';
   }
   body.innerHTML = h; wireEditInputs(body);
 }
-const nmReq = extra => Object.assign({ year: +$('nmYear').value, month: +$('nmMonth').value, baselines: $('nmBase').value, backup: $('nmBackup').checked }, extra || {});
+const nmReq = extra => Object.assign({ year: +$('nmYear').value, month: +$('nmMonth').value, baselines: $('nmBase').value, mode: 'copy', newName: ($('nmName') ? $('nmName').value.trim() : '') }, extra || {});
 ACTS.suRoster = () => {
   if (!S.roster) { toast('The roster is not loaded. Load it in Settings, or type the districts.'); return; }
   const set = new Set(); S.roster.members.forEach(m => { const t = String(m.state || '').trim(); if (t && !/^n\/?a$/i.test(t)) set.add(t); });
@@ -2936,31 +2955,47 @@ ACTS.suCreate = async () => {
   catch (e) { await ask({ title: 'Nothing was created', body: errBanner(e.message), ok: 'OK', cancel: false }); }
 };
 ACTS.nmPreview = async () => {
-  const out = $('nmOut'); out.innerHTML = '<p>' + spinner('Working out what would change…') + '</p>';
+  const out = $('nmOut'); out.innerHTML = '<p>' + spinner('Working out what the new month will look like…') + '</p>';
   try {
     const d = await Engine.call('newMonth', nmReq({ dryRun: true }));
-    const per = d.perSheet.map(p => '<li>' + esc(p.sheet) + ': ' + fmt(p.cells) + ' number' + (p.cells === 1 ? '' : 's') + ' in ' + p.rows + ' rows</li>').join('');
-    const fol = (d.headers || []).filter(x => /formula/.test(x.headers)).map(x => x.sheet);
+    const cap = x => String(x).charAt(0) + String(x).slice(1).toLowerCase();
+    const per = d.perSheet.map(p => '<li>' + esc(p.sheet) + ': ' + p.rows + ' rows, ' + fmt(p.cells) + ' ' + esc(cap(d.oldMonth)) + ' number' + (p.cells === 1 ? '' : 's') + ' left behind (the new file starts empty)</li>').join('');
     const samp = d.baselineSample.length ? '<table class="dt" style="max-width:520px"><thead><tr><th>Baseline</th><th class="n">Now</th><th class="n">Becomes</th></tr></thead><tbody>' + d.baselineSample.map(c => '<tr><td>' + esc(c.label) + '</td><td class="n">' + esc(c.old) + '</td><td class="n"><b>' + esc(c.value) + '</b></td></tr>').join('') + '</tbody></table>' + (d.baselineCount > d.baselineSample.length ? '<p class="hint">…and ' + (d.baselineCount - d.baselineSample.length) + ' more.</p>' : '') : '';
-    out.innerHTML = '<div class="banner warn" style="margin-top:12px"><span class="ic">!</span><div><b>' + esc(d.month) + ' ' + d.year + '</b> · ' + d.days + ' days (' + esc(shortDate(d.firstDate)) + ' → ' + esc(shortDate(d.lastDate)) + ').<ul>' +
-      '<li>Clears <b>' + fmt(d.clearedCells) + '</b> numbers from ' + esc(d.oldMonth.charAt(0) + d.oldMonth.slice(1).toLowerCase()) + ':<ul>' + per + '</ul></li>' +
-      '<li>Keeps every name, mapping, formula and the design.</li>' +
-      '<li>' + (d.baselineMode === 'keep' ? 'Keeps the baselines as they are.' : 'Sets <b>' + d.baselineCount + '</b> baseline' + (d.baselineCount === 1 ? '' : 's') + ' from the average of ' + esc(d.oldMonth.charAt(0) + d.oldMonth.slice(1).toLowerCase()) + ' (hub = its tribes, colony = its hubs).') + '</li>' +
-      (fol.length ? '<li>The dates on ' + esc(fol.join(' and ')) + ' follow the other tabs\' dates automatically.</li>' : '') + '</ul></div></div>' + samp +
-      '<p class="hint">This cannot be undone from History. The backup copy keeps last month\'s numbers.</p><div class="row"><button class="btn danger" data-act="nmRun">Start ' + esc(monthLabel(d.month ? MONTH_NAMES.indexOf(d.month) + 1 : 1)) + ' ' + d.year + '…</button></div>';
+    const taken = d.nameTaken ? '<div class="banner warn" style="margin-top:8px"><span class="ic">!</span><div>A file with the suggested name is already in the folder. Change the name above before you continue.</div></div>' : '';
+    out.innerHTML = '<div class="banner ok" style="margin-top:12px"><span class="ic">✓</span><div><b>' + esc(cap(d.month)) + ' ' + d.year + '</b> · ' + d.days + ' days (' + esc(shortDate(d.firstDate)) + ' → ' + esc(shortDate(d.lastDate)) + ').<ul>' +
+      '<li>Creates a new workbook <b>' + esc($('nmName').value.trim() || d.newName) + '</b> in the Drive folder <b>' + esc(d.folder || '') + '</b>.</li>' +
+      '<li><b>' + esc(d.workbook) + '</b> stays exactly as it is, with all of ' + esc(cap(d.oldMonth)) + '\'s numbers.</li>' +
+      '<li>The new file keeps every name (chiefs, deputies, veterans, regents, mayors), mapping, formula and the design:<ul>' + per + '</ul></li>' +
+      '<li>' + (d.baselineMode === 'keep' ? 'Keeps the baselines as they are.' : 'Sets <b>' + d.baselineCount + '</b> baseline' + (d.baselineCount === 1 ? '' : 's') + ' from the average of ' + esc(cap(d.oldMonth)) + ': tribe = its own average, hub = its tribes, colony = its hubs, and <b>' + (d.districtBaselines || 0) + ' district' + ((d.districtBaselines || 0) === 1 ? '' : 's') + '</b> = their own average.') + '</li>' +
+      '<li>The tool then switches to the new workbook. You can switch back to ' + esc(cap(d.oldMonth)) + ' any time in Settings.</li></ul></div></div>' + taken + samp +
+      '<div class="row" style="margin-top:10px"><button class="btn gold" data-act="nmRun">Create ' + esc(cap(d.month)) + ' ' + d.year + ' ▸</button></div>';
     wireEditInputs($('editBody'));
   } catch (e) { out.innerHTML = errBanner(e.message); }
 };
 ACTS.nmRun = async () => {
-  const name = S.book ? S.book.workbook : '';
-  const typed = await ask({ title: 'Start the new month?', danger: true, ok: 'Clear and start', input: 'text',
-    body: '<p>This clears last month\'s numbers in <b>' + esc(name) + '</b>. To make sure you are on the copy, type its name exactly:</p><p><code class="k">' + esc(name) + '</code></p>' });
-  if (typed === null || typed === false) return;
-  try {
-    const d = await Engine.call('newMonth', nmReq({ confirm: typed, note: 'LBD tool: new month' }));
-    await ask({ title: 'New month ready', ok: 'OK', cancel: false, body: '<p>' + esc(d.note || 'Done.') + '</p>' + (d.backupName ? '<p class="hint">Backup copy: <b>' + esc(d.backupName) + '</b> (in the same Drive folder).</p>' : '') + ((d.warnings || []).length ? '<div class="banner warn"><span class="ic">!</span><div>' + d.warnings.map(esc).join('<br>') + '</div></div>' : '') });
-    S.avgInfo = null; S.avgCfg = null; S.master = null; await refreshBook(true); renderEdit();
-  } catch (e) { await ask({ title: 'Nothing was changed', body: errBanner(e.message), ok: 'OK', cancel: false }); }
+  const req = nmReq({ note: 'LBD tool: new month' });
+  const ok = await ask({ title: 'Create the new month?', ok: 'Create it', body: '<p>This creates <b>' + esc(req.newName || 'a new workbook') + '</b> as a copy of <b>' + esc(S.book ? S.book.workbook : '') + '</b> in the same Drive folder. Nothing in the current workbook is cleared.</p>' });
+  if (!ok) return;
+  const out = $('nmOut'); out.innerHTML = '<p>' + spinner('Creating the new workbook. This can take up to a minute…') + '</p>';
+  let d;
+  try { d = await Engine.call('newMonth', req); }
+  catch (e) { out.innerHTML = ''; await ask({ title: 'Nothing was changed', body: errBanner(e.message), ok: 'OK', cancel: false }); return; }
+  let switched = false;
+  if (d.newBookId && !S.settings.practice) {
+    const cur = activeProfile();
+    if (cur) {
+      const np = { id: 'w' + Date.now(), name: d.newName || 'New month', url: cur.url, bookId: d.newBookId };
+      setKey('eng:' + np.id, getKey('eng:' + cur.id));
+      S.settings.profiles.push(np); S.settings.active = np.id; saveSettings(); switched = true;
+    }
+  }
+  S.avgInfo = null; S.avgCfg = null; S.master = null;
+  try { await refreshBook(true); } catch (e) { /* the notice below still says what was made */ }
+  renderEdit();
+  await ask({ title: 'New month ready', ok: 'OK', cancel: false, body: '<p>' + esc(d.note || 'Done.') + '</p>' +
+    (d.newBookUrl ? '<p><a href="' + esc(d.newBookUrl) + '" target="_blank" rel="noopener">Open ' + esc(d.newName) + ' in Google Sheets</a></p>' : '') +
+    (switched ? '<p class="hint">The tool is now using <b>' + esc(d.newName) + '</b>. To go back to the old month, pick it in Settings under Engine workbook.</p>' : '') +
+    ((d.warnings || []).length ? '<div class="banner warn"><span class="ic">!</span><div>' + d.warnings.map(esc).join('<br>') + '</div></div>' : '') });
 };
 
 /* ---------------------------------------------------------------- CSV upload for the Edit tabs
@@ -3352,7 +3387,7 @@ $('ckDriveOpen').onclick = async () => {
     if (!data || data.format !== 'lbd-settings' || typeof data.settings !== 'object' || data.settings === null) { say('✖ This is not an LBD settings export.', true); return; }
     const inc = Object.assign(defaultSettings(), data.settings);
     if (!Array.isArray(inc.profiles)) inc.profiles = [];
-    inc.profiles = inc.profiles.filter(p => p && p.id).map(p => ({ id: String(p.id), name: String(p.name || ''), url: String(p.url || '') }));
+    inc.profiles = inc.profiles.filter(p => p && p.id).map(p => ({ id: String(p.id), name: String(p.name || ''), url: String(p.url || ''), bookId: String(p.bookId || '') }));
     if (inc.active && !inc.profiles.some(p => p.id === inc.active)) inc.active = (inc.profiles[0] || {}).id || '';
     if (!inc.active && inc.profiles.length) inc.active = inc.profiles[0].id;
     if (typeof inc.adminSalary !== 'object' || !inc.adminSalary) inc.adminSalary = {};
@@ -4052,7 +4087,7 @@ const genKey = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.g
 function adminSetupFile(a) {
   const prof = activeProfile(); if (!prof) return;
   const payload = { app: 'LBD Daily Report Tool', format: 'lbd-settings', version: 1, exportedAt: new Date().toISOString(), forAdmin: a.name,
-    settings: { profiles: [{ id: prof.id, name: prof.name, url: prof.url }], active: prof.id, practice: false, remember: true }, keys: { ['eng:' + prof.id]: a.key } };
+    settings: { profiles: [{ id: prof.id, name: prof.name, url: prof.url, bookId: prof.bookId || '' }], active: prof.id, practice: false, remember: true }, keys: { ['eng:' + prof.id]: a.key } };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
   const el = document.createElement('a'); el.href = url; el.download = 'LBD-admin-setup-' + a.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json';
   document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
