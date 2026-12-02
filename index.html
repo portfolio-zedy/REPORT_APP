@@ -62,6 +62,16 @@ label.f { display: block; font-weight: 600; font-size: 12px; color: #3b4658; mar
 .banner.bad { background: var(--bad-bg); color: #8f2a21; } .banner.info { background: var(--info-bg); color: #1e467d; }
 .banner .ic { font-weight: 900; width: 18px; flex: none; text-align: center; }
 .banner ul { margin: 4px 0 0 16px; padding: 0; } .banner li { margin: 1px 0; }
+#histBar { position: sticky; top: 0; z-index: 30; }
+#histBar .banner { margin: 0 0 10px; align-items: center; border: 1px solid rgba(160,100,10,.25); box-shadow: 0 2px 8px rgba(20,30,60,.08); }
+#histBar .banner > div { flex: 1; } #histBar .banner .btn { flex: none; }
+.hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.hm-tile { text-align: left; border: 1px solid rgba(24,34,70,.12); background: #fff; border-radius: 12px; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 3px; }
+.hm-tile:hover { border-color: var(--gold); box-shadow: 0 3px 12px rgba(20,30,60,.10); }
+.hm-tile.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.hm-tile b { font-size: 15px; } .hm-tile span { font-size: 12.5px; color: #5b6784; }
+.hm-tile .gap { color: #8a5a0a; font-weight: 600; }
+.hm-tile[disabled] { opacity: .55; cursor: wait; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
 .stat { background: #f6f8fb; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .stat b { display: block; font-size: 22px; line-height: 1.1; } .stat span { color: var(--mute); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
@@ -921,6 +931,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   <div class="dr-mode" id="drawerMode" hidden><i></i><div><b>Practice mode is on</b><span>Nothing is sent anywhere</span></div></div>
   <nav class="nav" id="nav">
     <button data-page="dashboard" class="on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span><span class="lbl">Dashboard</span><span class="cnt" hidden></span></button>
+    <button data-page="history"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.5 8.5 0 005.6 6.4M3.5 4v3.5H7"/><path d="M12 8v4.5l3 1.8"/></svg></span><span class="lbl">Past months</span><span class="cnt" hidden></span></button>
     <div class="nav-sec">Workspace</div>
     <button data-page="process" class="only-central"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></span><span class="lbl">Process</span><span class="cnt" hidden></span></button>
     <div class="nav-grp" id="grpEdit"><button data-page="edit"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="lbl">Edit names &amp; mapping</span><span class="cnt" hidden></span></button><span class="chev" id="editChev" role="button" tabindex="0" aria-label="Show edit sections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><div class="nav-sub" id="editSub"></div></div>
@@ -944,12 +955,20 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 </aside>
 
 <main>
+<div id="histBar" hidden></div>
 
 <!-- =========================== PROCESS =========================== -->
 <!-- =========================== DASHBOARD =========================== -->
 <section class="page on" id="page-dashboard">
   <div class="dash-head"><div><div class="eyebrow" id="dashDate"></div><h1 class="dash-h" id="dashHello">Hello</h1></div><div class="dash-actions" id="dashActions"></div></div>
   <div id="dashBody"><div class="card"><span class="spin"></span> Loading…</div></div>
+</section>
+
+<!-- =========================== PAST MONTHS =========================== -->
+<section class="page" id="page-history">
+  <h2 class="pt">Past months</h2>
+  <p class="lead">Open any earlier month from the Year Master. Past months are read-only: you can look at the numbers and reports, but nothing can be changed.</p>
+  <div id="histBody"><div class="card"><span class="spin"></span> Loading…</div></div>
 </section>
 
 <!-- =========================== PROCESS =========================== -->
@@ -1278,13 +1297,6 @@ async function ensureKey(slot, label) {
 }
 
 /* ---------------------------------------------------------------- engine client */
-/* Must match ENGINE_VERSION in Code.gs. The engine reports its own version with ping and
-   getBook; when it is missing or different the engine script is out of date and the buttons
-   that need the newest Code.gs (like new month) explain what to do. */
-const UI_VERSION = 'lbd-v28';
-function engineOutdatedNote() {
-  return 'The engine Apps Script is running an older Code.gs than this app (' + UI_VERSION + '). Open the engine workbook\'s Apps Script (Extensions > Apps Script), paste the latest Code.gs over it, then Deploy > Manage deployments > Edit > New version > Deploy. Then try again.';
-}
 const Engine = {
   async call(action, body) {
     body = body || {};
@@ -1302,15 +1314,7 @@ const Engine = {
     } finally { clearTimeout(timer); }
     let j;
     try { j = await r.json(); } catch (e) { throw new Error('The workbook link did not give a proper answer. In Apps Script, deploy it as a Web app that runs as you and is open to "Anyone".'); }
-    if (!j.ok) {
-      if (/passcode/i.test(j.error || '')) forgetKey(slot);
-      if (/sign in again/i.test(j.error || '')) { forgetKey(slot); if (typeof sessionEnded === 'function') setTimeout(sessionEnded, 0); }
-      let msg = j.error || 'The workbook did not accept the request.';
-      /* "type the workbook name exactly" only comes from an old newMonth_ that clears this
-         workbook in place; the app now always makes a copy and never asks for the name. */
-      if (action === 'newMonth' && /type the workbook name exactly/i.test(msg)) msg = engineOutdatedNote() + ' (Nothing was changed.)';
-      throw new Error(msg);
-    }
+    if (!j.ok) { if (/passcode/i.test(j.error || '')) forgetKey(slot); if (/sign in again/i.test(j.error || '')) { forgetKey(slot); if (typeof sessionEnded === 'function') setTimeout(sessionEnded, 0); } throw new Error(j.error || 'The workbook did not accept the request.'); }
     return j;
   }
 };
@@ -1326,8 +1330,15 @@ const Mock = {
   async call(action, body) {
     this.init(); await sleep(150);
     switch (action) {
-      case 'ping': return { version: UI_VERSION, workbook: this.book.workbook, timezone: 'Africa/Lagos' };
-      case 'getBook': { const pb = clone(this.book); pb.version = UI_VERSION; return pb; }
+      case 'ping': return { workbook: this.book.workbook, timezone: 'Africa/Lagos' };
+      case 'getBook': return clone(this.book);
+      case 'listMonths': { const f = this.book.dates[0] || '', y = +f.slice(0, 4) || 2026, cur = +f.slice(5, 7) || 1, months = [];
+        for (let i = 1; i < cur; i++) months.push({ month: i, tab: MONTH_NAMES[i - 1].slice(0, 3), name: MONTH_NAMES[i - 1], firstDate: y + '-' + String(i).padStart(2, '0') + '-01', days: new Date(y, i, 0).getDate(), daysWithData: new Date(y, i, 0).getDate(), notes: i === 1 ? 'Practice data: no colony numbers for this month.' : '' });
+        return { years: [y], year: y, months, workbook: 'Practice Year Master' }; }
+      case 'getMonth': { const bk = clone(this.book), y = +body.year, mo = +body.month;
+        bk.workbook = MONTH_NAMES[mo - 1].charAt(0) + MONTH_NAMES[mo - 1].slice(1).toLowerCase() + ' ' + y + ' (Year Master)'; bk.archive = true; bk.source = 'yearMaster'; bk.year = y; bk.month = mo; bk.notes = ''; return bk; }
+      case 'syncMonth': return { message: 'Practice mode: nothing was saved anywhere.' };
+      case 'newYear': return body.dryRun ? { dryRun: true, message: 'Practice mode: this would create "LBD YEAR MASTER ' + body.year + '" in the Drive folder.' } : { message: 'Practice mode: nothing was created.' };
       case 'writeDay': return this.writeDay(body);
       case 'edit': return this.edit(body);
       case 'history': return { items: this.log.slice().reverse().slice(0, 40).map(l => ({ id: l.id, time: l.time, action: l.action, date: l.date, note: l.note, status: l.status, cells: l.cells.length })) };
@@ -1702,39 +1713,53 @@ function computeDay(book, iso) {
   const di = book.dates.indexOf(iso);
   if (di < 0) return null;
   const pi = book.dates.indexOf(prevIso(iso));
+  const vsBase = pi < 0;      // first day of the month: there is no day before it in this book, so it is measured against the baseline
   const get = (vals, i) => (i >= 0 && vals[i] !== undefined ? vals[i] : null);
   const rank = (a, b) => (b.score - a.score) || (nz(b.t) - nz(a.t)) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
 
   const tribes = [];
   book.tribes.forEach(t => {
-    const tt = get(t.vals, di), yy = get(t.vals, pi);
+    const tt = get(t.vals, di), yy = vsBase ? t.baseline : get(t.vals, pi);
     if (tt === null) return;
     const noChief = /NO CHIEF/i.test(t.chief || '');
     if (noChief && !tt && !yy) return;
     tribes.push({ n: t.n, label: 'TRIBE ' + t.n, chief: t.chief || '', deputy: t.deputy || '', t: tt, y: nz(yy), score: tt - nz(yy), baseline: t.baseline, avg: nz(avgUpTo(t.vals, di)), overall: nz(avgUpTo(t.vals, di)) - nz(t.baseline) });
   });
   const hubs = [];
-  book.hubs.forEach(h => { const tt = get(h.vals, di), yy = get(h.vals, pi); if (tt === null) return; hubs.push({ n: h.n, label: h.label, veteran: h.veteran, t: tt, y: nz(yy), score: tt - nz(yy), baseline: h.baseline, avg: nz(avgUpTo(h.vals, di)), overall: nz(avgUpTo(h.vals, di)) - nz(h.baseline) }); });
+  book.hubs.forEach(h => { const tt = get(h.vals, di), yy = vsBase ? h.baseline : get(h.vals, pi); if (tt === null) return; hubs.push({ n: h.n, label: h.label, veteran: h.veteran, t: tt, y: nz(yy), score: tt - nz(yy), baseline: h.baseline, avg: nz(avgUpTo(h.vals, di)), overall: nz(avgUpTo(h.vals, di)) - nz(h.baseline) }); });
   const colonies = book.colonies.map(c => {
-    const tt = get(c.vals, di), yy = get(c.vals, pi);
+    const tt = get(c.vals, di), yy = vsBase ? c.baseline : get(c.vals, pi);
     const seen = c.vals.slice(0, di + 1).filter(v => v !== null && v !== undefined);
     const cum = seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : null;
     return { name: c.name, label: c.name, regent: c.regent, admin: c.admin, tl: c.tl, ta: c.ta, baseline: nz(c.baseline), t: nz(tt), y: nz(yy), cum: cum === null ? 0 : cum, avg: cum === null ? 0 : cum, score: nz(tt) - nz(yy), vsBase: nz(tt) - nz(c.baseline), overall: (cum === null ? 0 : cum) - nz(c.baseline), has: tt !== null };
   });
   const districts = [], notIn = { t: 0, y: 0, has: false };
   book.districts.forEach(d => {
-    const tt = get(d.vals, di), yy = get(d.vals, pi);
+    const tt = get(d.vals, di), yy = vsBase ? d.baseline : get(d.vals, pi);
     if (normName(d.name) === normName(NOT_IN_DB)) { notIn.t = nz(tt); notIn.y = nz(yy); notIn.has = tt !== null; return; }
     if (tt === null) return;
     districts.push({ label: d.name, name: d.name, mayor: d.mayor || '', t: tt, y: nz(yy), score: tt - nz(yy) });
   });
   tribes.sort(rank); hubs.sort(rank); districts.sort(rank);
   const col = colonies.filter(c => c.has);
-  const total = { t: col.reduce((a, c) => a + c.t, 0), y: col.reduce((a, c) => a + c.y, 0), base: colonies.reduce((a, c) => a + c.baseline, 0), cum: colonies.reduce((a, c) => a + c.cum, 0) };
+  let total = { t: col.reduce((a, c) => a + c.t, 0), y: col.reduce((a, c) => a + c.y, 0), base: colonies.reduce((a, c) => a + c.baseline, 0), cum: colonies.reduce((a, c) => a + c.cum, 0) };
+  if (book.totalsFromTribes) {      // a past month with no usable colony numbers or baselines: the totals are added up from the tribes instead
+    total = { t: tribes.reduce((a, t) => a + t.t, 0), y: tribes.reduce((a, t) => a + t.y, 0), base: book.tribes.reduce((a, t) => a + nz(t.baseline), 0), cum: book.tribes.reduce((a, t) => a + nz(avgUpTo(t.vals, di)), 0) };
+  }
   // daily trend (colony totals per day, up to and including this day)
   const trend = [];
-  book.dates.forEach((d, i) => { if (i > di) return; const vals = book.colonies.map(c => c.vals[i]); if (vals.every(v => v === null || v === undefined)) return; trend.push({ iso: d, total: vals.reduce((a, v) => a + nz(v), 0) }); });
-  return { iso, prev: prevIso(iso), hasYesterday: pi >= 0 && trend.some(x => x.iso === prevIso(iso)), tribes, hubs, colonies, districts, notIn, total, trend };
+  book.dates.forEach((d, i) => { if (i > di) return; const vals = (book.totalsFromTribes ? book.tribes : book.colonies).map(c => c.vals[i]); if (vals.every(v => v === null || v === undefined)) return; trend.push({ iso: d, total: vals.reduce((a, v) => a + nz(v), 0) }); });
+  return { iso, prev: prevIso(iso), vsBase, hasYesterday: vsBase || (pi >= 0 && trend.some(x => x.iso === prevIso(iso))), tribes, hubs, colonies, districts, notIn, total, trend };
+}
+
+/* On the 1st of a month the "yesterday" numbers are the baseline, so the wording in a report follows. */
+function docBuild(doc, D) {
+  let h = doc.build(D);
+  if (!D.vsBase) return h;
+  return h.split(' vs ' + esc(shortDate(D.prev))).join(' vs baseline')
+    .replace(/>Yesterday</g, '>Baseline<').replace(/Change vs yesterday/g, 'Change vs baseline').replace(/Today vs yesterday/g, 'Today vs baseline (day 1)')
+    .replace(/change since yesterday/g, 'change against baseline').replace(/changes since yesterday/g, 'changes against baseline')
+    .replace(/\) on yesterday/g, ') on baseline').replace(/\(yesterday [\d,.]+\)/g, '(no day-to-day comparison on day 1)');
 }
 
 /* ------------------------------------------------------------------ shared pieces */
@@ -2037,14 +2062,91 @@ const DOCS = [
 const S = { settings: null, book: null, bookErr: '', roster: null, res: null, sub: null, dry: null, dryErr: '', busy: false, fileName: '', page: 'dashboard', role: 'central', who: '', reqs: null, editTab: 'tribes', pend: {}, expDate: '', compilerReady: false, lastPush: null };
 S.settings = loadSettings();
 
+/* ---------------------------------------------------------------- past months (Year Master) ---------------------------------------------------------------
+   S.hist = null while the live workbook is showing; { year, month, name, notes } while a past month is open.
+   A past month replaces S.book (same shape, so every dashboard, report and search works unchanged); S.live remembers the live book. */
+const HIST_BLOCKED = ['process', 'edit', 'backend'];       // pages that change data
+const _histCreateURL = URL.createObjectURL.bind(URL), _histPrint = window.print.bind(window);
+function histLockDownloads(on) {                             // colony admins may preview past months but not take them away
+  URL.createObjectURL = on ? function () { toast('Downloads are turned off for past months.'); throw new Error('Downloads are turned off for past months.'); } : _histCreateURL;
+  window.print = on ? function () { toast('Printing is turned off for past months.'); } : _histPrint;
+}
+function histMonthName(y, m) { return MONTH_NAMES[m - 1].charAt(0) + MONTH_NAMES[m - 1].slice(1).toLowerCase() + ' ' + y; }
+function histBarRender() {
+  const bar = $('histBar'); if (!bar) return;
+  if (!S.hist) { bar.hidden = true; bar.innerHTML = ''; return; }
+  const h = S.hist;
+  bar.innerHTML = '<div class="banner warn"><span class="ic">&#9202;</span><div><b>You are looking at ' + esc(histMonthName(h.year, h.month)) + '.</b> This is past data and it is read-only.' + (S.book && S.book.totalsFromTribes ? ' Colony totals were not fully recorded this month, so the overall figures are added up from the tribes.' : '') + (h.notes ? '<br><span class="hint">' + esc(h.notes) + '</span>' : '') + '</div><button class="btn small" type="button" onclick="histBackLive()">Back to live data</button></div>';
+  bar.hidden = false;
+}
+async function histOpen(year, month) {
+  const b = await Engine.call('getMonth', { year: year, month: month });
+  if (S.role === 'admin' && !(b.tribes || []).length) throw new Error(histMonthName(year, month) + ' has no hub or tribe grouping on record, so there is nothing to show for your colony in that month.');
+  const colNums = (b.colonies || []).some(c => (c.vals || []).some(v => v !== null && v !== undefined)), colBase = (b.colonies || []).some(c => c.baseline);
+  b.totalsFromTribes = !colNums || !colBase;         // colony numbers or baselines were not recorded that month
+  const live = S.hist ? S.live : S.book;
+  S.live = live; S.book = b; S.hist = { year: year, month: month, notes: b.notes || '' };
+  srModel._b = null; histLockDownloads(S.role === 'admin'); histBarRender(); renderStatus();
+}
+function histExit(restore) {
+  if (!S.hist) return;
+  S.hist = null; histLockDownloads(false);
+  if (restore !== false && S.live) S.book = S.live;
+  S.live = null; srModel._b = null; histBarRender(); renderStatus();
+}
+function histBackLive() { histExit(true); go('dashboard'); refreshBook(true); }
+async function renderPastMonths(year) {
+  const box = $('histBody'); if (!box) return;
+  box.innerHTML = '<div class="card"><span class="spin"></span> Loading the Year Master…</div>';
+  let d;
+  try { d = await Engine.call('listMonths', year ? { year: year } : {}); }
+  catch (e) {
+    box.innerHTML = '<div class="card"><div class="banner bad"><span class="ic">&#10006;</span><div>' + esc(/unknown action/i.test(e.message || '') ? 'The workbook script does not have the Year Master reader yet. Add YearMaster.gs and deploy a new version.' : (e.message || 'Could not load the Year Master.')) + '</div></div></div>';
+    return;
+  }
+  if (!d.years || !d.years.length) { box.innerHTML = '<div class="card"><div class="empty"><b>No Year Master found</b>Put a Google Sheet called "LBD YEAR MASTER 2026" in the same Drive folder as the engine workbook.</div></div>'; return; }
+  const y = d.year, cur = S.hist || null;
+  let h = '<div class="card"><div class="row" style="align-items:center;gap:10px"><b>Year</b>' + (d.years.length > 1 ? '<select id="histYear">' + d.years.map(v => '<option value="' + v + '"' + (v === y ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' : '<span>' + y + '</span>') +
+    '<span class="hint">' + (d.months || []).length + ' month' + ((d.months || []).length === 1 ? '' : 's') + ' on record</span>' +
+    (S.hist ? '<button class="btn small" type="button" onclick="histBackLive()" style="margin-left:auto">Back to live data</button>' : (S.role === 'central' ? '<button class="btn small ghost" type="button" id="histSync" style="margin-left:auto" title="Copies the live workbook\'s month into the Year Master">Save this month to the Year Master</button>' : '')) + '</div>' +
+    '<div class="hm-grid">' + (d.months || []).map(m => {
+      const gap = m.notes ? ' gap' : '', on = cur && cur.year === y && cur.month === m.month;
+      return '<button type="button" class="hm-tile' + (on ? ' on' : '') + '" data-y="' + y + '" data-m="' + m.month + '"><b>' + esc(m.name.charAt(0) + m.name.slice(1).toLowerCase()) + '</b><span>' + (m.daysWithData === null ? '' : m.daysWithData + ' of ' + m.days + ' days recorded') + '</span>' + (m.notes ? '<span class="gap" title="' + esc(m.notes) + '">Has gaps &middot; tap to open</span>' : '') + '</button>';
+    }).join('') + '</div>' + ((d.months || []).length ? '' : '<p class="hint" style="margin-top:12px">No months have been saved into the ' + y + ' Year Master yet. They appear here as New month is run.</p>') +
+    (S.role === 'central' && d.url ? '<p style="margin:14px 0 0"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">Open the ' + y + ' Year Master in Google Sheets</a> <span class="hint">(you can download it as Excel from there)</span></p>' : '') +
+    '<div id="histErr"></div></div>' +
+    (S.role === 'central' && !S.hist ? '<div class="card" id="histNewYear" style="margin-top:14px"><b>Start a new year</b><p class="hint" style="margin:4px 0 10px">Makes the next year\'s Year Master in the same Drive folder, with the same tabs. The old year stays exactly as it is. If you skip this, New month creates it for you when January starts.</p><div class="row" style="align-items:center;gap:10px"><input id="nyYear" type="number" min="2000" max="2100" value="' + (Math.max.apply(null, d.years) + 1) + '" style="width:110px"><button class="btn small" type="button" id="nyGo">Create Year Master</button></div><div id="nyMsg"></div></div>' : '');
+  box.innerHTML = h;
+  const sel = $('histYear'); if (sel) sel.onchange = () => renderPastMonths(+sel.value);
+  const ny = $('nyGo'); if (ny) ny.onclick = async () => {
+    const yr = parseInt($('nyYear').value, 10), msg = $('nyMsg'); msg.innerHTML = '';
+    try {
+      const plan = await Engine.call('newYear', { year: yr, dryRun: true });
+      const go = await ask({ title: 'Create the ' + yr + ' Year Master?', body: '<p>' + esc(plan.message || '') + '</p><p class="hint">Nothing in ' + (yr - 1) + ' is changed.</p>', ok: 'Create it', cancel: 'Not now' });
+      if (!go) return;
+      ny.disabled = true; ny.textContent = 'Creating…';
+      const r = await Engine.call('newYear', { year: yr });
+      toast(r.message || 'Created ✓'); renderPastMonths(yr);
+    } catch (e) { ny.disabled = false; ny.textContent = 'Create Year Master'; msg.innerHTML = errBanner(e.message || String(e)); }
+  };
+  const sy = $('histSync'); if (sy) sy.onclick = async () => { sy.disabled = true; sy.textContent = 'Saving…'; try { const r = await Engine.call('syncMonth', {}); toast(r.message || 'Saved ✓'); renderPastMonths(y); } catch (e) { sy.disabled = false; sy.textContent = 'Save this month to the Year Master'; $('histErr').innerHTML = errBanner(e.message || String(e)); } };
+  box.querySelectorAll('.hm-tile').forEach(t => t.onclick = async () => {
+    box.querySelectorAll('.hm-tile').forEach(x => x.disabled = true); $('histErr').innerHTML = '<p>' + spinner('Opening ' + histMonthName(+t.dataset.y, +t.dataset.m) + '…') + '</p>';
+    try { await histOpen(+t.dataset.y, +t.dataset.m); go('dashboard'); }
+    catch (e) { box.querySelectorAll('.hm-tile').forEach(x => x.disabled = false); $('histErr').innerHTML = errBanner(e.message || String(e)); }
+  });
+}
+
 /* ---------------------------------------------------------------- navigation + status */
-const ADMIN_PAGES = ['dashboard', 'edit', 'requests', 'exports', 'search', 'checker', 'settings'];
+const ADMIN_PAGES = ['dashboard', 'history', 'edit', 'requests', 'exports', 'search', 'checker', 'settings'];
 function go(page) {
   if (S.role === 'admin' && ADMIN_PAGES.indexOf(page) < 0) page = 'dashboard';
+  if (S.hist && HIST_BLOCKED.indexOf(page) >= 0) { toast('Past months are read-only. Go back to live data first.'); page = 'dashboard'; }
+  if (S.hist && S.role === 'admin' && page === 'exports') { toast('Downloads are turned off for past months.'); page = 'dashboard'; }
   S.page = page;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + page));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.page === page));
-  if (page === 'dashboard' && typeof renderDashboard === 'function') renderDashboard(); if (page === 'requests' && typeof renderRequests === 'function') renderRequests(); if (page === 'edit') renderEdit(); if (page === 'exports') renderExports(); if (page === 'settings') fillSettings(); if (page === 'process') renderCheck(); if (page === 'search') renderSearch(); if (page === 'backend') renderBackend(); if (page === 'checker') renderChecker();
+  if (page === 'dashboard' && typeof renderDashboard === 'function') renderDashboard(); if (page === 'requests' && typeof renderRequests === 'function') renderRequests(); if (page === 'edit') renderEdit(); if (page === 'exports') renderExports(); if (page === 'settings') fillSettings(); if (page === 'process') renderCheck(); if (page === 'search') renderSearch(); if (page === 'backend') renderBackend(); if (page === 'checker') renderChecker(); if (page === 'history') renderPastMonths();
   window.scrollTo(0, 0);
 }
 function chip(cls, text) { return '<span class="chip ' + cls + '"><i></i>' + esc(text) + '</span>'; }
@@ -2190,6 +2292,7 @@ async function loadPeople(quiet) {
   if (S.page === 'search' && typeof renderSearch === 'function') renderSearch();
 }
 async function refreshBook(quiet) {
+  if (S.hist) histExit(false);          // any refresh means: go back to the live workbook
   try {
     S.bookErr = ''; if (!quiet) { S.book = null; renderStatus(); }
     await loadWho(); if (!quiet) { S.people = null; S.peopleNote = ''; }
@@ -2500,7 +2603,7 @@ async function renderHistory() {
 }
 
 /* ---------------------------------------------------------------- EXPORTS */
-function dayHasData(book, i) { return book.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined); }
+function dayHasData(book, i) { return book.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined) || (!!book.totalsFromTribes && book.tribes.some(t => t.vals[i] !== null && t.vals[i] !== undefined)); }
 function renderExports() {
   const b = S.book, sel = $('expDate');
   if (!b) { sel.innerHTML = ''; $('docGrid').innerHTML = ''; $('expMsg').innerHTML = '<div class="banner bad"><span class="ic">✖</span><div>The workbook is not connected' + (S.bookErr ? ': ' + esc(S.bookErr) : '') + '. <button class="btn small ghost" onclick="refreshBook()">Try again</button></div></div>'; return; }
@@ -2549,7 +2652,7 @@ function exportBackendCsv(tab) {
 }
 function previewDoc(id) {
   const doc = DOCS.find(d => d.id === id), D = computeDay(S.book, S.expDate);
-  openModal('<div class="row"><h3 style="margin:0">' + esc(doc.name) + ' · ' + esc(shortDate(S.expDate)) + '</h3><span class="grow"></span>' + (isAdminRole() ? '' : '<button class="btn small" id="pvPdf">Save PDF</button>') + '<button class="btn small ghost" id="pvClose">Close</button></div><div class="previewwrap" style="margin-top:10px"><div class="previewpage">' + doc.build(D) + '</div></div>', true);
+  openModal('<div class="row"><h3 style="margin:0">' + esc(doc.name) + ' · ' + esc(shortDate(S.expDate)) + '</h3><span class="grow"></span>' + (isAdminRole() ? '' : '<button class="btn small" id="pvPdf">Save PDF</button>') + '<button class="btn small ghost" id="pvClose">Close</button></div><div class="previewwrap" style="margin-top:10px"><div class="previewpage">' + docBuild(doc, D) + '</div></div>', true);
   $('pvClose').onclick = closeModal; if ($('pvPdf')) $('pvPdf').onclick = () => { closeModal(); printDocs([id]); };
 }
 function printDocs(ids) {
@@ -2557,7 +2660,7 @@ function printDocs(ids) {
   const D = computeDay(S.book, S.expDate), docs = ids.map(i => DOCS.find(d => d.id === i));
   const root = $('printRoot'), multi = docs.length > 1;
   root.classList.toggle('multi', multi);
-  root.innerHTML = docs.map((d, i) => d.build(D).replace('<section class="rp ', '<section style="' + (i < docs.length - 1 ? 'break-after:page;' : '') + '" class="rp ')).join('');
+  root.innerHTML = docs.map((d, i) => docBuild(d, D).replace('<section class="rp ', '<section style="' + (i < docs.length - 1 ? 'break-after:page;' : '') + '" class="rp ')).join('');
   const mb = '@bottom-left{content:"Living by Design Nation · Daily Bethel report";font:8px sans-serif;color:#6b7686}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px sans-serif;color:#6b7686}';
   $('pageStyle').textContent = '@page portrait-p{size:A4 portrait;margin:11mm 12mm 16mm;' + mb + '} @page land-p{size:A4 landscape;margin:10mm 12mm 15mm;' + mb + '} #printRoot .rp{page:portrait-p} #printRoot .rp.landscape{page:land-p}';
   const old = document.title; document.title = fileDay(S.expDate) + ' ' + (multi ? 'DAILY REPORTS' : docs[0].file);
@@ -2651,7 +2754,7 @@ function wire() {
   $('btnWinReset').onclick = () => { $('setWinStart').value = '03:30'; $('setWinEnd').value = '06:15'; $('setQmin').value = '60'; showWindowProblem(); };
   $('btnSaveSettings').onclick = async () => { if (showWindowProblem()) { $('saveMsg').textContent = 'Not saved: fix the counting settings first.'; setTimeout(() => { $('saveMsg').textContent = ''; }, 4000); return; } readSettingsForm(); moveKeysStore(); saveSettings(); const recount = pushConfigToCompiler() && !!S.res; Mock.book = null; $('saveMsg').textContent = recount ? 'Saved ✓ (file re-counted)' : 'Saved ✓'; renderStatus(); await refreshBook(); if (!S.settings.practice && S.settings.dbUrl) loadRoster(); setTimeout(() => { $('saveMsg').textContent = ''; }, 2500); };
   $('btnTestDb').onclick = async () => { readSettingsForm(); $('dbTestMsg').innerHTML = '<span class="spin"></span> Testing…'; const r = await loadRoster(); $('dbTestMsg').textContent = (r.ok ? '✓ ' : '✖ ') + r.msg; };
-  $('btnTestEngine').onclick = async () => { readSettingsForm(); saveSettings(); $('engTestMsg').innerHTML = '<span class="spin"></span> Testing…'; try { const r = await Engine.call('ping'); $('engTestMsg').textContent = '✓ Connected to "' + r.workbook + '"' + (!r.version ? ' — ✖ the engine script is an OLDER Code.gs: paste the latest Code.gs into the engine Apps Script and deploy a new version' : (r.version !== UI_VERSION ? ' — ! the engine script (' + r.version + ') and this app (' + UI_VERSION + ') are different versions; update the older one' : '')); await refreshBook(); } catch (e) { $('engTestMsg').textContent = '✖ ' + e.message; } };
+  $('btnTestEngine').onclick = async () => { readSettingsForm(); saveSettings(); $('engTestMsg').innerHTML = '<span class="spin"></span> Testing…'; try { const r = await Engine.call('ping'); $('engTestMsg').textContent = '✓ Connected to "' + r.workbook + '"'; await refreshBook(); } catch (e) { $('engTestMsg').textContent = '✖ ' + e.message; } };
 }
 async function init() {
   wire(); if (typeof seedDefaultProfile === 'function') seedDefaultProfile(); renderStatus(); startCompiler();
@@ -2946,7 +3049,6 @@ async function renderMonth() {
     const sugName = (() => { const old = S.book.workbook || '', ml = monthLabel(nx.m), cur = MONTH_NAMES[(+S.book.dates[0].slice(5, 7)) - 1];
       const re = new RegExp(cur, 'i'); if (re.test(old)) return old.replace(re, hit => hit === hit.toUpperCase() ? MONTH_NAMES[nx.m - 1] : ml).replace(S.book.dates[0].slice(0, 4), String(nx.y)); return old + ' - ' + ml + ' ' + nx.y; })();
     h += '<div class="card"><h3>Start a new month</h3>' +
-      (!S.book.version ? '<div class="banner warn"><span class="ic">!</span><div><b>The engine Apps Script is running an older Code.gs.</b> It does not know how to make the new month as a copy yet, so starting a new month would ask to clear this workbook. Paste the latest Code.gs into the engine Apps Script (Extensions > Apps Script) and deploy a new version first: Deploy > Manage deployments > Edit > New version > Deploy.</div></div>' : '') +
       '<div class="banner info"><span class="ic">i</span><div>The tool makes the new month as a <b>new workbook in the same Drive folder</b>. It copies everything from this one (tribes, chiefs and deputies, hubs, colonies, districts, mappings, formulas and design), puts in the new dates, empties the daily numbers and sets the baselines. <b>' + esc(S.book.workbook) + ' is not changed or cleared.</b></div></div>' +
       '<p>This workbook is for <b>' + esc(S.book.workbook) + '</b>, starting ' + esc(shortDate(S.book.dates[0])) + '.</p>' +
       '<div class="row" style="align-items:flex-end"><div><label class="f">New month</label>' + monthSel('nmMonth', nx.m) + ' <input type="text" id="nmYear" value="' + nx.y + '" style="width:80px"></div>' +
@@ -4208,7 +4310,7 @@ function renderDashboard() {
   const nm = isAdminRole() ? (S.who || '') : (S.settings.userName || '');
   $v('dashHello').textContent = greet + (nm ? ', ' + nm : '');
   const b = S.book, d = new Date();
-  const act = isAdminRole() ? '<button class="btn accent" data-go="edit">Request an update</button><button class="btn ghost" data-go="requests">My requests</button>' : '<button class="btn accent" data-go="process">Process today\'s file</button><button class="btn ghost" data-go="requests">Requests</button><button class="btn ghost" data-go="exports">Exports</button>';
+  const act = S.hist ? '<button class="btn accent" onclick="histBackLive()">Back to live data</button><button class="btn ghost" data-go="history">Other months</button>' : (isAdminRole() ? '<button class="btn accent" data-go="edit">Request an update</button><button class="btn ghost" data-go="requests">My requests</button>' : '<button class="btn accent" data-go="process">Process today\'s file</button><button class="btn ghost" data-go="requests">Requests</button><button class="btn ghost" data-go="exports">Exports</button>' + '<button class="btn ghost" data-go="history">Past months</button>');
   $v('dashActions').innerHTML = act;
   const rec = b ? b.dates.map((x, i) => i).filter(i => dayHasData(b, i)) : [];
   $v('dashDate').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() + (b ? '  ·  ' + rec.length + ' DAY' + (rec.length === 1 ? '' : 'S') + ' RECORDED' : '');
@@ -4220,7 +4322,7 @@ function renderDashboard() {
   if (!rec.length) { box.innerHTML = '<div class="card"><div class="empty"><b>No attendance recorded yet</b>' + (isAdminRole() ? 'Numbers will show here once the central admin processes the first day.' : 'Process a Zoom file to see the month take shape here.') + '</div></div>'; wireDash(box); return; }
   const li = rec[rec.length - 1], D = computeDay(b, b.dates[li]);     // the same numbers as the exported reports
   const trend = D.trend, totals = trend.map(x => x.total), lastT = D.total.t;
-  const prevT = trend.length > 1 ? trend[trend.length - 2].total : null, prevDay = trend.length > 1 ? trend[trend.length - 2].iso : '';
+  const prevT = D.vsBase ? (D.total.base || null) : (trend.length > 1 ? trend[trend.length - 2].total : null), prevDay = D.vsBase ? '' : (trend.length > 1 ? trend[trend.length - 2].iso : ''), prevLbl = D.vsBase ? 'baseline' : shortDate(prevDay);
   const base = D.total.base, avg = D.total.cum, vs = base ? avg / base * 100 : 0, delta = prevT ? (lastT - prevT) / prevT * 100 : 0;
   const rep = b.tribes.filter(t => (t.vals[li] || 0) > 0).length, below = D.tribes.filter(t => r2(t.overall) < 0).length;
   const hubRep = b.hubs.filter(h => (h.vals[li] || 0) > 0).length, hubBelow = D.hubs.filter(h => r2(h.overall) < 0).length;
@@ -4228,7 +4330,7 @@ function renderDashboard() {
   const pend = pendingReqs(), admin = isAdminRole(), need = pend.length + (admin ? 0 : pendingAccts().length);
   const cards = [
     kpi({ label: 'Days recorded', icon: 'days', val: rec.length, thumb: kpiTimeline(b.dates.length, rec), foot: 'of ' + b.dates.length + ' days', pill: '<span class="pill">Latest ' + esc(shortDate(b.dates[li])) + '</span>' }),
-    kpi({ label: 'Latest day', icon: 'people', tone: 'g', val: fmt(lastT), thumb: kpiSpark(totals), foot: prevT ? 'vs ' + esc(shortDate(prevDay)) : 'first day', pill: prevT ? pillOf(delta) : '' }),
+    kpi({ label: 'Latest day', icon: 'people', tone: 'g', val: fmt(lastT), thumb: kpiSpark(totals), foot: prevT ? 'vs ' + esc(prevLbl) : 'first day', pill: prevT ? pillOf(delta) : '' }),
     kpi({ label: 'Against baseline', icon: 'gauge', tone: 'a', val: fmt(vs, 1) + '%', thumb: kpiGauge(vs), foot: 'cumulative avg ' + fmt(avg, 1), pill: '<span class="pill ' + (vs >= 100 ? 'up' : 'warn') + '">Base ' + fmt(base, 1) + '</span>' }),
     kpi({ label: 'Tribes reporting', icon: 'tribes', tone: 'p', drill: 'tribe', val: rep, thumb: kpiSquares(rep, b.tribes.length), foot: 'of ' + b.tribes.length + ' tribes · tap to open', pill: '<span class="pill ' + (below ? 'warn' : 'up') + '">' + below + ' below baseline</span>' }),
     kpi({ label: 'Hubs reporting', icon: 'tribes', tone: 'g', drill: 'hub', val: hubRep, thumb: kpiSquares(hubRep, b.hubs.length), foot: 'of ' + b.hubs.length + ' hubs · tap to open', pill: '<span class="pill ' + (hubBelow ? 'warn' : 'up') + '">' + hubBelow + ' below baseline</span>' }),
@@ -4242,7 +4344,7 @@ function renderDashboard() {
   const sg = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + fmt(Math.abs(v), 1);
   const callout = (tone, icon, label, row, nameOf, whoOf) => !row ? '' : '<div class="callout"><div class="cl"><span class="k-ic ' + tone + '" style="width:22px;height:22px;border-radius:7px">' + SVG(K_ICON[icon]) + '</span>' + label + '</div><div class="cv">' + esc(nameOf(row)) + '</div><div class="cs"><b>' + sg(row.overall) + '</b> vs baseline · avg ' + fmt(row.avg, 1) + ' / base ' + fmt(row.baseline, 1) + '</div>' + (whoOf(row) ? '<div class="cs">' + esc(whoOf(row).slice(0, 30)) + '</div>' : '') + '</div>';
   const legend = '<div class="hero-legend" aria-hidden="true"><span><i style="background:#ffc43c;color:#ffc43c"></i>Colony</span><span><i style="background:#ff8a30;color:#ff8a30"></i>Hub</span><span><i style="background:#ff6a4a;color:#ff6a4a"></i>Tribe</span><span class="dim">bright = reporting</span></div>';
-  const chips = '<div class="hero-chips">' + (prevT ? '<span class="' + (delta >= 0 ? 'up' : 'dn') + '"><b>' + (delta >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(delta), 1) + '%</b> vs ' + esc(shortDate(prevDay)) + '</span>' : '') + '<span><b>' + fmt(vs, 1) + '%</b> of baseline</span><span><b>' + rep + '</b> of ' + b.tribes.length + ' tribes reporting</span></div>';
+  const chips = '<div class="hero-chips">' + (prevT ? '<span class="' + (delta >= 0 ? 'up' : 'dn') + '"><b>' + (delta >= 0 ? '▲ +' : '▼ −') + fmt(Math.abs(delta), 1) + '%</b> vs ' + esc(prevLbl) + '</span>' : '') + '<span><b>' + fmt(vs, 1) + '%</b> of baseline</span><span><b>' + rep + '</b> of ' + b.tribes.length + ' tribes reporting</span></div>';
   const hero = '<div class="card hero live fade-in"><div class="hero-net" aria-hidden="true"></div>' + legend + '<div class="hero-in"><div class="eyebrow"><i class="live-dot"></i> LIVE NETWORK · LATEST DAY · ' + esc(shortDate(b.dates[li])) + '</div><h2><span class="hero-num">' + fmt(lastT) + '</span><small>in attendance</small></h2><div class="sub">' + esc(longDate(b.dates[li])) + ' · ' + b.tribes.length + ' tribes · ' + b.colonies.length + ' colonies · ' + b.hubs.length + ' hubs</div>' + chips +
     '<div class="chart">' + (totals.length > 1 ? heroChart(totals, [shortDate(b.dates[rec[0]]), shortDate(b.dates[li])]) : '<div class="empty">One more day and the trend line appears.</div>') + '</div>' +
     '<div class="callouts">' +
