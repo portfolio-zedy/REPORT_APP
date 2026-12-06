@@ -5650,7 +5650,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 .btn.busy::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; animation: sp .7s linear infinite; }
 .btn.ghost.busy::after { border-color: rgba(0,0,0,.2); border-top-color: #333; }
 .bell { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-right: 6px; }
-.bell svg { width: 20px; height: 20px; } .bell:hover { background: #f3f5fa; }
+.bell svg { width: 20px; height: 20px; } .bell:hover { background: #f3f5fa; } .bell.spin svg { animation: sp .8s linear infinite; }
 .bell i { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e0463a; color: #fff; font: 700 11px/18px inherit; font-style: normal; text-align: center; }
 .bell.ring svg { animation: ring .7s ease 2; transform-origin: 50% 0; } @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
 #bellPanel { position: fixed; top: 62px; right: 14px; width: min(380px, calc(100vw - 20px)); max-height: 70vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px -12px rgba(10,15,40,.35); z-index: 5000; display: none; animation: pgIn .18s ease; }
@@ -5693,6 +5693,226 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 /* ===================== Members Notice, notifications bell, click feedback ===================== */
 (function () {
   'use strict';
+  /* ---- tidy-up logic taken from the LBD Member Intake tool: names, phones, states, cities, occupations ---- */
+
+    const state = { rows: [], nextId: 1, sending: false, sentAll: false };
+
+    /* ------------------------------------------------------------------ states */
+    const STATES = ['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
+    const FCT = 'FCT Abuja';
+    const STATE_LOWER = new Map(STATES.map(s => [s.toLowerCase(), s]));
+    const FCT_ALIASES = new Set(['fct', 'abuja', 'fct abuja', 'abuja fct', 'federal capital territory', 'f c t', 'abuja f c t']);
+
+    function lev(a, b) {
+        const m = a.length, n = b.length;
+        if (Math.abs(m - n) > 2) return 3;
+        let prev = Array.from({ length: n + 1 }, (_, j) => j);
+        for (let i = 1; i <= m; i++) {
+            const cur = [i];
+            for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            prev = cur;
+        }
+        return prev[n];
+    }
+
+    function normStatePart(raw) {
+        let s = String(raw).toLowerCase().replace(/[.,;:()]+/g, ' ').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+        s = s.replace(/\s*\bstate\b\s*$/, '').trim();
+        if (!s) return null;
+        if (FCT_ALIASES.has(s)) return { value: FCT, ok: true };
+        if (STATE_LOWER.has(s)) return { value: STATE_LOWER.get(s) + ' State', ok: true };
+        let best = null, bestD = 9;
+        STATE_LOWER.forEach((name, low) => {
+            const d = lev(s, low);
+            const limit = low.length >= 8 ? 2 : (low.length >= 5 ? 1 : 0);
+            if (d <= limit && d < bestD) { best = name; bestD = d; }
+        });
+        if (best) return { value: best + ' State', ok: true, fixed: true };
+        return { value: titleCase(String(raw).replace(/\s+/g, ' ').replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')), ok: false };
+    }
+
+    function normState(raw) {
+        const text = String(raw == null ? '' : raw).trim();
+        if (!text) return { value: '', ok: true, empty: true };
+        const parts = text.split(/\s*(?:\/|&|,|\+|\band\b)\s*/i).filter(p => p.trim());
+        const out = parts.map(p => { const r = normStatePart(p); if (r && !r.ok) { const fc = findCountry(p); if (fc) return { value: fc.country, ok: true }; } return r; }).filter(Boolean);
+        if (!out.length) return { value: '', ok: true, empty: true };
+        return { value: out.map(o => o.value).join(' / '), ok: out.every(o => o.ok), fixed: out.some(o => o.fixed), bad: out.filter(o => !o.ok).map(o => o.value) };
+    }
+
+    /* ------------------------------------------------------------ text helpers */
+    const SMALL_WORDS = new Set(['and', 'or', 'of', 'in', 'for', 'the', 'to', 'at', 'on', '&']);
+
+    function titleCase(str, opts) {
+        opts = opts || {};
+        return String(str).replace(/\s+/g, ' ').trim().split(' ').map((word, i) => {
+            if (opts.keepShortCaps && /^[A-Z]{2,3}$/.test(word)) return word;                      // IT, HR
+            if (opts.small && i > 0 && SMALL_WORDS.has(word.toLowerCase())) return word.toLowerCase();
+            const mixed = /[a-z]/.test(word) && /[A-Z]/.test(word.slice(1));
+            if (mixed) return word;                                                                // McDonald, OluwaSeun stay
+            return word.toLowerCase().replace(/(^|[\/(\-\u2013])([a-z\u00c0-\u024f])/g, (m, a, b) => a + b.toUpperCase());
+        }).join(' ');
+    }
+
+    const TITLE_FIX = /\b(dr|ldr|rev|barr|prof|engr|hon|pst|mr|mrs|ms|evang)\s*\.\s*(?=\S)/gi;
+
+    function normName(raw) {
+        let s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().replace(/^[\s.,;:|*\-\u2013]+|[\s.,;:|*]+$/g, '');
+        s = s.replace(TITLE_FIX, (m, t) => t + '. ');
+        return titleCase(s);
+    }
+
+    function normOcc(raw) {
+        let s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().replace(/^[\s.,;:|*\-\u2013]+|[\s.,;:|*\-\u2013]+$/g, '');
+        s = s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s*,\s*/g, ', ').replace(/\s*\/\s*/g, ' / ');
+        return titleCase(s, { small: true, keepShortCaps: true });
+    }
+
+    function normPhone(raw) {
+        const notes = [];
+        const chunks = String(raw == null ? '' : raw).split(/[,;\/&|\n]|\band\b/i);
+        const nums = chunks.map(c => c.replace(/\D/g, '')).filter(d => d.length >= 9);
+        if (!nums.length) return { value: String(raw == null ? '' : raw).replace(/\D/g, ''), notes };
+        let d = nums[0];
+        if (d.length === 13 && d.startsWith('234')) { d = '0' + d.slice(3); notes.push('Phone: +234 changed to 0'); }
+        else if (d.length === 10 && d[0] !== '0') { d = '0' + d; notes.push('Phone: added the leading 0'); }
+        if (nums.length > 1) notes.push('Phone: more than one number was given, kept the first');
+        return { value: d, notes };
+    }
+
+    /* ---------------------------------------------------------- location logic */
+    const AREA_WORDS = new Set(['mainland', 'island', 'central', 'north', 'south', 'east', 'west', 'city', 'town', 'metropolis', 'municipal', 'environs', 'axis', 'area']);
+    const CITY_STATE = {
+        'calabar': 'Cross River', 'port harcourt': 'Rivers', 'benin city': 'Edo', 'benin': 'Edo', 'aba': 'Abia', 'umuahia': 'Abia',
+        'owerri': 'Imo', 'onitsha': 'Anambra', 'awka': 'Anambra', 'nnewi': 'Anambra', 'asaba': 'Delta', 'warri': 'Delta', 'sapele': 'Delta',
+        'uyo': 'Akwa Ibom', 'eket': 'Akwa Ibom', 'abakaliki': 'Ebonyi', 'ibadan': 'Oyo', 'ogbomosho': 'Oyo', 'abeokuta': 'Ogun',
+        'sagamu': 'Ogun', 'ijebu ode': 'Ogun', 'akure': 'Ondo', 'osogbo': 'Osun', 'ile ife': 'Osun', 'ife': 'Osun', 'ilorin': 'Kwara',
+        'lokoja': 'Kogi', 'makurdi': 'Benue', 'jos': 'Plateau', 'zaria': 'Kaduna', 'maiduguri': 'Borno', 'yola': 'Adamawa',
+        'minna': 'Niger', 'lafia': 'Nasarawa', 'karu': 'Nasarawa', 'jalingo': 'Taraba', 'yenagoa': 'Bayelsa', 'ado ekiti': 'Ekiti',
+        'nsukka': 'Enugu', 'ikeja': 'Lagos', 'lekki': 'Lagos', 'ikorodu': 'Lagos', 'surulere': 'Lagos', 'yaba': 'Lagos',
+        'victoria island': 'Lagos', 'ajah': 'Lagos', 'badagry': 'Lagos', 'epe': 'Lagos', 'festac': 'Lagos',
+        'gwagwalada': 'FCT Abuja', 'kubwa': 'FCT Abuja', 'lugbe': 'FCT Abuja', 'maitama': 'FCT Abuja', 'wuse': 'FCT Abuja',
+        'garki': 'FCT Abuja', 'gwarinpa': 'FCT Abuja', 'asokoro': 'FCT Abuja', 'jabi': 'FCT Abuja', 'nyanya': 'FCT Abuja'
+    };
+    const stateLabel = n => (n === FCT ? FCT : n + ' State');
+
+    function lookupCity(part) {
+        const k = part.toLowerCase().replace(/\./g, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return CITY_STATE[k] || CITY_STATE[k.replace(/\s+(city|town)$/, '')] || null;
+    }
+
+    /* ---------------------------------------------------------------- places abroad */
+    const FOREIGN = [
+        ['United Kingdom', ['uk', 'u k', 'united kingdom', 'great britain', 'britain', 'england', 'scotland', 'wales', 'northern ireland'],
+            ['london', 'manchester', 'birmingham', 'leeds', 'liverpool', 'sheffield', 'bristol', 'leicester', 'nottingham', 'coventry', 'newcastle', 'glasgow', 'edinburgh', 'cardiff', 'belfast', 'croydon', 'luton', 'milton keynes', 'peterborough', 'swansea', 'derby', 'southampton', 'portsmouth', 'brighton', 'oxford', 'cambridge', 'slough', 'watford', 'essex', 'kent', 'surrey', 'middlesex', 'wolverhampton', 'bradford', 'reading uk', 'stoke on trent']],
+        ['United States', ['usa', 'us', 'u s a', 'u s', 'united states', 'united states of america', 'america'],
+            ['new york', 'nyc', 'houston', 'dallas', 'atlanta', 'chicago', 'los angeles', 'washington dc', 'washington d c', 'washington', 'baltimore', 'boston', 'philadelphia', 'miami', 'minneapolis', 'seattle', 'phoenix', 'columbus', 'detroit', 'charlotte', 'nashville', 'austin', 'san antonio', 'san diego', 'san francisco', 'denver', 'las vegas', 'orlando', 'tampa', 'indianapolis', 'cleveland', 'pittsburgh', 'st louis', 'kansas city', 'raleigh', 'richmond', 'new jersey', 'texas', 'california', 'florida', 'maryland', 'georgia', 'virginia', 'ohio', 'illinois', 'michigan', 'massachusetts', 'pennsylvania', 'north carolina', 'south carolina', 'minnesota', 'arizona', 'colorado', 'tennessee', 'alabama', 'missouri', 'indiana', 'wisconsin', 'oklahoma', 'louisiana', 'kentucky', 'connecticut', 'nevada', 'utah', 'oregon', 'delaware']],
+        ['Canada', ['canada'], ['toronto', 'ottawa', 'calgary', 'edmonton', 'vancouver', 'montreal', 'winnipeg', 'mississauga', 'brampton', 'hamilton', 'ontario', 'alberta', 'british columbia', 'quebec', 'manitoba', 'saskatchewan', 'nova scotia', 'regina', 'saskatoon']],
+        ['Ghana', ['ghana'], ['accra', 'kumasi', 'tema', 'takoradi']],
+        ['South Africa', ['south africa', 'rsa'], ['johannesburg', 'cape town', 'pretoria', 'durban', 'sandton', 'jozi']],
+        ['United Arab Emirates', ['uae', 'u a e', 'united arab emirates', 'emirates'], ['dubai', 'abu dhabi', 'sharjah', 'ajman']],
+        ['Ireland', ['ireland', 'republic of ireland'], ['dublin', 'cork', 'galway', 'limerick']],
+        ['Germany', ['germany'], ['berlin', 'hamburg', 'munich', 'frankfurt', 'cologne', 'dusseldorf']],
+        ['France', ['france'], ['paris', 'lyon', 'marseille']],
+        ['Italy', ['italy'], ['rome', 'milan', 'naples', 'turin', 'padua', 'bologna', 'palermo', 'verona']],
+        ['Spain', ['spain'], ['madrid', 'barcelona', 'valencia', 'seville']],
+        ['Portugal', ['portugal'], ['lisbon', 'porto']],
+        ['Netherlands', ['netherlands', 'holland'], ['amsterdam', 'rotterdam', 'the hague', 'utrecht']],
+        ['Belgium', ['belgium'], ['brussels', 'antwerp']],
+        ['Switzerland', ['switzerland'], ['zurich', 'geneva']],
+        ['Austria', ['austria'], ['vienna']],
+        ['Sweden', ['sweden'], ['stockholm']],
+        ['Norway', ['norway'], ['oslo']],
+        ['Denmark', ['denmark'], ['copenhagen']],
+        ['Finland', ['finland'], ['helsinki']],
+        ['Poland', ['poland'], ['warsaw']],
+        ['Greece', ['greece'], ['athens']],
+        ['Cyprus', ['cyprus'], []],
+        ['Turkey', ['turkey', 'turkiye'], ['istanbul', 'ankara']],
+        ['Russia', ['russia'], ['moscow']],
+        ['Ukraine', ['ukraine'], ['kyiv', 'kiev']],
+        ['Malta', ['malta'], []],
+        ['Australia', ['australia'], ['sydney', 'melbourne', 'perth', 'brisbane', 'adelaide', 'canberra']],
+        ['New Zealand', ['new zealand'], ['auckland', 'wellington']],
+        ['Qatar', ['qatar'], ['doha']],
+        ['Saudi Arabia', ['saudi arabia', 'saudi', 'ksa'], ['riyadh', 'jeddah', 'dammam']],
+        ['Kuwait', ['kuwait'], []], ['Oman', ['oman'], ['muscat']], ['Bahrain', ['bahrain'], []],
+        ['Lebanon', ['lebanon'], ['beirut']], ['Israel', ['israel'], ['tel aviv', 'jerusalem']], ['Egypt', ['egypt'], ['cairo']], ['Morocco', ['morocco'], ['casablanca', 'rabat']],
+        ['Kenya', ['kenya'], ['nairobi', 'mombasa']], ['Uganda', ['uganda'], ['kampala']], ['Tanzania', ['tanzania'], ['dar es salaam']], ['Rwanda', ['rwanda'], ['kigali']], ['Ethiopia', ['ethiopia'], ['addis ababa']],
+        ['Cameroon', ['cameroon'], ['douala', 'yaounde']], ['Benin Republic', ['benin republic', 'republic of benin'], ['cotonou']], ['Togo', ['togo'], ['lome']], ['Senegal', ['senegal'], ['dakar']],
+        ["Cote d'Ivoire", ['ivory coast', 'cote divoire', 'cote d ivoire'], ['abidjan']], ['Zambia', ['zambia'], ['lusaka']], ['Zimbabwe', ['zimbabwe'], ['harare']], ['Botswana', ['botswana'], ['gaborone']],
+        ['Namibia', ['namibia'], ['windhoek']], ['Angola', ['angola'], ['luanda']], ['Gabon', ['gabon'], ['libreville']], ['Equatorial Guinea', ['equatorial guinea'], ['malabo']],
+        ['Liberia', ['liberia'], ['monrovia']], ['Sierra Leone', ['sierra leone'], ['freetown']], ['Gambia', ['gambia', 'the gambia'], ['banjul']], ['Niger Republic', ['niger republic', 'republic of niger'], ['niamey']], ['Chad', ['chad'], ['ndjamena']],
+        ['China', ['china'], ['beijing', 'shanghai', 'guangzhou', 'shenzhen']], ['India', ['india'], ['mumbai', 'delhi', 'bangalore']], ['Japan', ['japan'], ['tokyo']], ['South Korea', ['south korea', 'korea'], ['seoul']],
+        ['Malaysia', ['malaysia'], ['kuala lumpur']], ['Singapore', ['singapore'], []], ['Thailand', ['thailand'], ['bangkok']], ['Indonesia', ['indonesia'], ['jakarta']], ['Pakistan', ['pakistan'], []], ['Hong Kong', ['hong kong'], []],
+        ['Brazil', ['brazil'], ['sao paulo']], ['Mexico', ['mexico'], []], ['Jamaica', ['jamaica'], []], ['Trinidad and Tobago', ['trinidad and tobago', 'trinidad'], []]
+    ];
+    const FOREIGN_MAP = new Map();
+    FOREIGN.forEach(([country, names, places]) => {
+        names.forEach(k => FOREIGN_MAP.set(k, { country, isCountry: true }));
+        places.forEach(k => { if (!FOREIGN_MAP.has(k)) FOREIGN_MAP.set(k, { country, isCountry: false }); });
+    });
+    const ABROAD_WORDS = /\b(abroad|overseas|diaspora|foreign|outside nigeria)\b/i;
+
+    function findCountry(raw) {
+        let k = String(raw == null ? '' : raw).toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z]+/g, ' ').trim().replace(/^the /, '');
+        if (!k) return null;
+        return FOREIGN_MAP.get(k) || null;
+    }
+
+    function parseLocation(raw) {
+        const notes = [];
+        const s = String(raw == null ? '' : raw).replace(/\b(?:nigeria|nig)\b\.?/gi, ' ').replace(/\s+/g, ' ').trim().replace(/^[\s.,;:\-\u2013]+|[\s.,;:\-\u2013]+$/g, '');
+        if (!s) return { state: '', city: '', known: 0, total: 0, notes, empty: true };
+        const parts = s.split(/\s*,\s*|\s+-\s+/).map(x => x.trim()).filter(Boolean);
+        const states = [], cities = [], implied = [];
+        let known = 0, foreign = null;
+        parts.forEach(part => {
+            const sub = part.split(/\s*(?:\/|&|\+)\s*|\s+and\s+/i).filter(Boolean);
+            const subRes = sub.map(normStatePart);
+            if (subRes.length && subRes.every(r => r && r.ok)) {                                   // 1. a state, or two joined by / or &
+                subRes.forEach(r => { if (!states.includes(r.value)) states.push(r.value); if (r.fixed && !notes.includes('State spelling corrected')) notes.push('State spelling corrected'); });
+                known++; return;
+            }
+            const c = lookupCity(part);
+            if (c) {                                                                               // 2. a known city
+                cities.push(titleCase(part)); const lab = stateLabel(c); if (!implied.includes(lab)) implied.push(lab); known++; return;
+            }
+            const fc = findCountry(part);
+            if (fc) {                                                                              // 2b. a place abroad: keep the country
+                foreign = fc.country; if (!fc.isCountry) cities.push(titleCase(part)); known++; return;
+            }
+            const words = part.split(' ');
+            for (let n = Math.min(2, words.length - 1); n >= 1; n--) {                             // 3. state + area word ("Lagos Mainland")
+                const head = normStatePart(words.slice(0, n).join(' '));
+                const tail = words.slice(n).join(' ').toLowerCase().replace(/\./g, '').split(' ');
+                if (head && head.ok && tail.every(w => AREA_WORDS.has(w))) {
+                    if (!states.includes(head.value)) states.push(head.value);
+                    cities.push(titleCase(part)); known++; return;
+                }
+            }
+            cities.push(titleCase(part));                                                          // unknown place: keep as city / area
+        });
+        let st = states.join(' / ');
+        if (!st && foreign) st = foreign;
+        if (!st && implied.length) { st = implied.join(' / '); notes.push('State taken from the city (' + cities.join(', ') + ')'); }
+        return { state: st, city: cities.join(', '), known, total: parts.length, notes };
+    }
+
+    /* -------------------------------------------------------- message parsing */
+    const LABEL_RE = /((?:full\s*)?name\b|(?:phone|mobile|whatsapp)(?:\s*(?:number|no|num)\b\.?)?|state\s+of\s+[a-z]+|state(?=\s*:)|location|residence|occupation\b|profession\b)\s*[:\-\u2013.]*\s*/gi;
+    const MARKER_RE = /^[ \t]*(\d{1,3})(?:[ \t]*[.:)\-]+[ \t]*|[ \t]+)(?=[^\s\d.:)\-])/gm;
+
+
+  function tidyRow(r) {
+    const o = Object.assign({}, r);
+    if (o.name) o.name = normName(o.name);
+    if (o.occupation) o.occupation = normOcc(o.occupation);
+    if (o.phone) { const p = normPhone(o.phone); if (p.value) o.phone = p.value; }
+    const loc = [o.city, o.state].filter(Boolean).join(', ');
+    if (loc) { const l = parseLocation(loc); if (l.state) o.state = l.state; if (l.city) o.city = l.city; }
+    return o;
+  }
   const N = { list: null, detail: null, view: 'list', id: '', tribe: null, rows: [], alerts: [], unread: 0, loading: false, err: '' };
   const ST = { none: ['', 'Not started'], draft: ['info', 'Draft saved'], submitted: ['warn', 'Awaiting review'], approved: ['ok', 'Approved'], returned: ['bad', 'Returned'] };
   const FIELDS = [['name', 'Full name', 1], ['phone', 'Phone', 1], ['gender', 'Gender'], ['marital', 'Marital status'], ['state', 'State'], ['city', 'City / town'], ['occupation', 'Occupation'], ['birthday', 'Birthday'], ['joined', 'Joined date']];
@@ -5811,7 +6031,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     if (!N.rows) N.rows = (t.rows && t.rows.length) ? t.rows.map(r => Object.assign(blank(), r)) : [blank(), blank(), blank()];
     el.innerHTML = '<div class="mn-top"><div><button class="btn small ghost" id="mnBack">← Back</button><h2 class="pt" style="margin:10px 0 0">Tribe ' + N.tribe + ' members</h2><p class="lead" style="margin:4px 0 0">' + esc(n.title) + ' · ' + chipOf(t.status || 'none') + '</p></div></div>' +
       (t.status === 'returned' && t.note ? '<div class="mn-note"><b>Central asked you to fix:</b> ' + esc(t.note) + '</div>' : '') +
-      '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:space-between"><div class="mn-steps"><b>1</b> Add members <span>›</span> <b>2</b> Save <span>›</span> <b>3</b> Send for review</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small ghost" id="mnImp">Paste or upload a list</button><button class="btn small ghost" id="mnAdd">+ Add a member</button></div></div>' +
+      '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:space-between"><div class="mn-steps"><b>1</b> Add members <span>›</span> <b>2</b> Save <span>›</span> <b>3</b> Send for review</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small ghost" id="mnTidy">Tidy up</button><button class="btn small ghost" id="mnImp">Paste or upload a list</button><button class="btn small ghost" id="mnAdd">+ Add a member</button></div></div>' +
       '<p class="hint" style="margin:10px 0 12px">Required: <b>' + req.map(r => (FIELDS.find(f => f[0] === r) || [0, r])[1]).join(', ') + '</b>. Dates look like 17/05/1990. Phones are tidied for you.</p><div class="mn-rows" id="mnRows"></div>' +
       '<div class="foot row" style="gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><span class="hint" id="mnCount" style="margin-right:auto"></span><button class="btn ghost" id="mnSave">Save draft</button><button class="btn gold" id="mnSend">Save and send for review</button></div></div>';
     const paintR = () => {
@@ -5828,9 +6048,11 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     };
     paintR();
     document.getElementById('mnBack').onclick = () => { N.view = 'detail'; renderNotices(); };
+    document.getElementById('mnTidy').onclick = () => { N.rows = N.rows.map(tidyRow); paintR(); toast('Names, phones, states and occupations tidied'); };
     document.getElementById('mnAdd').onclick = () => { N.rows.push(blank()); paintR(); const last = document.querySelector('#mnRows .mn-r:last-child input'); if (last) last.focus(); };
     document.getElementById('mnImp').onclick = () => importDialog(rows => { N.rows = N.rows.filter(r => r.name || r.phone).concat(rows); paintR(); toast(rows.length + ' members added to the form'); });
     const send = async (btn, submit) => {
+      N.rows = N.rows.map(tidyRow); paintR();       // tidy before saving, so the sheet stays clean
       const rows = N.rows.filter(r => r.name || r.phone || r.state || r.city);
       if (!rows.length) return toast('Add at least one member first.');
       await busy(btn, async () => {
@@ -5897,6 +6119,24 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
       } catch (er) { fail(er); }
     });
   }
+
+  /* ---------- the workbook and the members always load together, and reload together ---------- */
+  const _lp = window.loadPeople;
+  window.loadPeople = async function (quiet) {
+    await _lp(quiet);
+    for (let i = 0; i < 2 && S.people === null && S.peopleNote && !/no members action|not connected/i.test(S.peopleNote); i++) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); await _lp(false); }
+  };
+  let lastLoad = Date.now();
+  async function softReload() {
+    if (!S.book || S.hist || document.hidden) return;
+    try { const g = await Promise.all([_call('getBook', {}), _call('getMembers', {})]); S.book = g[0]; if (Array.isArray(g[1].members)) { S.people = g[1].members; S.peopleNote = g[1].note || ''; } lastLoad = Date.now(); renderStatus(); if (S.page === 'dashboard') renderDashboard(); loadAlerts(true); } catch (e) { /* the next reload tries again */ }
+  }
+  document.getElementById('bellBtn').insertAdjacentHTML('beforebegin', '<button class="bell" id="reloadBtn" type="button" aria-label="Reload workbook and members" title="Reload workbook and members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>');
+  document.getElementById('reloadBtn').onclick = async e => { const b = e.currentTarget; if (b.classList.contains('spin')) return; b.classList.add('spin'); const ok = await refreshBook(false); b.classList.remove('spin'); lastLoad = Date.now(); toast(ok ? 'Workbook and members reloaded' + (S.people ? ' (' + S.people.length.toLocaleString() + ' members)' : '') : 'Could not reload: ' + (S.bookErr || 'try again'), 3200); };
+  document.getElementById('statusChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c && /Members not loaded/.test(c.textContent)) { toast(S.peopleNote ? 'Members: ' + S.peopleNote : 'Reloading members…', 5000); loadPeople(false); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 180000) softReload(); });
+  window.addEventListener('online', () => softReload());
+  setInterval(() => { if (Date.now() - lastLoad > 300000) softReload(); }, 60000);
 
   /* ---------- home: an action card for whoever has something to do ---------- */
   const _rd = window.renderDashboard;
