@@ -5639,5 +5639,285 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   onScroll();
 })();
 </script>
+<style id="mn-css">
+/* ===== Members Notice, bell, click feedback (added on top of the original design) ===== */
+#topProg { position: fixed; left: 0; top: 0; height: 3px; width: 0; z-index: 99999; background: linear-gradient(90deg, #ffc43c, #ff8a30, #ff6a4a); box-shadow: 0 0 10px rgba(255,138,48,.6); opacity: 0; pointer-events: none; transition: width .25s ease, opacity .3s ease; }
+.page.on { animation: pgIn .24s ease both; }
+@keyframes pgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sk { background: linear-gradient(90deg, #eceff5 25%, #f6f7fb 37%, #eceff5 63%); background-size: 400% 100%; animation: skm 1.3s ease infinite; border-radius: 12px; }
+@keyframes skm { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.btn.busy { position: relative; color: transparent !important; pointer-events: none; }
+.btn.busy::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; animation: sp .7s linear infinite; }
+.btn.ghost.busy::after { border-color: rgba(0,0,0,.2); border-top-color: #333; }
+.bell { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; margin-right: 6px; }
+.bell svg { width: 20px; height: 20px; } .bell:hover { background: #f3f5fa; }
+.bell i { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e0463a; color: #fff; font: 700 11px/18px inherit; font-style: normal; text-align: center; }
+.bell.ring svg { animation: ring .7s ease 2; transform-origin: 50% 0; } @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
+#bellPanel { position: fixed; top: 62px; right: 14px; width: min(380px, calc(100vw - 20px)); max-height: 70vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px -12px rgba(10,15,40,.35); z-index: 5000; display: none; animation: pgIn .18s ease; }
+#bellPanel.on { display: block; }
+#bellPanel header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; position: sticky; top: 0; background: #fff; }
+#bellPanel header b { font-size: 15px; } #bellPanel header button { border: 0; background: none; color: #4355b9; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+.bl-it { display: flex; gap: 10px; padding: 11px 16px; border-top: 1px solid #f0f2f6; cursor: pointer; } .bl-it:hover { background: #f7f8fc; }
+.bl-it .d { width: 9px; height: 9px; border-radius: 50%; background: #e0463a; margin-top: 6px; flex: none; } .bl-it.read .d { background: transparent; }
+.bl-it b { display: block; font-size: 13.5px; } .bl-it span { display: block; font-size: 12.5px; color: var(--mute, #667); margin-top: 2px; } .bl-it small { color: #8a93a6; font-size: 11.5px; }
+.mn-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.mn-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 12px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.mn-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -16px rgba(10,15,40,.3); }
+.mn-card h3 { margin: 0 0 4px; font-size: 16.5px; } .mn-card p { margin: 0 0 12px; color: #5b657a; font-size: 13.5px; }
+.mn-bar { height: 8px; background: #eceff5; border-radius: 8px; overflow: hidden; display: flex; }
+.mn-bar i { display: block; height: 100%; transition: width .6s ease; } .mn-bar .a { background: #1f9d63; } .mn-bar .s { background: #f0a62b; } .mn-bar .d { background: #8fa0c9; }
+.mn-meta { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-top: 9px; font-size: 12.5px; color: #5b657a; align-items: center; }
+.mn-meta b { color: var(--ink); }
+.mn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.mn-stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; } .mn-stat b { display: block; font-size: 26px; letter-spacing: -.02em; } .mn-stat span { font-size: 12px; color: #5b657a; }
+.mn-col { display: flex; align-items: center; gap: 10px; padding: 8px 0; } .mn-col .nm { width: 130px; font-weight: 650; font-size: 13.5px; flex: none; } .mn-col .mn-bar { flex: 1; } .mn-col .n { width: 54px; text-align: right; font-size: 12.5px; color: #5b657a; flex: none; }
+.mn-trow { display: flex; align-items: center; gap: 10px; padding: 11px 4px; border-top: 1px solid #f0f2f6; flex-wrap: wrap; }
+.mn-trow:first-child { border-top: 0; } .mn-trow .t { font-weight: 700; min-width: 74px; } .mn-trow .h { color: #5b657a; font-size: 12.5px; flex: 1; min-width: 120px; } .mn-trow .act { margin-left: auto; display: flex; gap: 6px; }
+.mn-note { background: #fdf0d6; border: 1px solid #f0d9a0; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #6b4a00; margin: 6px 0 10px; }
+.mn-rows { display: grid; gap: 10px; }
+.mn-r { background: #fafbfd; border: 1px solid var(--line); border-radius: 14px; padding: 12px; position: relative; }
+.mn-r .g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.mn-r label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b7690; display: block; margin-bottom: 3px; } .mn-r label em { color: #d6382c; font-style: normal; }
+.mn-r input, .mn-r select { width: 100%; box-sizing: border-box; border: 1px solid #d9dde6; border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; min-height: 42px; } .mn-r .x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 20px; color: #98a2b6; cursor: pointer; } .mn-r .x:hover { color: #d6382c; }
+.mn-r.err { border-color: #e0463a; background: #fff6f5; }
+.mn-steps { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: #5b657a; flex-wrap: wrap; }
+.mn-act { background: linear-gradient(135deg, #fff7e4, #fff); border: 1px solid #f0d9a0; border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; cursor: pointer; }
+.mn-act .ic { width: 42px; height: 42px; border-radius: 13px; background: #ffc43c; display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+.mn-act div.t { flex: 1; min-width: 200px; } .mn-act b { display: block; } .mn-act span { font-size: 13px; color: #5b657a; }
+.mn-fab { position: fixed; right: 18px; bottom: 86px; z-index: 900; border: 0; border-radius: 28px; padding: 14px 20px; background: #161d33; color: #fff; font-weight: 700; box-shadow: 0 16px 30px -10px rgba(10,15,40,.5); cursor: pointer; display: none; }
+@media (max-width: 700px) { .mn-col .nm { width: 96px; } .mn-trow .act { width: 100%; margin-left: 0; } .mn-trow .act .btn { flex: 1; } #bellPanel { top: 56px; right: 10px; } }
+@media (prefers-reduced-motion: reduce) { .page.on, .sk, .bell.ring svg { animation: none !important; } }
+
+</style>
+<script>
+/* ===================== Members Notice, notifications bell, click feedback ===================== */
+(function () {
+  'use strict';
+  const N = { list: null, detail: null, view: 'list', id: '', tribe: null, rows: [], alerts: [], unread: 0, loading: false, err: '' };
+  const ST = { none: ['', 'Not started'], draft: ['info', 'Draft saved'], submitted: ['warn', 'Awaiting review'], approved: ['ok', 'Approved'], returned: ['bad', 'Returned'] };
+  const FIELDS = [['name', 'Full name', 1], ['phone', 'Phone', 1], ['gender', 'Gender'], ['marital', 'Marital status'], ['state', 'State'], ['city', 'City / town'], ['occupation', 'Occupation'], ['birthday', 'Birthday'], ['joined', 'Joined date']];
+  const central = () => !isAdminRole();
+  const ago = ts => { const m = Math.round((Date.now() - Number(ts)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  const chipOf = s => '<span class="tag ' + (ST[s] || ST.none)[0] + '">' + (ST[s] || ST.none)[1] + '</span>';
+
+  /* ---------- progress bar and click feedback ---------- */
+  let pend = 0, pt = 0;
+  const bar = () => document.getElementById('topProg');
+  function pStart() { pend++; const b = bar(); if (!b) return; clearTimeout(pt); b.style.opacity = 1; if (pend === 1) { b.style.transition = 'none'; b.style.width = '6%'; void b.offsetWidth; b.style.transition = 'width 8s cubic-bezier(.1,.7,.2,1), opacity .3s'; b.style.width = '84%'; } }
+  function pEnd() { pend = Math.max(0, pend - 1); if (pend) return; const b = bar(); if (!b) return; b.style.transition = 'width .2s ease, opacity .35s ease .15s'; b.style.width = '100%'; pt = setTimeout(() => { b.style.opacity = 0; setTimeout(() => { b.style.transition = 'none'; b.style.width = '0'; }, 400); }, 260); }
+  function blip(ms) { pStart(); setTimeout(pEnd, ms || 420); }
+  document.body.insertAdjacentHTML('afterbegin', '<div id="topProg"></div>');
+  const _call = Engine.call.bind(Engine);
+  Engine.call = async function (a, b) { pStart(); try { return await _call(a, b); } finally { pEnd(); } };
+  document.addEventListener('click', e => { if (e.target.closest('#nav button, #tabbar button, [data-go], [data-drill], .mn-card, .mn-act')) blip(480); }, true);
+  async function busy(btn, fn) { if (btn) btn.classList.add('busy'); try { return await fn(); } finally { if (btn) btn.classList.remove('busy'); } }
+  const fail = e => toast(String((e && e.message) || e).replace(/^Error: /, ''), 5200);
+
+  /* ---------- page shell and nav ---------- */
+  const SVG_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 004 0"/></svg>';
+  const SVG_MEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M17 5.5a3 3 0 010 5.6M18.5 14.8c1.6.8 2.5 2.4 2.5 5.2"/></svg>';
+  document.querySelector('main').insertAdjacentHTML('beforeend', '<section class="page" id="page-notices"><div id="mnBody"></div></section>');
+  const rq = document.querySelector('#nav [data-page=requests]');
+  rq.insertAdjacentHTML('afterend', '<button data-page="notices"><span class="ic">' + SVG_MEM + '</span><span class="lbl">Members Notice</span><span class="cnt" hidden></span></button>');
+  document.querySelector('#nav [data-page=notices]').addEventListener('click', () => { N.view = 'list'; go('notices'); });
+  if (typeof ADMIN_PAGES !== 'undefined') ADMIN_PAGES.push('notices');
+  document.getElementById('statusChips').insertAdjacentHTML('beforebegin', '<button class="bell" id="bellBtn" type="button" aria-label="Notifications">' + SVG_BELL + '<i id="bellCnt" hidden>0</i></button>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="bellPanel" role="dialog" aria-label="Notifications"></div>');
+  const _go = window.go; window.go = function (p) { _go(p); if (p === 'notices') renderNotices(); };
+  window.renderNotices = renderNotices;
+
+  /* ---------- bell ---------- */
+  async function loadAlerts(quiet) {
+    if (!S.book) return;
+    try { const r = await _call('listAlerts', {}); const was = N.unread; N.alerts = r.alerts || []; N.unread = r.unread || 0; paintBell(); if (N.unread > was && quiet) { document.getElementById('bellBtn').classList.add('ring'); setTimeout(() => document.getElementById('bellBtn').classList.remove('ring'), 1600); } }
+    catch (e) { /* older backend or practice mode: the bell stays quiet */ }
+  }
+  function paintBell() {
+    const c = document.getElementById('bellCnt'); c.hidden = !N.unread; c.textContent = N.unread > 99 ? '99+' : N.unread;
+    setBadge('#nav [data-page=notices] .cnt', N.unread, true);
+    const p = document.getElementById('bellPanel');
+    p.innerHTML = '<header><b>Notifications</b><button id="blAll"' + (N.unread ? '' : ' hidden') + '>Mark all read</button></header>' +
+      (N.alerts.length ? N.alerts.map(a => '<div class="bl-it ' + (a.read ? 'read' : '') + '" data-n="' + esc(a.noticeId) + '"><i class="d"></i><div><b>' + esc(a.title) + '</b><span>' + esc(a.body) + '</span><small>' + ago(a.time) + '</small></div></div>').join('') : '<div class="bl-it" style="cursor:default"><div><b>You are all caught up</b><span>New notices and decisions show here.</span></div></div>');
+    const all = document.getElementById('blAll'); if (all) all.onclick = async e => { e.stopPropagation(); await _call('readAlerts', {}); loadAlerts(); };
+    p.querySelectorAll('[data-n]').forEach(el => el.onclick = async () => { p.classList.remove('on'); await _call('readAlerts', {}); loadAlerts(); if (el.dataset.n) { N.view = 'detail'; N.id = el.dataset.n; go('notices'); } });
+  }
+  document.getElementById('bellBtn').onclick = e => { e.stopPropagation(); document.getElementById('bellPanel').classList.toggle('on'); loadAlerts(); };
+  document.addEventListener('click', e => { if (!e.target.closest('#bellPanel, #bellBtn')) document.getElementById('bellPanel').classList.remove('on'); });
+  const wait = setInterval(() => { if (S.book) { clearInterval(wait); loadAlerts(); setInterval(() => loadAlerts(true), 60000); } }, 700); setTimeout(() => clearInterval(wait), 30000);
+  const _ref = window.refreshBook; if (typeof _ref === 'function') window.refreshBook = async function () { const r = await _ref.apply(this, arguments); loadAlerts(); return r; };
+
+  /* ---------- the page ---------- */
+  const body = () => document.getElementById('mnBody');
+  const skeleton = () => '<div class="sk" style="height:34px;width:46%;margin-bottom:16px"></div>' + '<div class="sk" style="height:110px;margin-bottom:12px"></div>'.repeat(3);
+  async function renderNotices() {
+    const el = body(); if (!el) return;
+    if (!S.book) { el.innerHTML = '<h2 class="pt">Members Notice</h2><p class="lead">Connect to the workbook first.</p>'; return; }
+    el.innerHTML = skeleton();
+    try {
+      if (N.view === 'detail' || N.view === 'fill') { N.detail = await Engine.call('getNotice', { id: N.id, tribe: N.view === 'fill' ? N.tribe : undefined }); }
+      else { N.list = (await Engine.call('listNotices', {})).notices || []; }
+      N.err = '';
+    } catch (e) { N.err = String(e.message || e); }
+    if (S.page !== 'notices') return;
+    if (N.err) { el.innerHTML = '<h2 class="pt">Members Notice</h2><div class="card"><div class="banner bad"><span class="ic">✖</span><div>' + esc(/unknown action/i.test(N.err) ? 'This screen needs the new Code.gs in your Year Master script. Deploy it and try again.' : N.err) + '</div></div><div class="row" style="margin-top:12px"><button class="btn" id="mnRetry">Try again</button></div></div>'; document.getElementById('mnRetry').onclick = renderNotices; return; }
+    if (N.view === 'fill') return paintFill();
+    if (N.view === 'detail') return paintDetail();
+    paintList();
+  }
+  function bars(n) { const t = n.total || 1; return '<div class="mn-bar"><i class="a" style="width:' + n.approved / t * 100 + '%"></i><i class="s" style="width:' + n.submitted / t * 100 + '%"></i><i class="d" style="width:' + (n.draft + (n.returned || 0)) / t * 100 + '%"></i></div>'; }
+  function paintList() {
+    const el = body(), L = N.list || [];
+    el.innerHTML = '<div class="mn-top"><div><h2 class="pt" style="margin:0">Members Notice</h2><p class="lead" style="margin:4px 0 0">' + (central() ? 'Ask colony admins to add the members of every tribe, then review what they send.' : 'Your colony’s tribes that need members. Fill them in and send them for review.') + '</p></div>' + (central() ? '<button class="btn gold" id="mnNew">+ New notice</button>' : '') + '</div>' +
+      (L.length ? L.map(n => '<div class="mn-card" data-id="' + esc(n.id) + '"><div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><div><h3>' + esc(n.title) + '</h3><p>' + esc(n.message.slice(0, 140)) + (n.message.length > 140 ? '…' : '') + '</p></div>' + (n.status === 'closed' ? '<span class="tag">Closed</span>' : n.late ? '<span class="tag bad">Overdue</span>' : '<span class="tag ok">Open</span>') + '</div>' + bars(n) +
+        '<div class="mn-meta"><span><b>' + n.approved + '</b> of ' + n.total + ' tribes approved</span>' + (n.submitted ? '<span><b>' + n.submitted + '</b> awaiting review</span>' : '') + (n.returned ? '<span><b>' + n.returned + '</b> returned</span>' : '') + (n.deadline ? '<span>Deadline <b>' + esc(n.deadline) + '</b></span>' : '') + '</div></div>').join('')
+        : '<div class="card"><div class="empty"><b>No notices yet</b>' + (central() ? 'Send the first notice and your admins will see it here straight away.' : 'When central sends a Members Notice, it appears here.') + '</div></div>');
+    el.querySelectorAll('.mn-card').forEach(c => c.onclick = () => { N.view = 'detail'; N.id = c.dataset.id; renderNotices(); });
+    const nb = document.getElementById('mnNew'); if (nb) nb.onclick = composer;
+  }
+  function paintDetail() {
+    const D = N.detail, n = D.notice, el = body(), cen = central();
+    const tally = D.tally, back = '<button class="btn small ghost" id="mnBack">← All notices</button>';
+    el.innerHTML = '<div class="mn-top"><div>' + back + '<h2 class="pt" style="margin:10px 0 0">' + esc(n.title) + '</h2><p class="lead" style="margin:4px 0 0;white-space:pre-wrap">' + esc(n.message) + '</p></div>' +
+      (cen ? '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" id="mnWa">Share on WhatsApp</button>' + (n.status === 'open' ? '<button class="btn ghost" id="mnRem">Remind late tribes</button><button class="btn ghost" id="mnClose">Close notice</button>' : '<button class="btn ghost" id="mnOpen">Reopen</button>') + '</div>' : '') + '</div>' +
+      '<div class="mn-grid"><div class="mn-stat"><b>' + D.pct + '%</b><span>approved</span></div><div class="mn-stat"><b>' + tally.approved + '<small style="font-size:14px;color:#8a93a6"> / ' + D.total + '</b></small><span>tribes done</span></div><div class="mn-stat"><b>' + tally.submitted + '</b><span>awaiting review</span></div><div class="mn-stat"><b>' + (tally.none + tally.draft + tally.returned) + '</b><span>still to do</span></div><div class="mn-stat"><b style="font-size:18px">' + (n.deadline ? esc(n.deadline) : 'None') + '</b><span>' + (D.late ? 'overdue' : 'deadline') + '</span></div></div>' +
+      (cen && D.colonies.length ? '<div class="card"><h3>By colony</h3>' + D.colonies.map(c => '<div class="mn-col"><span class="nm">' + esc(c.colony) + '</span><div class="mn-bar"><i class="a" style="width:' + c.approved / c.total * 100 + '%"></i><i class="s" style="width:' + c.submitted / c.total * 100 + '%"></i></div><span class="n">' + c.approved + '/' + c.total + '</span></div>').join('') + '</div>' : '') +
+      '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + (cen ? 'Tribes' : 'Your tribes') + '</h3><span class="hint">Needs in this notice: ' + n.required.join(', ') + '</span></div>' + (cen ? '<div class="tabs" id="mnFilter" style="margin:10px 0 4px"><button class="on" data-f="all">All</button><button data-f="submitted">Awaiting review</button><button data-f="todo">Still to do</button><button data-f="approved">Approved</button></div>' : '') + '<div id="mnTribes"></div></div>';
+    document.getElementById('mnBack').onclick = () => { N.view = 'list'; renderNotices(); };
+    const paintRows = f => {
+      const rows = D.tribes.filter(t => f === 'all' || (f === 'todo' ? ['none', 'draft', 'returned'].includes(t.status) : t.status === f));
+      document.getElementById('mnTribes').innerHTML = rows.length ? rows.map(t => '<div class="mn-trow"><span class="t">Tribe ' + t.tribe + '</span><span class="h">' + esc((cen ? t.colony + ' · ' : '') + (t.hub ? 'Hub ' + String(t.hub).replace(/^hub\s*/i, '') : '') + (t.existing ? ' · ' + t.existing + ' already on file' : '')) + (t.note && t.status === 'returned' ? '<br><b style="color:#a82d22">Returned: ' + esc(t.note) + '</b>' : '') + '</span>' + chipOf(t.status) + '<span class="act">' + actFor(t, n) + '</span></div>').join('') : '<div class="hint" style="padding:14px 4px">Nothing here.</div>';
+      document.querySelectorAll('#mnTribes [data-fill]').forEach(b => b.onclick = () => { N.view = 'fill'; N.tribe = +b.dataset.fill; N.rows = null; renderNotices(); });
+      document.querySelectorAll('#mnTribes [data-rev]').forEach(b => b.onclick = () => reviewDialog(+b.dataset.rev));
+    };
+    paintRows('all');
+    document.querySelectorAll('#mnFilter button').forEach(b => b.onclick = () => { document.querySelectorAll('#mnFilter button').forEach(x => x.classList.toggle('on', x === b)); paintRows(b.dataset.f); });
+    if (cen) {
+      document.getElementById('mnWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('LBD Members Notice: ' + n.title + '\n\n' + n.message + (n.deadline ? '\n\nDeadline: ' + n.deadline : '') + '\n\nOpen the LBD Daily Report Tool, then Members Notice, to fill in your tribes.'), '_blank');
+      const rem = document.getElementById('mnRem'); if (rem) rem.onclick = () => busy(rem, async () => { try { const r = await Engine.call('remindNotice', { id: n.id }); toast('Reminder sent to ' + r.colonies.length + ' colonies (' + r.emailed + ' emails)'); } catch (e) { fail(e); } });
+      const cl = document.getElementById('mnClose'); if (cl) cl.onclick = () => busy(cl, async () => { try { await Engine.call('closeNotice', { id: n.id }); toast('Notice closed'); renderNotices(); } catch (e) { fail(e); } });
+      const op = document.getElementById('mnOpen'); if (op) op.onclick = () => busy(op, async () => { try { await Engine.call('closeNotice', { id: n.id, reopen: true }); renderNotices(); } catch (e) { fail(e); } });
+    }
+  }
+  function actFor(t, n) {
+    if (central()) return t.status === 'submitted' ? '<button class="btn small gold" data-rev="' + t.tribe + '">Review</button>' : t.status === 'approved' ? '<button class="btn small ghost" data-rev="' + t.tribe + '">View</button>' : '';
+    if (n.status !== 'open') return '';
+    return t.status === 'submitted' || t.status === 'approved' ? '' : '<button class="btn small ' + (t.status === 'returned' ? 'gold' : '') + '" data-fill="' + t.tribe + '">' + (t.status === 'none' ? 'Add members' : t.status === 'returned' ? 'Fix and resend' : 'Continue') + '</button>';
+  }
+
+  /* ---------- the fill form ---------- */
+  const blank = () => ({ name: '', phone: '', gender: '', marital: '', state: '', city: '', occupation: '', birthday: '', joined: '' });
+  function paintFill() {
+    const D = N.detail, n = D.notice, t = D.tribes.find(x => x.tribe === N.tribe) || {}, el = body(), req = n.required;
+    if (!N.rows) N.rows = (t.rows && t.rows.length) ? t.rows.map(r => Object.assign(blank(), r)) : [blank(), blank(), blank()];
+    el.innerHTML = '<div class="mn-top"><div><button class="btn small ghost" id="mnBack">← Back</button><h2 class="pt" style="margin:10px 0 0">Tribe ' + N.tribe + ' members</h2><p class="lead" style="margin:4px 0 0">' + esc(n.title) + ' · ' + chipOf(t.status || 'none') + '</p></div></div>' +
+      (t.status === 'returned' && t.note ? '<div class="mn-note"><b>Central asked you to fix:</b> ' + esc(t.note) + '</div>' : '') +
+      '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:space-between"><div class="mn-steps"><b>1</b> Add members <span>›</span> <b>2</b> Save <span>›</span> <b>3</b> Send for review</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small ghost" id="mnImp">Paste or upload a list</button><button class="btn small ghost" id="mnAdd">+ Add a member</button></div></div>' +
+      '<p class="hint" style="margin:10px 0 12px">Required: <b>' + req.map(r => (FIELDS.find(f => f[0] === r) || [0, r])[1]).join(', ') + '</b>. Dates look like 17/05/1990. Phones are tidied for you.</p><div class="mn-rows" id="mnRows"></div>' +
+      '<div class="foot row" style="gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><span class="hint" id="mnCount" style="margin-right:auto"></span><button class="btn ghost" id="mnSave">Save draft</button><button class="btn gold" id="mnSend">Save and send for review</button></div></div>';
+    const paintR = () => {
+      document.getElementById('mnRows').innerHTML = N.rows.map((r, i) => '<div class="mn-r" data-i="' + i + '"><button class="x" title="Remove" data-x="' + i + '">×</button><div class="g">' + FIELDS.map(f => {
+        const k = f[0], rq = req.includes(k), lab = '<label>' + f[1] + (rq ? ' <em>*</em>' : '') + '</label>';
+        if (k === 'gender') return '<div>' + lab + '<select data-k="gender"><option value=""></option><option' + (r.gender === 'Male' ? ' selected' : '') + '>Male</option><option' + (r.gender === 'Female' ? ' selected' : '') + '>Female</option></select></div>';
+        if (k === 'marital') return '<div>' + lab + '<select data-k="marital"><option value=""></option>' + ['Single', 'Married', 'Widowed', 'Divorced', 'Separated'].map(m => '<option' + (r.marital === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div>';
+        if (k === 'birthday' || k === 'joined') return '<div>' + lab + '<input type="date" data-k="' + k + '" value="' + esc(r[k] || '') + '"></div>';
+        return '<div>' + lab + '<input type="' + (k === 'phone' ? 'tel' : 'text') + '" data-k="' + k + '" value="' + esc(r[k] || '') + '" autocomplete="off"></div>';
+      }).join('') + '</div></div>').join('');
+      document.getElementById('mnCount').textContent = N.rows.filter(r => r.name || r.phone).length + ' member(s) entered';
+      document.querySelectorAll('#mnRows [data-k]').forEach(inp => inp.oninput = inp.onchange = () => { N.rows[+inp.closest('.mn-r').dataset.i][inp.dataset.k] = inp.value; document.getElementById('mnCount').textContent = N.rows.filter(r => r.name || r.phone).length + ' member(s) entered'; inp.closest('.mn-r').classList.remove('err'); });
+      document.querySelectorAll('#mnRows [data-x]').forEach(b => b.onclick = () => { N.rows.splice(+b.dataset.x, 1); if (!N.rows.length) N.rows.push(blank()); paintR(); });
+    };
+    paintR();
+    document.getElementById('mnBack').onclick = () => { N.view = 'detail'; renderNotices(); };
+    document.getElementById('mnAdd').onclick = () => { N.rows.push(blank()); paintR(); const last = document.querySelector('#mnRows .mn-r:last-child input'); if (last) last.focus(); };
+    document.getElementById('mnImp').onclick = () => importDialog(rows => { N.rows = N.rows.filter(r => r.name || r.phone).concat(rows); paintR(); toast(rows.length + ' members added to the form'); });
+    const send = async (btn, submit) => {
+      const rows = N.rows.filter(r => r.name || r.phone || r.state || r.city);
+      if (!rows.length) return toast('Add at least one member first.');
+      await busy(btn, async () => {
+        try {
+          const r = await Engine.call('saveSubmission', { noticeId: n.id, tribe: N.tribe, rows });
+          if (r.ok === false) throw new Error(r.error);
+          if (submit) { const s = await Engine.call('submitTribe', { noticeId: n.id, tribe: N.tribe }); if (s.ok === false) throw new Error(s.error); toast('Tribe ' + N.tribe + ' sent for review'); N.view = 'detail'; renderNotices(); }
+          else toast('Draft saved (' + r.saved + ' members)' + (r.duplicates && r.duplicates.length ? '. ' + r.duplicates.length + ' already on file were skipped' : ''));
+          if (r.duplicates && r.duplicates.length) N.rows = rows.filter(x => !r.duplicates.some(d => d.indexOf(x.phone) >= 0 || d.indexOf(x.name) >= 0));
+        } catch (e) {
+          const m = String(e.message || e), hit = /Row (\d+)/g; let x; const idx = []; while ((x = hit.exec(m))) idx.push(+x[1] - 1);
+          const live = N.rows.filter(r => r.name || r.phone || r.state || r.city); idx.forEach(i => { const rr = live[i]; const k = N.rows.indexOf(rr); const nd = document.querySelector('#mnRows .mn-r[data-i="' + k + '"]'); if (nd) nd.classList.add('err'); });
+          openModal('<h3>Please fix these first</h3><div style="white-space:pre-wrap;font-size:14px">' + esc(m) + '</div><div class="foot"><button class="btn gold" onclick="closeModal()">OK</button></div>');
+        }
+      });
+    };
+    document.getElementById('mnSave').onclick = e => send(e.currentTarget, false);
+    document.getElementById('mnSend').onclick = async e => { const b = e.currentTarget; if (await ask({ title: 'Send Tribe ' + N.tribe + ' for review?', body: 'You cannot change it after sending unless central returns it.', ok: 'Send' })) send(b, true); };
+  }
+  function importDialog(done) {
+    openModal('<h3>Paste or upload a list</h3><p class="hint">Copy the rows from Excel or Google Sheets (with a header row), or choose a CSV file. Columns are matched by name: Name, Phone, Gender, Marital status, State, City, Occupation, Birthday, Joined.</p><textarea id="mnPaste" rows="8" style="width:100%" placeholder="Paste here"></textarea><div class="row" style="margin-top:8px"><input type="file" id="mnFile" accept=".csv,.txt,text/csv"></div><div class="foot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn gold" id="mnGo">Add to form</button></div>', true);
+    document.getElementById('mnFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { document.getElementById('mnPaste').value = r.result; }; r.readAsText(f); };
+    document.getElementById('mnGo').onclick = () => {
+      const t = document.getElementById('mnPaste').value; if (!t.trim()) return toast('Paste or choose a list first.');
+      const rows = parseCsv(t), head = rows[0].map(h => hdrKey(h)), K = { name: ['NAME', 'FULLNAME', 'MEMBERNAME'], phone: ['PHONE', 'PHONENUMBER', 'MOBILE', 'WHATSAPP', 'TEL'], gender: ['GENDER', 'SEX'], marital: ['MARITALSTATUS', 'MARITAL'], state: ['STATE', 'STATEOFRESIDENCE'], city: ['CITY', 'TOWN', 'CITYTOWN'], occupation: ['OCCUPATION', 'JOB', 'PROFESSION'], birthday: ['BIRTHDAY', 'DOB', 'DATEOFBIRTH', 'BIRTHDATE'], joined: ['JOINED', 'JOINEDDATE', 'DATEJOINED'] };
+      const map = {}; Object.keys(K).forEach(k => { const i = head.findIndex(h => K[k].includes(h)); if (i >= 0) map[k] = i; });
+      let data = rows.slice(1); if (!('name' in map)) { FIELDS.forEach((f, i) => map[f[0]] = i); data = rows; }
+      const out = data.map(r => { const o = blank(); Object.keys(map).forEach(k => { o[k] = String(r[map[k]] || '').trim(); }); return o; }).filter(r => r.name || r.phone);
+      if (!out.length) return toast('No rows found in that list.');
+      closeModal(); done(out);
+    };
+  }
+
+  /* ---------- review (central) ---------- */
+  async function reviewDialog(tribe) {
+    let r; try { r = await Engine.call('getNotice', { id: N.id, tribe }); } catch (e) { return fail(e); }
+    const t = r.tribes.find(x => x.tribe === tribe), rows = t.rows || [], can = t.status === 'submitted';
+    openModal('<h3>Tribe ' + tribe + ' · ' + rows.length + ' members ' + chipOf(t.status) + '</h3><p class="hint">Sent by ' + esc(t.by || '') + '. ' + (can ? 'Approve to add them to the members database.' : '') + '</p><div style="overflow:auto;max-height:46vh"><table class="dt"><thead><tr><th>Name</th><th>Phone</th><th>Gender</th><th>State</th><th>Occupation</th><th>Birthday</th></tr></thead><tbody>' + rows.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.phone) + '</td><td>' + esc(x.gender || '') + '</td><td>' + esc(x.state || '') + '</td><td>' + esc(x.occupation || '') + '</td><td>' + esc(x.birthday || '') + '</td></tr>').join('') + '</tbody></table></div>' +
+      (can ? '<textarea id="rvNote" rows="2" style="width:100%;margin-top:10px" placeholder="If you return it, tell the admin what to fix"></textarea>' : '') + '<div class="foot"><button class="btn ghost" onclick="closeModal()">Close</button>' + (can ? '<button class="btn danger" id="rvRet">Return</button><button class="btn gold" id="rvOk">Approve ' + rows.length + ' members</button>' : '') + '</div>', true);
+    const act = (btn, decision) => busy(btn, async () => { try { const o = await Engine.call('reviewSubmission', { noticeId: N.id, tribe, decision, note: (document.getElementById('rvNote') || {}).value || '' }); if (o.ok === false) throw new Error(o.error); closeModal(); toast(decision === 'approve' ? o.added + ' members added' : 'Returned to the admin'); renderNotices(); } catch (e) { fail(e); } });
+    if (can) { document.getElementById('rvOk').onclick = e => act(e.currentTarget, 'approve'); document.getElementById('rvRet').onclick = e => act(e.currentTarget, 'return'); }
+  }
+
+  /* ---------- new notice (central) ---------- */
+  function composer() {
+    const cols = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'];
+    openModal('<h3>New Members Notice</h3><label class="hint">Title</label><input id="cnT" type="text" style="width:100%" value="Add your tribe members">' +
+      '<label class="hint" style="display:block;margin-top:10px">Message to admins</label><textarea id="cnM" rows="4" style="width:100%">Please add the members of every tribe in your colony: full name, phone and the details asked for. Send each tribe for review when it is ready.</textarea>' +
+      '<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px"><div><label class="hint" style="display:block">Deadline</label><input id="cnD" type="date"></div><div style="flex:1;min-width:200px"><label class="hint" style="display:block">Who gets it</label><select id="cnS" style="width:100%"><option value="all">All tribes</option><option value="empty">Only tribes with no members yet</option><option value="colonies">Chosen colonies</option></select></div></div>' +
+      '<div id="cnC" hidden style="margin-top:8px">' + cols.map(c => '<label style="display:inline-flex;gap:5px;margin:3px 10px 3px 0"><input type="checkbox" value="' + c + '"> ' + c + '</label>').join('') + '</div>' +
+      '<label class="hint" style="display:block;margin-top:10px">Details admins must fill (name and phone are always required)</label><div>' + FIELDS.slice(2).map(f => '<label style="display:inline-flex;gap:5px;margin:3px 12px 3px 0"><input type="checkbox" class="cnR" value="' + f[0] + '"' + (['gender', 'state'].includes(f[0]) ? ' checked' : '') + '> ' + f[1] + '</label>').join('') + '</div>' +
+      '<label style="display:flex;gap:6px;margin-top:10px"><input type="checkbox" id="cnE" checked> Also email the admins</label>' +
+      '<div class="foot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn gold" id="cnGo">Send notice</button></div>', true);
+    document.getElementById('cnS').onchange = e => { document.getElementById('cnC').hidden = e.target.value !== 'colonies'; };
+    document.getElementById('cnGo').onclick = e => busy(e.currentTarget, async () => {
+      const mode = document.getElementById('cnS').value, scope = { mode, colonies: [...document.querySelectorAll('#cnC input:checked')].map(i => i.value) };
+      if (mode === 'colonies' && !scope.colonies.length) return toast('Choose at least one colony.');
+      try {
+        const r = await Engine.call('createNotice', { title: document.getElementById('cnT').value, message: document.getElementById('cnM').value, deadline: document.getElementById('cnD').value, scope, required: [...document.querySelectorAll('.cnR:checked')].map(i => i.value), email: document.getElementById('cnE').checked });
+        if (r.ok === false) throw new Error(r.error);
+        openModal('<h3>Notice sent</h3><p>It reached <b>' + r.tribes + ' tribes</b> across <b>' + r.colonies.length + ' colonies</b>. ' + r.admins + ' admins were notified in the app' + (r.emailed ? ' and ' + r.emailed + ' by email' : '') + '.</p><p class="hint">Want it in the WhatsApp groups too?</p><div class="foot"><button class="btn ghost" id="cnDone">Done</button><button class="btn gold" id="cnWa">Share on WhatsApp</button></div>');
+        document.getElementById('cnWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(r.share), '_blank');
+        document.getElementById('cnDone').onclick = () => { closeModal(); N.view = 'detail'; N.id = r.id; renderNotices(); };
+      } catch (er) { fail(er); }
+    });
+  }
+
+  /* ---------- home: an action card for whoever has something to do ---------- */
+  const _rd = window.renderDashboard;
+  let hc = { t: 0, l: null };
+  window.renderDashboard = function () {
+    _rd.apply(this, arguments);
+    if (!S.book || S.hist) return;
+    const paint = L => {
+      const box = document.getElementById('dashBody'); if (!box || S.page !== 'dashboard' || box.querySelector('.mn-act')) return;
+      const open = (L || []).filter(n => n.status === 'open'); if (!open.length) return;
+      const todo = open.reduce((a, n) => a + (n.total - n.approved - n.submitted), 0), rev = open.reduce((a, n) => a + n.submitted, 0), cen = central();
+      const msg = cen ? (rev ? rev + ' tribe' + (rev === 1 ? '' : 's') + ' waiting for your review' : todo + ' tribes still owe members') : (todo ? todo + ' of your tribes still need members' : 'All your tribes are sent. Waiting on central.');
+      if (!cen && !todo) return;
+      box.insertAdjacentHTML('afterbegin', '<div class="mn-act" data-go="notices"><div class="ic">👥</div><div class="t"><b>Members Notice · ' + esc(open[0].title) + '</b><span>' + esc(msg) + '</span></div><button class="btn gold" type="button">' + (cen ? 'Open' : 'Add members') + '</button></div>');
+      box.querySelector('.mn-act').onclick = () => { N.view = 'list'; go('notices'); };
+    };
+    if (Date.now() - hc.t < 30000 && hc.l) return paint(hc.l);
+    _call('listNotices', {}).then(r => { hc = { t: Date.now(), l: r.notices || [] }; paint(hc.l); }).catch(() => {});
+  };
+})();
+
+</script>
 </body>
 </html>
