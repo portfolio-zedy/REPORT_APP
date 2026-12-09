@@ -6159,5 +6159,86 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 })();
 
 </script>
+<script>
+/* ===================== Attendance checker: search one name across EVERY Zoom file in Drive ===================== */
+(function () {
+  'use strict';
+  const ALL = '__all__';
+  const sel = document.getElementById('ckDriveSel'), openBtn = document.getElementById('ckDriveOpen'), q = document.getElementById('ckQ'), stat = document.getElementById('ckStat'), body = document.getElementById('ckBody');
+  CK.all = false;
+  let token = 0, found = [], last = null;
+  openBtn.insertAdjacentHTML('afterend', '<button class="btn gold" id="ckGo" type="button" hidden>Search all files</button>');
+  const go = document.getElementById('ckGo');
+
+  /* an "all files" choice at the top of the Drive list */
+  new MutationObserver(() => {
+    if (sel.options.length && sel.options[0].value !== ALL) { sel.insertAdjacentHTML('afterbegin', '<option value="' + ALL + '">★ All files in Drive (search every file)</option>'); sel.value = ALL; syncOpen(); }
+  }).observe(sel, { childList: true });
+  const syncOpen = () => { openBtn.textContent = sel.value === ALL ? 'Search all files' : 'Open this file'; };
+  sel.addEventListener('change', syncOpen);
+  openBtn.addEventListener('click', e => { if (sel.value !== ALL) return; e.stopImmediatePropagation(); if (!CK.all) enterAll(); else if (q.value.trim()) run(); else { q.focus(); } }, true);
+
+  /* choosing or opening a single file leaves "all files" mode */
+  const _ckLoad = window.ckLoad; window.ckLoad = function (t) { token++; CK.all = false; go.hidden = true; found = []; return _ckLoad(t); };
+  q.oninput = () => { if (!CK.all) renderChecker(); };
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && CK.all) { e.preventDefault(); run(); } });
+  go.onclick = run;
+
+  function enterAll() {
+    CK.all = true; CK.people = {}; q.disabled = false; q.value = ''; q.placeholder = 'Type a name, then press Enter (for example Bukky)…'; go.hidden = true; found = []; last = null;
+    stat.innerHTML = '<span class="hint">Searching <b>every file</b> in Drive. Type at least 3 letters of a name and press <b>Enter</b> or <b>Search all files</b>.</span>';
+    body.innerHTML = ''; q.focus();
+  }
+  const fmtMin = m => (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' m' : m + ' min');
+  const dateOf = s => { const d = new Date(s); return isNaN(d) ? null : d; };
+  const dayLabel = s => { const d = dateOf(s); return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : String(s).split(' ')[0]; };
+
+  async function run() {
+    const term = q.value.trim(); if (!CK.all) return;
+    if (term.length < 3) { stat.innerHTML = '<span style="color:var(--bad)">Type at least 3 letters of the name.</span>'; return; }
+    const my = ++token; found = []; last = { term, total: 0, scanned: 0, skipped: 0 }; go.classList.add('busy'); paint(true);
+    let off = 0;
+    try {
+      for (;;) {
+        const r = await Engine.call('searchCsvs', { q: term, offset: off, limit: 12 });
+        if (my !== token) return;
+        last.total = r.total; last.scanned = r.next; last.skipped += r.skipped || 0; (r.hits || []).forEach(h => found.push(h));
+        paint(!r.done);
+        if (r.done) break; off = r.next;
+      }
+    } catch (e) {
+      if (my !== token) return;
+      const m = String(e.message || e); stat.innerHTML = '<span style="color:var(--bad)">' + esc(/unknown action/i.test(m) ? 'The script has no "search all files" step yet. Paste the latest Code.gs and deploy a new version.' : m) + '</span>';
+    } finally { if (my === token) go.classList.remove('busy'); }
+  }
+
+  function paint(running) {
+    const L = last; if (!L) return;
+    const people = {};
+    found.forEach(h => h.people.forEach(p => { (people[p.name] = people[p.name] || []).push({ file: h.file, date: h.date, sessions: p.sessions }); }));
+    const names = Object.keys(people);
+    stat.innerHTML = running
+      ? '<span class="spin"></span> Searching <b>' + esc(L.term) + '</b>: ' + L.scanned + ' of ' + (L.total || '…') + ' files checked · ' + found.length + ' file' + (found.length === 1 ? '' : 's') + ' with a match'
+      : '✓ Searched <b>' + L.total + ' files</b> for <b>' + esc(L.term) + '</b>: found in <b>' + found.length + '</b>' + (L.skipped ? ' · ' + L.skipped + ' file' + (L.skipped === 1 ? '' : 's') + ' skipped (not a Zoom participants file)' : '');
+    if (!names.length) { body.innerHTML = running ? '' : '<div class="banner info" style="margin-top:12px"><span class="ic">i</span><div>No participant matching “' + esc(L.term) + '” appears in any file.</div></div>'; return; }
+    let out = running ? '' : '<div class="row" style="margin-top:12px"><button class="btn small ghost" id="ckCsv" type="button">⬇ Download these results</button></div>';
+    names.sort().forEach(n => {
+      const apps = people[n].sort((a, b) => (dateOf(a.date) || 0) - (dateOf(b.date) || 0)), joins = apps.reduce((s, a) => s + a.sessions.length, 0), mins = apps.reduce((s, a) => s + a.sessions.reduce((t, x) => t + x.d, 0), 0);
+      out += '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">' + esc(n) + '</h3><div class="row" style="gap:6px;flex-wrap:wrap"><span class="ck-n hi">' + apps.length + ' day' + (apps.length === 1 ? '' : 's') + ' attended</span><span class="ck-n">' + joins + ' join' + (joins === 1 ? '' : 's') + '</span><span class="ck-tot">' + fmtMin(mins) + '</span></div></div>' +
+        '<table class="ck-t"><thead><tr><th>Date</th><th>Joined</th><th>Left</th><th>Minutes</th><th>File</th></tr></thead><tbody>' +
+        apps.map(a => a.sessions.map((x, i) => '<tr><td>' + (i === 0 ? '<b>' + esc(dayLabel(x.j !== 'N/A' ? x.j : a.date)) + '</b>' : '') + '</td><td>' + esc(x.j) + '</td><td>' + esc(x.l) + '</td><td>' + x.d + '</td><td class="hint">' + (i === 0 ? esc(a.file) : '') + '</td></tr>').join('')).join('') + '</tbody></table></div>';
+    });
+    body.innerHTML = out;
+    const dl = document.getElementById('ckCsv');
+    if (dl) dl.onclick = () => {
+      const e2 = v => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, rows = [['Name', 'Date', 'Joined', 'Left', 'Minutes', 'File']];
+      names.forEach(n => people[n].forEach(a => a.sessions.forEach(x => rows.push([n, dayLabel(x.j !== 'N/A' ? x.j : a.date), x.j, x.l, x.d, a.file]))));
+      const url = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(e2).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+      a.href = url; a.download = 'LBD_attendance_' + L.term.replace(/\W+/g, '_') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+  }
+})();
+
+</script>
 </body>
 </html>
