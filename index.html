@@ -6166,7 +6166,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const ALL = '__all__';
   const sel = document.getElementById('ckDriveSel'), openBtn = document.getElementById('ckDriveOpen'), q = document.getElementById('ckQ'), stat = document.getElementById('ckStat'), body = document.getElementById('ckBody');
   CK.all = false;
-  let token = 0, found = [], last = null;
+  let token = 0, found = [], last = null, fileDays = [];
   openBtn.insertAdjacentHTML('afterend', '<button class="btn gold" id="ckGo" type="button" hidden>Search all files</button>');
   const go = document.getElementById('ckGo');
 
@@ -6196,13 +6196,13 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   async function run() {
     const term = q.value.trim(); if (!CK.all) return;
     if (term.length < 3) { stat.innerHTML = '<span style="color:var(--bad)">Type at least 3 letters of the name.</span>'; return; }
-    const my = ++token; found = []; last = { term, total: 0, scanned: 0, skipped: 0 }; go.classList.add('busy'); paint(true);
+    const my = ++token; found = []; fileDays = []; last = { term, total: 0, scanned: 0, skipped: 0 }; go.classList.add('busy'); paint(true);
     let off = 0;
     try {
       for (;;) {
         const r = await Engine.call('searchCsvs', { q: term, offset: off, limit: 12 });
         if (my !== token) return;
-        last.total = r.total; last.scanned = r.next; last.skipped += r.skipped || 0; (r.hits || []).forEach(h => found.push(h));
+        last.total = r.total; last.scanned = r.next; last.skipped += r.skipped || 0; (r.hits || []).forEach(h => found.push(h)); (r.days || []).forEach(d => fileDays.push(d));
         paint(!r.done);
         if (r.done) break; off = r.next;
       }
@@ -6212,10 +6212,36 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     } finally { if (my === token) go.classList.remove('busy'); }
   }
 
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const U = iso => { const a = iso.split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); };
+  const iso2 = t => new Date(t).toISOString().slice(0, 10);
+  const nice = iso => new Date(U(iso)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const dd = iso => +iso.slice(8);
+  /* the summary first: per month, then the whole span, measured against the calendar days between the first and last file */
+  function summary(name, attDays) {
+    const days = Array.from(new Set(fileDays)).sort(); if (!days.length) return '';
+    const first = days[0], lastD = days[days.length - 1], att = Array.from(new Set(attDays)).sort(), rows = [];
+    let y = +first.slice(0, 4), m = +first.slice(5, 7) - 1; const ey = +lastD.slice(0, 4), em = +lastD.slice(5, 7) - 1;
+    for (;;) {
+      const ms = iso2(Date.UTC(y, m, 1)), me = iso2(Date.UTC(y, m + 1, 0)), ws = ms < first ? first : ms, we = me > lastD ? lastD : me;
+      const cal = Math.round((U(we) - U(ws)) / 864e5) + 1, a = att.filter(d => d >= ws && d <= we).length, meet = days.filter(d => d >= ws && d <= we).length;
+      const rng = dd(ws) + '–' + dd(we) + ' ' + MON[m].slice(0, 3), tag = ws > ms ? ' (' + rng + ', from the first file)' : we < me ? ' to date (' + rng + ')' : ' (' + rng + ')';
+      rows.push({ label: MON[m] + ' ' + y + tag, short: MON[m] + ' ' + y, a, cal, meet });
+      if (y === ey && m === em) break; if (++m > 11) { m = 0; y++; }
+    }
+    const totCal = Math.round((U(lastD) - U(first)) / 864e5) + 1, totMeet = days.length, pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+    const chip = v => '<span class="ck-n" style="font-weight:700;background:' + (v >= 80 ? '#dff3e8' : v >= 60 ? '#fbf0d9' : '#fbe7e4') + ';color:' + (v >= 80 ? '#0e5d39' : v >= 60 ? '#7a4c05' : '#9c2a1e') + '">' + v.toFixed(1) + '%</span>';
+    const parts = rows.filter(x => x.a).map(x => '<b>' + x.a + ' day' + (x.a === 1 ? '' : 's') + '</b> in ' + x.short);
+    return '<p style="margin:12px 0 4px;line-height:1.6">For <b>' + esc(name) + '</b>, the files record ' + (parts.length ? parts.join(', ') : 'no days') + ': <b>' + att.length + ' day' + (att.length === 1 ? '' : 's') + '</b> in total, out of <b>' + totCal + ' calendar days</b> between <b>' + esc(nice(first)) + '</b> and <b>' + esc(nice(lastD)) + '</b>. ' + totMeet + ' of those days have a Zoom file.</p>' +
+      '<h4 style="margin:14px 0 4px">Attendance rate by period</h4><table class="ck-t"><thead><tr><th>Period</th><th>Attended days</th><th>Calendar days in window</th><th>% of calendar days</th><th>Days with a Zoom file</th><th>% of days with a file</th></tr></thead><tbody>' +
+      rows.map(x => '<tr><td><b>' + esc(x.label) + '</b></td><td>' + x.a + '</td><td>' + x.cal + '</td><td>' + chip(pct(x.a, x.cal)) + '</td><td>' + x.meet + '</td><td>' + chip(pct(x.a, x.meet)) + '</td></tr>').join('') +
+      '<tr><td><b>Full searched span (' + dd(first) + ' ' + MON[+first.slice(5, 7) - 1].slice(0, 3) + ' – ' + dd(lastD) + ' ' + MON[+lastD.slice(5, 7) - 1].slice(0, 3) + ')</b></td><td><b>' + att.length + '</b></td><td><b>' + totCal + '</b></td><td>' + chip(pct(att.length, totCal)) + '</td><td><b>' + totMeet + '</b></td><td>' + chip(pct(att.length, totMeet)) + '</td></tr></tbody></table>' +
+      '<h4 style="margin:18px 0 0">Days it appeared</h4>';
+  }
   function paint(running) {
     const L = last; if (!L) return;
     const people = {};
-    found.forEach(h => h.people.forEach(p => { (people[p.name] = people[p.name] || []).push({ file: h.file, date: h.date, sessions: p.sessions }); }));
+    found.forEach(h => h.people.forEach(p => { (people[p.name] = people[p.name] || []).push({ file: h.file, date: h.date, iso: h.iso, sessions: p.sessions }); }));
     const names = Object.keys(people);
     stat.innerHTML = running
       ? '<span class="spin"></span> Searching <b>' + esc(L.term) + '</b>: ' + L.scanned + ' of ' + (L.total || '…') + ' files checked · ' + found.length + ' file' + (found.length === 1 ? '' : 's') + ' with a match'
@@ -6224,7 +6250,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     let out = running ? '' : '<div class="row" style="margin-top:12px"><button class="btn small ghost" id="ckCsv" type="button">⬇ Download these results</button></div>';
     names.sort().forEach(n => {
       const apps = people[n].sort((a, b) => (dateOf(a.date) || 0) - (dateOf(b.date) || 0)), joins = apps.reduce((s, a) => s + a.sessions.length, 0), mins = apps.reduce((s, a) => s + a.sessions.reduce((t, x) => t + x.d, 0), 0);
-      out += '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">' + esc(n) + '</h3><div class="row" style="gap:6px;flex-wrap:wrap"><span class="ck-n hi">' + apps.length + ' day' + (apps.length === 1 ? '' : 's') + ' attended</span><span class="ck-n">' + joins + ' join' + (joins === 1 ? '' : 's') + '</span><span class="ck-tot">' + fmtMin(mins) + '</span></div></div>' +
+      out += '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">' + esc(n) + '</h3><div class="row" style="gap:6px;flex-wrap:wrap"><span class="ck-n hi">' + apps.length + ' day' + (apps.length === 1 ? '' : 's') + ' attended</span><span class="ck-n">' + joins + ' join' + (joins === 1 ? '' : 's') + '</span><span class="ck-tot">' + fmtMin(mins) + '</span></div></div>' + (running ? '' : summary(n, apps.map(a => a.iso).filter(Boolean))) +
         '<table class="ck-t"><thead><tr><th>Date</th><th>Joined</th><th>Left</th><th>Minutes</th><th>File</th></tr></thead><tbody>' +
         apps.map(a => a.sessions.map((x, i) => '<tr><td>' + (i === 0 ? '<b>' + esc(dayLabel(x.j !== 'N/A' ? x.j : a.date)) + '</b>' : '') + '</td><td>' + esc(x.j) + '</td><td>' + esc(x.l) + '</td><td>' + x.d + '</td><td class="hint">' + (i === 0 ? esc(a.file) : '') + '</td></tr>').join('')).join('') + '</tbody></table></div>';
     });
