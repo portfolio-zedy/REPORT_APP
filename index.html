@@ -6266,5 +6266,71 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 })();
 
 </script>
+<script>
+/* ===================== Admin daily run rate: one new person per day, 30 or 31 by month length ===================== */
+(function () {
+  'use strict';
+  /* run rate = (target - gained so far) / days left, where gained so far = cumulative average - baseline,
+     target = days in the month (one per day), days left counts the report day itself, never below 0 */
+  function runRate(c, iso) {
+    const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8), dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const gain = r2(c.overall), left = dim - d + 1, need = dim - gain, met = gain >= dim, rate = met ? 0 : (left > 0 ? need / left : need), pace = dim * d / dim;
+    return { target: dim, day: d, left, gain, need: Math.max(0, need), met, rate, pace, vsPace: gain - pace, lastDay: left <= 1 && !met };
+  }
+  const rateTxt = r => r.met ? 'Target met' : r.lastDay ? 'Needs ' + Math.ceil(r.need) + ' today' : fmt(r.rate, 1) + ' a day';
+  const sg = (v, dp) => (v > 0.0049 ? '+' : v < -0.0049 ? '−' : '') + fmt(Math.abs(v), dp === undefined ? 1 : dp);
+  const sameColony = (a, b) => { a = normName(a); b = normName(b); return !!a && !!b && (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
+  window.runRateFor = runRate;
+
+  /* ---------- the PDF ---------- */
+  function colonyPage(D, c) {
+    const r = runRate(c, D.iso), b = S.book;
+    const hubNums = new Set(b.colonyMap.filter(x => sameColony(x.colony, c.name)).map(x => +x.hub)), tribeNums = new Set(b.hubMap.filter(x => hubNums.has(+x.hub)).map(x => +x.tribe));
+    const hubs = D.hubs.filter(h => hubNums.has(+h.n)).sort((x, y) => y.overall - x.overall), tribes = D.tribes.filter(t => tribeNums.has(+t.n)).sort((x, y) => y.overall - x.overall);
+    const lines = r.met ? 'Cumulative − baseline is already ' + sg(r.gain) + ', which meets the target of ' + r.target + '.' : r.lastDay ? 'Last day of the month: ' + fmt(r.need, 1) + ' more still needed to reach ' + r.target + '.' : '(' + r.target + ' target ' + (r.gain < 0 ? '+ ' + fmt(-r.gain, 1) + ' owed' : '− ' + fmt(r.gain, 1) + ' gained') + ') ÷ ' + r.left + ' days left = ' + fmt(r.rate, 2) + ' people a day.';
+    const t = (rows, nameH, subH, nm, sb) => table([{ h: '#', cls: 'c', td: 'rank', w: '22px' }, { h: nameH, td: 'name' }, { h: subH, td: 'sub' }, { h: 'Baseline', cls: 'c', td: 'num', w: '58px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '66px' }, { h: 'Today', cls: 'c', td: 'num', w: '52px' }, { h: 'Cumulative − baseline', cls: 'c', td: 'num', w: '90px' }],
+      rows.map((x, i) => [i + 1, esc(nm(x)), esc(sb(x)), fmt(x.baseline, 2), fmt(x.avg, 2), '<b>' + fmt(x.t) + '</b>', pill(r2(x.overall))]));
+    const inner = '<div class="rp-kpis">' + rkpi(fmt(c.baseline, 1), 'Baseline') + rkpi(fmt(c.cum, 1), 'Cumulative average') + rkpi(sg(r.gain), 'Cumulative − baseline', r.gain >= 0 ? 'gain' : 'loss') + rkpi(rateTxt(r), 'Run rate needed', r.met ? 'gain' : 'loss') + '</div>' +
+      sec('Daily run rate', 'one new person per day · target ' + r.target + ' this month') +
+      '<table class="rp-t"><tbody><tr><td class="name">Target for the month (one per day)</td><td class="num"><b>' + r.target + '</b></td></tr><tr><td class="name">Gained so far (cumulative average − baseline)</td><td class="num"><b>' + sg(r.gain) + '</b></td></tr><tr><td class="name">Still to gain</td><td class="num"><b>' + fmt(r.need, 1) + '</b></td></tr><tr><td class="name">Days left, counting ' + esc(shortDate(D.iso)) + '</td><td class="num"><b>' + r.left + '</b></td></tr><tr><td class="name">On-pace position today (' + r.day + ' of ' + r.target + ' days)</td><td class="num"><b>' + sg(r.pace) + '</b> · ' + (r.vsPace >= 0 ? 'ahead by ' : 'behind by ') + fmt(Math.abs(r.vsPace), 1) + '</td></tr><tr class="total"><td class="name"><b>Run rate needed from today</b></td><td class="num"><b>' + esc(rateTxt(r)) + '</b></td></tr></tbody></table>' +
+      '<p style="margin:8px 0 0;font-size:11px;color:#55607a">' + esc(lines) + '</p>' +
+      sec('Hubs in ' + c.name, 'ranked by cumulative average minus baseline', hubs.length) + (hubs.length ? t(hubs, 'Hub', 'Veteran', x => x.label, x => x.veteran) : noData('No hub numbers for this day.')) +
+      sec('Tribes in ' + c.name, 'ranked by cumulative average minus baseline', tribes.length) + (tribes.length ? t(tribes, 'Tribe', 'Chief & associate', x => x.label, x => tribeWho(x)) : noData('No tribe numbers for this day.'));
+    return wrap('colony', 'portrait', D.iso, "Admin's Copy · " + c.name, 'Regent ' + (c.regent || '—') + ' · daily run rate to ' + r.target, inner);
+  }
+  function reportRunRate(D) {
+    const cols = D.colonies.filter(c => c.has).sort(rankOv), pick = S.rrColony && S.rrColony !== 'ALL' ? cols.filter(c => c.name === S.rrColony) : cols;
+    if (!pick.length) return wrap('colony', 'portrait', D.iso, "Admin's Copy", 'Daily run rate', noData('No colony numbers for this day.'));
+    return pick.map(c => colonyPage(D, c)).join('');
+  }
+  DOCS.push({ id: 'runrate', name: "Admin's Copy · colony run rate", file: 'ADMINS COPY RUN RATE', color: '#b4691c', orient: 'portrait', desc: 'One page per colony: cumulative average minus baseline, the run rate needed to reach one new person a day, then that colony\'s hubs and tribes. Pick one colony or all.', central: true, build: reportRunRate });
+  /* the colony picker sits above the report cards */
+  const _re = window.renderExports;
+  window.renderExports = function () {
+    _re.apply(this, arguments);
+    if (isAdminRole() || !S.book) return;
+    const D = computeDay(S.book, S.expDate), cols = D.colonies.filter(c => c.has); if (!cols.length || document.getElementById('rrPick')) return;
+    document.getElementById('expMsg').insertAdjacentHTML('afterend', '<div class="card" id="rrPick" style="margin-top:10px"><div class="row"><label class="f" style="margin:0">Admin\'s copy for</label><select id="rrColony"><option value="ALL">All colonies (one page each)</option>' + cols.map(c => '<option value="' + esc(c.name) + '"' + (S.rrColony === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select><span class="hint">Used by “Admin\'s Copy · colony run rate” below.</span></div></div>');
+    document.getElementById('rrColony').onchange = e => { S.rrColony = e.target.value; };
+  };
+
+  /* ---------- the card on each admin's home screen ---------- */
+  const _rd = window.renderDashboard;
+  window.renderDashboard = function () {
+    _rd.apply(this, arguments);
+    const box = document.getElementById('dashBody'); if (!box || !S.book || S.hist || !isAdminRole() || !S.area) return;
+    const rec = S.book.dates.map((d, i) => i).filter(i => dayHasData(S.book, i)); if (!rec.length) return;
+    box.querySelectorAll('.rr-card').forEach(x => x.remove());
+    const D = computeDay(S.book, S.book.dates[rec[rec.length - 1]]), mine = D.colonies.filter(c => c.has), c = mine.find(x => sameColony(x.name, S.area)) || mine[0]; if (!c) return;
+    const r = runRate(c, D.iso), prog = Math.max(0, Math.min(100, r.gain / r.target * 100)), pacePct = r.day / r.target * 100, ok = r.met || r.vsPace >= 0;
+    box.insertAdjacentHTML('afterbegin', '<div class="rr-card ' + (r.met ? 'met' : ok ? 'ok' : 'low') + '"><div class="rr-top"><div><div class="rr-lab">Your daily run rate · ' + esc(c.name) + '</div><div class="rr-big">' + (r.met ? 'Target met 🎉' : r.lastDay ? 'Needs ' + Math.ceil(r.need) + ' today' : fmt(r.rate, 1) + '<small> people a day</small>') + '</div></div><div class="rr-chip">' + (r.met ? 'On target' : ok ? 'Ahead of pace by ' + fmt(r.vsPace, 1) : 'Behind pace by ' + fmt(-r.vsPace, 1)) + '</div></div>' +
+      '<div class="rr-bar"><i style="width:' + prog + '%"></i><b style="left:' + Math.min(100, pacePct) + '%" title="Where you should be today"></b></div>' +
+      '<div class="rr-meta"><span>Gained so far <b>' + sg(r.gain) + '</b></span><span>Target <b>' + r.target + '</b></span><span>Days left <b>' + r.left + '</b></span><span>Still to gain <b>' + fmt(r.need, 1) + '</b></span></div>' +
+      '<div class="rr-note">Run rate = (target ' + r.target + ' ' + (r.gain < 0 ? '+ ' + fmt(-r.gain, 1) + ' owed' : '− ' + fmt(r.gain, 1) + ' gained') + ') ÷ ' + r.left + ' days left. As at ' + esc(shortDate(D.iso)) + '. “Gained” is your colony’s cumulative average minus baseline.</div></div>');
+  };
+  document.head.insertAdjacentHTML('beforeend', '<style id="rr-css">.rr-card{background:#fff;border:1px solid var(--line);border-left:6px solid #3b82f6;border-radius:18px;padding:16px 18px;margin-bottom:14px}.rr-card.low{border-left-color:#e0463a}.rr-card.ok,.rr-card.met{border-left-color:#1f9d63}.rr-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.rr-lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7690}.rr-big{font-size:34px;font-weight:760;letter-spacing:-.03em;line-height:1.15;margin-top:2px}.rr-big small{font-size:15px;font-weight:600;color:#6b7690;letter-spacing:0}.rr-chip{padding:5px 12px;border-radius:999px;font-weight:700;font-size:12.5px;background:#eef0f4}.rr-card.low .rr-chip{background:#fbe7e4;color:#9c2a1e}.rr-card.ok .rr-chip,.rr-card.met .rr-chip{background:#dff3e8;color:#0e5d39}.rr-bar{position:relative;height:10px;background:#eceff5;border-radius:10px;margin:14px 0 10px}.rr-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#3b82f6,#6aa6ff)}.rr-card.ok .rr-bar i,.rr-card.met .rr-bar i{background:linear-gradient(90deg,#1f9d63,#46c487)}.rr-card.low .rr-bar i{background:linear-gradient(90deg,#e0463a,#f08a7f)}.rr-bar b{position:absolute;top:-4px;width:3px;height:18px;border-radius:3px;background:#161d33;transform:translateX(-1px)}.rr-meta{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:#5b657a}.rr-meta b{color:var(--ink)}.rr-note{margin-top:8px;font-size:12px;color:#7a8499}</style>');
+})();
+
+</script>
 </body>
 </html>
