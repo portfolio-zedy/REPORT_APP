@@ -1910,19 +1910,20 @@ function reportMaps2(D) {
   });
   return reportMaps(Object.assign({}, D, { colonies, _alt: base }));
 }
+const rrCell = (c, iso) => { const x = window.runRateFor(c, iso); return '<b>' + (x.met ? 'Met' : fmt(x.lastDay ? x.need : x.rate, 1)) + '</b>'; };
 function reportMaps(D) {
   const cols = D.colonies.filter(c => c.has).sort((a, b) => b.overall - a.overall);
   const mO = Math.max(1, ...cols.map(r => Math.abs(r.overall))), mB = Math.max(1, ...cols.map(r => Math.abs(r.vsBase))), mY = maxAbs(cols);
   // S/N is the rank, and the salary follows the position (set on the Edit page > Admin salary); every other column follows the day's calculations
   const pay = (r, i) => { const s = salaryFor(r.admin, i); return s ? fmt(s.amt) : '—'; };
   const showAdm = S.settings.mapsAdmin !== false, showSal = S.settings.mapsSalary !== false, dropAdm = a => a.filter((_, k) => (showAdm || k !== 2) && (showSal || k !== 1));
-  const rows = cols.map((r, i) => dropAdm([i + 1, pay(r, i), esc(r.admin || '—'), esc(r.name), fmt(r.baseline, 1), fmt(r.cum, 1), fmt(r.y), '<b>' + fmt(r.t) + '</b>', sbar(+r.vsBase.toFixed(1), mB), sbar(r.score, mY), sbar(+r.overall.toFixed(2), mO)]));
+  const rows = cols.map((r, i) => dropAdm([i + 1, pay(r, i), esc(r.admin || '—'), esc(r.name), fmt(r.baseline, 1), fmt(r.cum, 1), fmt(r.y), '<b>' + fmt(r.t) + '</b>', sbar(+r.vsBase.toFixed(1), mB), sbar(r.score, mY), sbar(+r.overall.toFixed(2), mO), rrCell(r, D.iso)]));
   const sc = salaryScale();
   const inner = sec('Colonies ranked by overall performance', 'cumulative minus baseline') +
     table(dropAdm([{ h: 'S/N', cls: 'c', td: 'rank' }, { h: 'Salary scale', cls: 'c', td: 'num' }, { h: 'Admin team', td: 'name' }, { h: 'Colony', td: showAdm ? 'sub' : 'name' }, { h: 'Baseline', cls: 'c', td: 'num' }, { h: 'Cumulative', cls: 'c', td: 'num' }, { h: 'Yest.', cls: 'c', td: 'num' }, { h: 'Today', cls: 'c', td: 'num' },
-      { h: 'Today vs baseline', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Today vs yesterday', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Overall performance', cls: 'c', td: 'scorecell', w: '130px' }]), rows,
-      dropAdm(['', '', '', 'TOTAL', fmt(sum(cols, 'baseline'), 1), fmt(sum(cols, 'cum'), 1), fmt(sum(cols, 'y')), fmt(sum(cols, 't')), '', '', ''])) +
-    '<div class="rp-note">S/N is the rank: the best colony is 1' + (showSal ? ' and earns ' + fmt(sc[0]) + ', down to 7 on ' + fmt(sc[6]) : '') + '. Every other column is calculated for the day from the colony dashboard.' + (D._alt ? ' Picked baseline: each colony\'s baseline is its attendance on ' + esc(longDate(D._alt)) + ', and cumulative is the average attendance from that day to this day.' : '') + '</div>';
+      { h: 'Today vs baseline', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Today vs yesterday', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Overall performance', cls: 'c', td: 'scorecell', w: '130px' }, { h: 'Run rate / day', cls: 'c', td: 'num', w: '78px' }]), rows,
+      dropAdm(['', '', '', 'TOTAL', fmt(sum(cols, 'baseline'), 1), fmt(sum(cols, 'cum'), 1), fmt(sum(cols, 'y')), fmt(sum(cols, 't')), '', '', '', ''])) +
+    '<div class="rp-note">S/N is the rank: the best colony is 1' + (showSal ? ' and earns ' + fmt(sc[0]) + ', down to 7 on ' + fmt(sc[6]) : '') + '. Every other column is calculated for the day from the colony dashboard. Run rate / day is the number of new people the colony must add each day, from today, to reach one a day for the month: (days in the month − cumulative minus baseline) ÷ days left, counting today. “Met” means the target is already reached.' + (D._alt ? ' Picked baseline: each colony\'s baseline is its attendance on ' + esc(longDate(D._alt)) + ', and cumulative is the average attendance from that day to this day.' : '') + '</div>';
   return wrap('maps', 'landscape', D.iso, "Map's Copy" + (D._alt ? ' · from ' + shortDate(D._alt) : ''), 'Performance baselines vs daily Bethel attendance · colonies', inner);
 }
 
