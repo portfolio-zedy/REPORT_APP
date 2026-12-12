@@ -4738,8 +4738,8 @@ document.addEventListener('DOMContentLoaded', () => { $v('btnPreviewAuth'); });
 .dr-h { margin: 0 0 10px; font-size: 20px; } .dr-h small, .dr-sub small { font-size: 12.5px; color: #6b7590; font-weight: 500; margin-left: 6px; } .dr-sub { margin: 18px 0 8px; font-size: 15px; }
 .dr-tools { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; } .dr-tools input { flex: 1; min-width: 180px; } .dr-tools input, .dr-tools select, #drMQ { padding: 10px 12px; border: 1px solid #cfd6e2; border-radius: 10px; font-size: 16px; box-sizing: border-box; background: #fff; }
 .dr-row { display: grid; grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(58px, .55fr)); gap: 8px; align-items: center; width: 100%; text-align: left; background: #fff; border: 1px solid #e8ebf4; border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; font: inherit; color: inherit; cursor: pointer; }
-button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { background: transparent; border: 0; cursor: default; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6b7590; padding-bottom: 2px; margin-bottom: 0; }
-.dr-name { display: flex; flex-direction: column; min-width: 0; } .dr-name small { color: #6b7590; font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { background: transparent; border: 0; cursor: default; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6b7590; padding-bottom: 2px; margin-bottom: 0; }
+.dx-name { display: flex; flex-direction: column; min-width: 0; } .dx-name small { color: #6b7590; font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-n { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; } .dr-sc { font-weight: 700; } .dr-sc.up, .dr-stats .up b { color: #18794e; } .dr-sc.down, .dr-stats .down b { color: #b42318; }
 .dr-sum { background: #fff; border: 1px solid #e8ebf4; border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; }
 .dr-sum-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .dr-sum-h h3 { margin: 0; font-size: 22px; } .dr-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -4789,8 +4789,8 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dr-head { b
 
   /* ---------- pieces ---------- */
   const leadText = r => { const a = r.lead ? esc(r.l1 + ': ' + r.lead) : '', b = r.lead2 ? ' · ' + esc(r.l2 + ': ' + r.lead2) : ''; return (a + b) || '<i>No leader on file</i>'; };
-  const rowHtml = r => '<button type="button" class="dr-row" data-open="' + r.kind + ':' + esc(r.key) + '"><span class="dr-name"><b>' + esc(r.name) + '</b><small>' + leadText(r) + '</small></span><span class="dr-n">' + fmt(r.baseline, 1) + '</span><span class="dr-n">' + fmt(r.avg, 1) + '</span><span class="dr-n dr-sc ' + tone(r.score) + '">' + sgn(r.score) + '</span></button>';
-  const headRow = '<div class="dr-row dr-head"><span class="dr-name">Name</span><span class="dr-n">Baseline</span><span class="dr-n">Cum. avg</span><span class="dr-n">Score</span></div>';
+  const rowHtml = r => '<button type="button" class="dr-row" data-open="' + r.kind + ':' + esc(r.key) + '"><span class="dx-name"><b>' + esc(r.name) + '</b><small>' + leadText(r) + '</small></span><span class="dr-n">' + fmt(r.baseline, 1) + '</span><span class="dr-n">' + fmt(r.avg, 1) + '</span><span class="dr-n dr-sc ' + tone(r.score) + '">' + sgn(r.score) + '</span></button>';
+  const headRow = '<div class="dr-row dx-head"><span class="dx-name">Name</span><span class="dr-n">Baseline</span><span class="dr-n">Cum. avg</span><span class="dr-n">Score</span></div>';
   const chip = (spec, label) => '<button type="button" class="sr-chip ' + spec.split(':')[0] + '" data-open="' + esc(spec) + '">' + esc(label) + '</button>';
   function summary(r) {
     const chips = [];
@@ -5087,7 +5087,7 @@ body.m3 .card, body.m3 .kpi, body.m3 .callout, body.m3 .dr-sum, body.m3 .dr-row,
 body.m3 .kpi { border-radius: 20px; } body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover, body.m3 button.dr-row:hover { box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.12); border-color: var(--md-outline-variant); background: #fff; transform: none; }
 body.m3 .hero { background: var(--md-primary-container); border: 0; color: var(--md-on-primary-container); border-radius: var(--md-r-xl); } body.m3 .hero .sub, body.m3 .hero .eyebrow { color: var(--md-on-primary-container); opacity: .8; }
 body.m3 .dash-h { font-weight: 500; letter-spacing: -.01em; }
-body.m3 .dr-head, body.m3 .dr-head:hover { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+body.m3 .dx-head, body.m3 .dx-head:hover { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
 
 /* buttons: filled, tonal, outlined shapes */
 body.m3 .btn { background: var(--md-primary); color: var(--md-on-primary); border-radius: 999px; min-height: 40px; padding: 0 24px; font-weight: 500; letter-spacing: .1px; box-shadow: none; position: relative; overflow: hidden; filter: none; }
@@ -6294,9 +6294,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const inner = '<div class="rp-kpis">' + rkpi(fmt(c.baseline, 1), 'Baseline') + rkpi(fmt(c.cum, 1), 'Cumulative average') + rkpi(sg(r.gain), 'Cumulative − baseline', r.gain >= 0 ? 'gain' : 'loss') + rkpi(rateTxt(r), 'Run rate needed', r.met ? 'gain' : 'loss') + '</div>' +
       sec('Daily run rate', 'one new person per day · target ' + r.target + ' this month') +
       '<table class="rp-t"><tbody><tr><td class="name">Target for the month (one per day)</td><td class="num"><b>' + r.target + '</b></td></tr><tr><td class="name">Gained so far (cumulative average − baseline)</td><td class="num"><b>' + sg(r.gain) + '</b></td></tr><tr><td class="name">Still to gain</td><td class="num"><b>' + fmt(r.need, 1) + '</b></td></tr><tr><td class="name">Days left, counting ' + esc(shortDate(D.iso)) + '</td><td class="num"><b>' + r.left + '</b></td></tr><tr><td class="name">On-pace position today (' + r.day + ' of ' + r.target + ' days)</td><td class="num"><b>' + sg(r.pace) + '</b> · ' + (r.vsPace >= 0 ? 'ahead by ' : 'behind by ') + fmt(Math.abs(r.vsPace), 1) + '</td></tr><tr class="total"><td class="name"><b>Run rate needed from today</b></td><td class="num"><b>' + esc(rateTxt(r)) + '</b></td></tr></tbody></table>' +
-      '<p style="margin:8px 0 0;font-size:11px;color:#55607a">' + esc(lines) + '</p>' +
-      sec('Hubs in ' + c.name, 'ranked by cumulative average minus baseline', hubs.length) + (hubs.length ? t(hubs, 'Hub', 'Veteran', x => x.label, x => x.veteran) : noData('No hub numbers for this day.')) +
-      sec('Tribes in ' + c.name, 'ranked by cumulative average minus baseline', tribes.length) + (tribes.length ? t(tribes, 'Tribe', 'Chief & associate', x => x.label, x => tribeWho(x)) : noData('No tribe numbers for this day.'));
+      '<p style="margin:8px 0 0;font-size:11px;color:#55607a">' + esc(lines) + '</p>';
     return wrap('colony', 'portrait', D.iso, "Admin's Copy · " + c.name, 'Regent ' + (c.regent || '—') + ' · daily run rate to ' + r.target, inner);
   }
   function reportRunRate(D) {
