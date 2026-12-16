@@ -4653,13 +4653,14 @@ function renderRequests() {
   $v('rqLead').textContent = central ? 'Update requests and new admin sign-ups. Nothing changes until you approve it.' : 'Changes you asked the central admin to make. You can send a new one from the Edit page.';
   const all = S.reqs || [], pend = all.filter(r => r.status === 'pending'), hist = all.filter(r => r.status !== 'pending'), pa = pendingAccts();
   if (central && !S.reqTab) S.reqTab = (pend.length || !pa.length) ? 'pending' : 'signups';
-  const tabs = central ? [['pending', 'Pending' + (pend.length ? ' (' + pend.length + ')' : '')], ['signups', 'Sign-ups' + (pa.length ? ' (' + pa.length + ')' : '')], ['history', 'History'], ['admins', 'Admins']] : [['open', 'Open' + (pend.length ? ' (' + pend.length + ')' : '')], ['history', 'History']];
+  const tabs = central ? [['pending', 'Pending' + (pend.length ? ' (' + pend.length + ')' : '')], ['signups', 'Sign-ups' + (pa.length ? ' (' + pa.length + ')' : '')], ['history', 'History'], ['admins', 'Admins'], ['trainees', 'Trainees']] : [['open', 'Open' + (pend.length ? ' (' + pend.length + ')' : '')], ['history', 'History']];
   if (!tabs.some(t => t[0] === S.reqTab)) S.reqTab = tabs[0][0];
   $v('rqTabs').innerHTML = tabs.map(t => '<button data-rt="' + t[0] + '" class="' + (S.reqTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
   $v('rqTabs').querySelectorAll('button').forEach(b => b.onclick = () => { S.reqTab = b.dataset.rt; renderRequests(); });
   if (!S.book && !S.settings.practice) { body.innerHTML = '<div class="card"><div class="banner warn"><span class="ic">!</span><div>The workbook is not connected yet.</div></div></div>'; return; }
   if (central && S.reqTab === 'signups') { renderSignups(body); return; }
   if (central && S.reqTab === 'admins') { renderAdmins(body); return; }
+  if (central && S.reqTab === 'trainees') { renderTrainees(body); return; }
   if (S.reqsNA) { body.innerHTML = central ? setupBlock() : '<div class="card"><div class="banner warn"><span class="ic">!</span><div>Requests are not switched on for this workbook yet. Ask the central admin to finish the setup.</div></div></div>'; wireReq(body); return; }
   if (S.reqs === null) { body.innerHTML = '<div class="card"><span class="spin"></span> Loading requests…</div>'; refreshRequests(true).then(() => { if (S.page === 'requests') renderRequests(); }); return; }
   const isP = (S.reqTab === 'pending' || S.reqTab === 'open'), list = isP ? pend : hist; let h = '';
@@ -6330,6 +6331,77 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   document.head.insertAdjacentHTML('beforeend', '<style id="rr-css">.rr-card{background:#fff;border:1px solid var(--line);border-left:6px solid #3b82f6;border-radius:18px;padding:16px 18px;margin-bottom:14px}.rr-card.low{border-left-color:#e0463a}.rr-card.ok,.rr-card.met{border-left-color:#1f9d63}.rr-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.rr-lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7690}.rr-big{font-size:34px;font-weight:760;letter-spacing:-.03em;line-height:1.15;margin-top:2px}.rr-big small{font-size:15px;font-weight:600;color:#6b7690;letter-spacing:0}.rr-chip{padding:5px 12px;border-radius:999px;font-weight:700;font-size:12.5px;background:#eef0f4}.rr-card.low .rr-chip{background:#fbe7e4;color:#9c2a1e}.rr-card.ok .rr-chip,.rr-card.met .rr-chip{background:#dff3e8;color:#0e5d39}.rr-bar{position:relative;height:10px;background:#eceff5;border-radius:10px;margin:14px 0 10px}.rr-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#3b82f6,#6aa6ff)}.rr-card.ok .rr-bar i,.rr-card.met .rr-bar i{background:linear-gradient(90deg,#1f9d63,#46c487)}.rr-card.low .rr-bar i{background:linear-gradient(90deg,#e0463a,#f08a7f)}.rr-bar b{position:absolute;top:-4px;width:3px;height:18px;border-radius:3px;background:#161d33;transform:translateX(-1px)}.rr-meta{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:#5b657a}.rr-meta b{color:var(--ink)}.rr-note{margin-top:8px;font-size:12px;color:#7a8499}</style>');
 })();
 
+</script>
+<script>
+/* ===================== Admins in training: list under Requests > Trainees, and its export ===================== */
+(function () {
+  'use strict';
+  const MEM = { list: [] };
+  const _mc = Mock.call;                                                 // practice mode keeps the list in memory
+  Mock.call = async function (action, body) {
+    body = body || {};
+    if (action === 'listTrainees') return { ok: true, trainees: MEM.list.slice() };
+    if (action === 'saveTrainee') { const n = String(body.name || '').trim(), t = parseInt(body.tribe, 10); if (!n) throw new Error('Type the trainee\'s name.'); if (!(t > 0)) throw new Error('Type the tribe number, for example 38.'); const o = MEM.list.find(x => x.name.toLowerCase() === n.toLowerCase()); if (o) o.tribe = t; else MEM.list.push({ id: 'T' + Date.now().toString(36), name: n, tribe: t }); return { ok: true }; }
+    if (action === 'removeTrainee') { MEM.list = MEM.list.filter(x => x.id !== body.id); return { ok: true }; }
+    return _mc.apply(this, arguments);
+  };
+  const api = (action, body) => Engine.call(action, body);
+  async function load() { const r = await api('listTrainees', {}); S.trainees = (r.trainees || []).map(x => ({ id: x.id, name: x.name, tribe: +x.tribe })); return S.trainees; }
+  window.loadTrainees = load;
+
+  /* tribe number -> {hub, colony} from the workbook's maps */
+  function where(b, n) {
+    const h = (b.hubMap || []).find(x => +x.tribe === +n), c = h && (b.colonyMap || []).find(x => +x.hub === +h.hub);
+    return { hub: h ? +h.hub : null, colony: c ? c.colony : '' };
+  }
+  const colonyName = (D, raw) => { if (!raw) return ''; const k = normName(raw), c = D.colonies.find(x => { const a = normName(x.name); return a === k || a.indexOf(k) >= 0 || k.indexOf(a) >= 0; }); return c ? c.name : raw; };
+
+  /* ---------- the Requests > Trainees tab ---------- */
+  window.renderTrainees = async function (body) {
+    body.innerHTML = '<div class="card"><span class="spin"></span> Loading…</div>';
+    let list; try { list = await load(); } catch (e) {
+      body.innerHTML = '<div class="card"><div class="banner ' + (/unknown action/i.test(e.message || '') ? 'warn' : 'bad') + '"><span class="ic">!</span><div>' + (/unknown action/i.test(e.message || '') ? 'This needs the new Code.gs. Paste it into the Year Master script and deploy a New version.' : esc(e.message)) + '</div></div></div>'; return;
+    }
+    const b = S.book, tribeOpts = b ? b.tribes.map(t => '<option value="' + t.n + '">Tribe ' + t.n + '</option>').join('') : '';
+    const rows = list.map(x => { const w = b ? where(b, x.tribe) : { hub: null, colony: '' }; return '<tr><td><b>' + esc(x.name) + '</b></td><td>Tribe ' + x.tribe + (w.hub ? ' · Hub ' + String(w.hub).padStart(2, '0') : '') + '</td><td>' + esc(w.colony || '—') + '</td><td style="text-align:right"><button class="btn small ghost" data-trdel="' + esc(x.id) + '">Remove</button></td></tr>'; }).join('');
+    body.innerHTML =
+      '<div class="card"><h3>Admins in training <small>(the “Admins in training” export reads this list)</small></h3>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div><label class="f" for="trName">Name</label><input type="text" id="trName" maxlength="60" placeholder="e.g. Ishola Destiny" autocomplete="off"></div>' +
+      '<div><label class="f" for="trTribe">Tribe</label><select id="trTribe"><option value="">Pick…</option>' + tribeOpts + '</select></div>' +
+      '<button class="btn accent" id="trAdd" type="button">Add to training list</button></div><div class="hint" id="trHint" style="margin-top:6px">Adding a name that is already on the list moves them to the new tribe.</div></div>' +
+      '<div class="card">' + (list.length ? '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>Name</th><th>Tribe</th><th>Colony</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty"><b>No one on the list yet</b>Add the admins in training above. Then open Export and choose “Admins in training”.</div>') + '</div>';
+    const again = () => window.renderTrainees(body), $ = id => body.querySelector('#' + id);
+    $('trTribe').onchange = () => { const n = +$('trTribe').value; if (!n || !b) { $('trHint').textContent = 'Adding a name that is already on the list moves them to the new tribe.'; return; } const w = where(b, n); $('trHint').textContent = 'Tribe ' + n + (w.hub ? ' is in Hub ' + String(w.hub).padStart(2, '0') : '') + (w.colony ? ' · ' + w.colony : ' · colony not found in the workbook') + '.'; };
+    $('trAdd').onclick = async () => {
+      const name = $('trName').value.trim(), tribe = $('trTribe').value; if (!name) { toast('Type the name first.'); return; } if (!tribe) { toast('Pick the tribe.'); return; }
+      const btn = $('trAdd'); btn.disabled = true;
+      try { await api('saveTrainee', { name: (typeof normName === 'function' ? name.replace(/\s+/g, ' ') : name), tribe }); toast('Saved'); again(); } catch (e) { toast(e.message); btn.disabled = false; }
+    };
+    body.querySelectorAll('[data-trdel]').forEach(bt => bt.onclick = async () => {
+      const x = list.find(y => y.id === bt.dataset.trdel); if (!x) return;
+      if (!(await ask({ title: 'Remove ' + x.name + '?', body: '<p>They come off the training list and out of the export.</p>', ok: 'Remove', danger: true }))) return;
+      try { await api('removeTrainee', { id: x.id }); toast('Removed'); again(); } catch (e) { toast(e.message); }
+    });
+  };
+
+  /* ---------- the export ---------- */
+  function reportTrainees(D) {
+    const b = S.book, list = S.trainees;
+    if (!list) return wrap('trainees', 'portrait', D.iso, 'Admins in training', 'Tribe cumulative average against baseline', noData('The training list is still loading. Close this and open it again in a moment.'));
+    if (!list.length) return wrap('trainees', 'portrait', D.iso, 'Admins in training', 'Tribe cumulative average against baseline', noData('No one is on the training list yet. Add names under Requests › Trainees.'));
+    const rows = list.map(x => { const t = D.tribes.find(y => +y.n === +x.tribe), w = where(b, x.tribe); return { x, t, hub: w.hub, colony: colonyName(D, w.colony) }; })
+      .sort((p, q) => (q.t ? q.t.overall : -1e9) - (p.t ? p.t.overall : -1e9));
+    const withData = rows.filter(r => r.t), avg = withData.length ? withData.reduce((s, r) => s + r.t.overall, 0) / withData.length : 0, up = withData.filter(r => r.t.overall >= 0).length;
+    const inner = '<div class="rp-kpis">' + rkpi(String(rows.length), 'Admins in training') + rkpi(up + ' of ' + withData.length, 'Tribes above baseline', up === withData.length ? 'gain' : '') + rkpi(sgn(r2(avg)), 'Average score', avg >= 0 ? 'gain' : 'loss') + '</div>' +
+      sec('Admins in training', 'score = tribe cumulative average − tribe baseline', rows.length) +
+      table([{ h: '#', cls: 'c', td: 'rank', w: '22px' }, { h: 'Admin', td: 'name' }, { h: 'Tribe', cls: 'c', td: 'num', w: '52px' }, { h: 'Colony', td: 'sub' }, { h: 'Baseline', cls: 'c', td: 'num', w: '58px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '68px' }, { h: 'Score', cls: 'c', td: 'num', w: '64px' }],
+        rows.map((r, i) => [i + 1, esc(r.x.name), 'T' + r.x.tribe, esc(r.colony || '—'), r.t ? fmt(r.t.baseline, 2) : '—', r.t ? fmt(r.t.avg, 2) : '—', r.t ? pill(r2(r.t.overall)) : '<span class="hint">no data</span>']));
+    return wrap('trainees', 'portrait', D.iso, 'Admins in training', 'Tribe cumulative average against baseline', inner);
+  }
+  DOCS.push({ id: 'trainees', name: 'Admins in training · tribe score', file: 'ADMINS IN TRAINING', color: '#0f766e', orient: 'portrait', desc: 'Each admin in training with the tribe and colony they fall under, that tribe\'s baseline and cumulative average, and the score (cumulative − baseline). Names come from Requests › Trainees.', central: true, build: reportTrainees });
+  const _re = window.renderExports;
+  window.renderExports = function () { _re.apply(this, arguments); if (!isAdminRole() && S.trainees === undefined) { S.trainees = null; load().then(() => { S.trainees = S.trainees || []; }).catch(() => { S.trainees = []; }); } };
+})();
 </script>
 </body>
 </html>
