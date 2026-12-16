@@ -6385,6 +6385,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   };
 
   /* ---------- the export ---------- */
+  const sg2 = v => (v > 0.0049 ? '+' : v < -0.0049 ? '−' : '') + fmt(Math.abs(v), 2);
   function reportTrainees(D) {
     const b = S.book, list = S.trainees;
     if (!list) return wrap('trainees', 'portrait', D.iso, 'Admins in training', 'Tribe cumulative average against baseline', noData('The training list is still loading. Close this and open it again in a moment.'));
@@ -6392,7 +6393,10 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const rows = list.map(x => { const t = D.tribes.find(y => +y.n === +x.tribe), w = where(b, x.tribe); return { x, t, hub: w.hub, colony: colonyName(D, w.colony) }; })
       .sort((p, q) => (q.t ? q.t.overall : -1e9) - (p.t ? p.t.overall : -1e9));
     const withData = rows.filter(r => r.t), avg = withData.length ? withData.reduce((s, r) => s + r.t.overall, 0) / withData.length : 0, up = withData.filter(r => r.t.overall >= 0).length;
-    const inner = '<div class="rp-kpis">' + rkpi(String(rows.length), 'Admins in training') + rkpi(up + ' of ' + withData.length, 'Tribes above baseline', up === withData.length ? 'gain' : '') + rkpi(sgn(r2(avg)), 'Average score', avg >= 0 ? 'gain' : 'loss') + '</div>' +
+    const top = withData[0], low = withData.length > 1 ? withData[withData.length - 1] : null, box = (bg, bd, ink, h, t) => '<div style="flex:1 1 0;min-width:0;background:' + bg + ';border:1px solid ' + bd + ';border-left:5px solid ' + ink + ';border-radius:8px;padding:9px 12px"><div style="font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:' + ink + '">' + h + '</div><div style="font-size:11.5px;line-height:1.5;color:#1d2433;margin-top:3px">' + t + '</div></div>';
+    const topBox = top ? box('#eaf6ef', '#bfe3cd', '#1b7a4b', 'Congratulations', 'Congratulations, <b>' + esc(top.x.name) + '</b>! Tribe ' + top.x.tribe + ' leads the trainees with a score of <b>' + sg2(top.t.overall) + '</b> (' + fmt(top.t.avg, 2) + ' against a baseline of ' + fmt(top.t.baseline, 2) + '). Keep it up.') : '';
+    const lowBox = low ? box('#fdf3e6', '#f1d4a8', '#b4691c', 'Support needed', 'Can something be done to support <b>' + esc(low.x.name) + '</b>? Tribe ' + low.x.tribe + ' has the lowest score at <b>' + sg2(low.t.overall) + '</b> (' + fmt(low.t.avg, 2) + ' against a baseline of ' + fmt(low.t.baseline, 2) + '). Please advise on what help would lift it.') : '';
+    const inner = (topBox || lowBox ? '<div style="display:flex;gap:10px;margin:12px 0 4px">' + topBox + lowBox + '</div>' : '') +
       sec('Admins in training', 'score = tribe cumulative average − tribe baseline', rows.length) +
       table([{ h: '#', cls: 'c', td: 'rank', w: '22px' }, { h: 'Admin', td: 'name' }, { h: 'Tribe', cls: 'c', td: 'num', w: '52px' }, { h: 'Colony', td: 'sub' }, { h: 'Baseline', cls: 'c', td: 'num', w: '58px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '68px' }, { h: 'Score', cls: 'c', td: 'num', w: '64px' }],
         rows.map((r, i) => [i + 1, esc(r.x.name), 'T' + r.x.tribe, esc(r.colony || '—'), r.t ? fmt(r.t.baseline, 2) : '—', r.t ? fmt(r.t.avg, 2) : '—', r.t ? pill(r2(r.t.overall)) : '<span class="hint">no data</span>']));
