@@ -1345,7 +1345,7 @@ const Mock = {
       case 'undo': return this.undo(body);
       case 'listCsvs': return { files: this.practiceCsvs().map(f => ({ id: f.id, name: f.name, size: f.csv.length })) };
       case 'getCsv': { const f = this.practiceCsvs().find(x => x.id === body.id); if (!f) throw new Error('That file was not found.'); return { name: f.name, csv: f.csv }; }
-      case 'saveCsv': (this.csvFiles = this.csvFiles || []).push({ id: 'practice-' + (this.csvFiles || []).length, name: String(body.date) + ' - ' + String(body.fileName), csv: String(body.csv || '') }); return { ok: true, id: 'practice-' + Date.now(), name: String(body.date) + ' - ' + String(body.fileName), url: '', folder: 'LBD Zoom CSV uploads (practice: nothing was uploaded)' };
+      case 'saveCsv': { const nm0 = String(body.date) + ' - ' + String(body.fileName), ex0 = (this.csvFiles || []).find(f => f.name === nm0); if (ex0 && ex0.csv === String(body.csv || '')) return { ok: true, id: 'practice-dup', name: nm0, url: '', folder: 'LBD Zoom CSV uploads (practice)', already: true }; } (this.csvFiles = this.csvFiles || []).push({ id: 'practice-' + (this.csvFiles || []).length, name: String(body.date) + ' - ' + String(body.fileName), csv: String(body.csv || '') }); return { ok: true, id: 'practice-' + Date.now(), name: String(body.date) + ' - ' + String(body.fileName), url: '', folder: 'LBD Zoom CSV uploads (practice: nothing was uploaded)' };
       default: if (this.more) return this.more(action, body); throw new Error('Unknown action: ' + action);
     }
   },
@@ -3813,7 +3813,7 @@ function csvStatPaint() {
   if (a.status === 'saving') return csvStat('<span class="spin"></span> Saving a copy to Google Drive…');
   if (a.status === 'ok') {
     const nm = esc(a.name || 'file'), link = a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + nm + '</a>' : nm;
-    return csvStat('<span style="color:var(--ok,#18794e);font-weight:700">✓ Saved to Drive</span> · ' + link + (a.folder ? ' <span class="hint">(' + esc(a.folder) + ')</span>' : ''));
+    return csvStat('<span style="color:var(--ok,#18794e);font-weight:700">' + (a.already ? '✓ Already in Drive, not uploaded again' : '✓ Saved to Drive') + '</span> · ' + link + (a.folder ? ' <span class="hint">(' + esc(a.folder) + ')</span>' : ''));
   }
   if (a.status === 'fail') return csvStat('<span style="color:var(--bad,#b42318);font-weight:700">⚠ Not saved to Drive.</span> ' + esc(a.err) + ' <button class="btn small ghost" type="button" id="csvRetry" style="margin-left:6px">Try again</button>');
   csvStat('');
@@ -3835,8 +3835,8 @@ async function csvAutoSave(force) {
   try {
     const r = await Engine.call('saveCsv', { date: S.res.dayKey, fileName: S.csvName, csv: S.csvText, note: 'LBD tool · ' + S.csvName });
     if (!S.csvArch || S.csvArch.key !== key) return;       // a different file was loaded meanwhile
-    S.csvArch = { key, status: 'ok', name: r.name, url: r.url, folder: r.folder };
-    toast('CSV saved to Google Drive ✓');
+    S.csvArch = { key, status: 'ok', name: r.name, url: r.url, folder: r.folder, already: !!r.already };
+    toast(r.already ? 'This file is already in Google Drive' : 'CSV saved to Google Drive ✓');
   } catch (e) {
     if (!S.csvArch || S.csvArch.key !== key) return;
     S.csvArch = { key, status: 'fail', err: csvFriendly(e.message || 'Unknown error') };
@@ -3875,7 +3875,7 @@ function zxDetectDay(text) {
     const files = Array.from(inp.files || []); inp.value = ''; if (!files.length) return;
     btn.disabled = true;
     list.innerHTML = files.map((f, i) => '<div class="hint" id="zx' + i + '" style="margin:3px 0"><span class="spin"></span> ' + esc(f.name) + '</div>').join('');
-    let ok = 0; const perDay = {};
+    let ok = 0, dup = 0; const perDay = {};
     for (let i = 0; i < files.length; i++) {
       const f = files[i], row = document.getElementById('zx' + i);
       try {
@@ -3887,13 +3887,13 @@ function zxDetectDay(text) {
         if (det.error) throw new Error(det.error);
         row.innerHTML = '<span class="spin"></span> ' + esc(f.name) + ' · day ' + esc(det.day.slice(8)) + ', saving…';
         const r = await Engine.call('saveCsv', { date: det.day, fileName: f.name, csv: text, note: 'LBD tool · uploaded Zoom export · day ' + det.day });
-        ok++; perDay[det.day] = (perDay[det.day] || 0) + 1;
+        ok++; if (r.already) dup++; perDay[det.day] = (perDay[det.day] || 0) + 1;
         const extra = det.others.length ? ' <span class="hint">(also ' + det.others.map(o => o.rows + ' row' + (o.rows === 1 ? '' : 's') + ' on the ' + o.day.slice(8)).join(', ') + '; the ' + det.day.slice(8) + ' has the most)</span>' : '';
-        row.innerHTML = '<span style="color:var(--ok,#18794e);font-weight:700">✓</span> ' + esc(r.name || f.name) + ' · <b>day ' + esc(det.day.slice(8)) + '</b> · ' + esc(longDate(det.day)) + ' · ' + det.rows + ' of ' + det.total + ' rows' + extra;
+        row.innerHTML = '<span style="color:var(--ok,#18794e);font-weight:700">✓</span> ' + esc(r.name || f.name) + (r.already ? ' <b style="color:#7a4c05">· already in Drive, not uploaded again</b>' : '') + ' · <b>day ' + esc(det.day.slice(8)) + '</b> · ' + esc(longDate(det.day)) + ' · ' + det.rows + ' of ' + det.total + ' rows' + extra;
       } catch (e) { row.innerHTML = '<span style="color:var(--bad,#b42318);font-weight:700">✖</span> ' + esc(f.name) + ' · ' + esc(csvFriendly(e.message || 'Failed')); }
     }
     const days = Object.keys(perDay).sort().map(d => d.slice(8) + (perDay[d] > 1 ? ' (×' + perDay[d] + ')' : '')).join(', ');
-    list.insertAdjacentHTML('beforeend', '<div class="hint" style="margin-top:6px"><b>' + ok + ' of ' + files.length + ' uploaded.</b>' + (days ? ' Days: ' + days + '.' : '') + '</div>');
+    list.insertAdjacentHTML('beforeend', '<div class="hint" style="margin-top:6px"><b>' + (ok - dup) + ' of ' + files.length + ' uploaded.</b>' + (dup ? ' <b>' + dup + ' already in Drive</b> (skipped).' : '') + (days ? ' Days: ' + days + '.' : '') + '</div>');
     btn.disabled = false;
   });
 })();
