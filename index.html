@@ -1396,7 +1396,7 @@ const Mock = {
     res.logId = id; res.written = c.cells.length; return res;
   },
   edit(body) {
-    const b = this.book, ch = [];
+    const b = this.book, ch = [], adds = [];
     const set = (sheet, label, obj, key, value) => ch.push({ sheet, label, obj, key, old: obj[key], value });
     const caps = s => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
     (body.edits || []).forEach(e => {
@@ -1406,6 +1406,16 @@ const Mock = {
       else if (e.type === 'regent') { const c = b.colonies.find(x => normName(x.name) === normName(e.colony)); const r = caps(e.regent).replace(/^RGT\.?\s+/, ''), a = caps(e.associate).replace(/^ASSOCIATE\s+/, ''); set('COLONY DASH', c.name + ' regent & associate', c, 'regent', 'RGT. ' + r + (a ? ' & ASSOCIATE ' + a : '')); b.colonyMap.filter(m => normName(m.colony) === normName(c.name)).forEach(m => set('Colony_Mapping', c.name + ' regent (mapping)', m, 'regent', 'RGT. ' + r)); }
       else if (e.type === 'admin') { const c = b.colonies.find(x => normName(x.name) === normName(e.colony)); set('COLONY DASH', c.name + ' admin team', c, 'admin', 'ADMIN ' + caps(e.name).replace(/^ADMIN\s+/, '')); }
       else if (e.type === 'mayor') { const d = b.districts.find(x => normName(x.name) === normName(e.district)); set('District DASH', d.name + ' mayor', d, 'mayor', /^NOT ASSIGNED$/i.test(e.name) ? 'NOT ASSIGNED' : (e.name ? 'MAYOR ' + caps(e.name).replace(/^MAYOR\s+/, '') : '')); }
+      else if (e.type === 'renameDistrict') {
+        const d = b.districts.find(x => normName(x.name) === normName(e.district)), nn = String(e.name || '').replace(/\s+/g, ' ').trim();
+        if (!d) throw new Error('That district was not found.'); if (!nn) throw new Error('A district name is required.');
+        if (b.districts.some(x => x !== d && normName(x.name) === normName(nn))) throw new Error('There is already a district called "' + nn + '".');
+        set('District DASH', 'District ' + d.name + ' renamed', d, 'name', nn);
+      } else if (e.type === 'addDistrict') {
+        const nn = String(e.name || '').replace(/\s+/g, ' ').trim(); if (!nn) throw new Error('A district name is required.');
+        if (b.districts.some(x => normName(x.name) === normName(nn)) || adds.some(x => normName(x.name) === normName(nn))) throw new Error('There is already a district called "' + nn + '".');
+        adds.push({ name: nn, mayor: e.mayor ? 'MAYOR ' + caps(e.mayor).replace(/^MAYOR\s+/, '') : 'NOT ASSIGNED', baseline: null, vals: b.dates.map(() => null) });
+      }
       else if (e.type === 'hubMap') {
         let m = b.hubMap.find(x => x.tribe === +e.tribe); const vet = (b.hubMap.find(x => x.hub === +e.hub) || {}).veteran || '';
         if (!m) { m = { row: 0, hub: null, veteran: '', tribe: +e.tribe }; b.hubMap.push(m); ch.push({ sheet: 'Hub_Mapping', label: 'Add Tribe ' + e.tribe, obj: m, key: '__add', old: null, value: 1 }); }
@@ -1425,8 +1435,11 @@ const Mock = {
     // revert the in-memory "add" markers for a dry run
     const real = ch.filter(c => c.key !== '__add' && String(c.old) !== String(c.value));
     const res = { dryRun: !!body.dryRun, count: real.length, changes: real.map(c => ({ sheet: c.sheet, label: c.label, old: c.old === undefined ? '' : c.old, value: c.value })) };
+    adds.forEach(a => { res.changes.push({ sheet: 'District DASH', label: 'New district (row added under the last district)', old: '', value: a.name + ' · ' + a.mayor }); res.count++; });
     if (body.dryRun) { ch.filter(c => c.key === '__add').forEach(c => { const arr = c.sheet === 'Hub_Mapping' ? b.hubMap : b.colonyMap; arr.splice(arr.indexOf(c.obj), 1); }); return res; }
-    if (!real.length) { res.note = 'Nothing was different, so nothing was written.'; return res; }
+    if (!real.length && !adds.length) { res.note = 'Nothing was different, so nothing was written.'; return res; }
+    adds.forEach(a => b.districts.push(a));
+    if (!real.length) return res;
     const id = 'P' + Date.now() + Math.floor(Math.random() * 90 + 10);
     this.log.push({ id, time: new Date().toISOString(), action: 'edit', date: '', note: body.note || '', status: 'applied', cells: real.map(c => ({ obj: c.obj, key: c.key, old: c.old, value: c.value, label: c.label })) });
     real.forEach(c => { c.obj[c.key] = c.value; });
@@ -1844,13 +1857,11 @@ function reportHub(D) {
 }
 
 /* ------------------------------------------------------------------ DISTRICT */
-const lagosRows = rows => rows.filter(r => /^Lagos Mainland\b/i.test(String(r.label || r.name || r.id || '')));
 function reportDistrict(D) {
   const t = sum(D.districts, 't'), y = sum(D.districts, 'y'), g = splitGroups(D.districts);
   const inner = '<div class="rp-kpis">' + rkpi(fmt(D.districts.length), 'Districts listed') + rkpi(fmt(t), 'Kinsmen placed in a district') + rkpi(sgn(t - y), 'Change vs yesterday', t - y >= 0 ? 'gain' : 'loss') +
     rkpi(fmt(g.gain.length) + ' / ' + fmt(g.loss.length), 'Districts up / down') + '</div>' +
     sec('All districts', 'ranked by change since yesterday', D.districts.length) + ystTable(D.districts, 'District', 'Mayor', r => r.label, r => r.mayor || '—') +
-    (lagosRows(D.districts).length ? sec('Lagos districts', 'Mainland North, Central and South · each with its own mayor', lagosRows(D.districts).length) + ystTable(lagosRows(D.districts), 'District', 'Mayor', r => r.label, r => r.mayor || '—') : '') +
     (D.notIn.has ? '<div class="rp-note"><b>Not in the district database: ' + fmt(D.notIn.t) + '</b> (yesterday ' + fmt(D.notIn.y) + '). These kinsmen attended Bethel but could not be matched to a registered member, so they are not counted under any district above.</div>' : '');
   return wrap('district', 'portrait', D.iso, 'Daily District Report', 'Bethel attendance · by state and country', inner);
 }
@@ -2018,11 +2029,7 @@ function reportMonthly(D, only) {
     return '<div style="' + (k ? 'break-before:page;' : '') + '">' + sec(x[0], 'month to date', rows.length) + table([
       { h: x[1], td: 'name', w: '84px' }, { h: esc(x[2]), td: 'sub' },
       { h: 'Baseline', cls: 'c', td: 'num', w: '62px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '78px' }, { h: 'Cumulative avg − baseline', cls: 'c', td: 'scorecell', w: '130px' }
-    ], rows.map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) +
-      (x[4] === 'districts' && lagosRows(rows).length ? sec('Lagos districts', 'Mainland North, Central and South · month to date', lagosRows(rows).length) + table([
-        { h: x[1], td: 'name', w: '84px' }, { h: esc(x[2]), td: 'sub' },
-        { h: 'Baseline', cls: 'c', td: 'num', w: '62px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '78px' }, { h: 'Cumulative avg − baseline', cls: 'c', td: 'scorecell', w: '130px' }
-      ], lagosRows(rows).map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) : '') + '</div>';
+    ], rows.map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) + '</div>';
   }).join('') : noData('Nothing to show here yet.')) + '<div class="rp-note">Cumulative average is the average attendance over the ' + M.days + ' day' + (M.days === 1 ? '' : 's') + ' recorded this month up to ' + esc(shortDate(D.iso)) + '. Score is cumulative average minus baseline: above zero means above baseline.' + (!only || only === 'districts' ? ' Districts have no baseline in the workbook, so only their cumulative average is shown.' : '') + '</div>';
   return wrap('monthly', 'portrait', D.iso, (part ? part.name : 'Monthly') + ' Report · ' + mname, part ? part.sub : 'Tribes, hubs, colonies and districts · cumulative average vs baseline', inner);
 }
@@ -2535,7 +2542,10 @@ function renderEdit() {
     h = '<p class="hint">Regent and associate update the colony dashboard and the colony mapping together.</p><table class="dt"><thead><tr><th>Colony</th><th>Regent</th><th>Associate</th><th>Admin team</th></tr></thead><tbody>' +
       b.colonies.map(c => { const r = splitRegent(c.regent), ad = strip(c.admin, /^ADMIN\s+/i), k = encodeURIComponent(c.name); return '<tr><td><b>' + esc(c.name) + '</b></td><td>' + inp('regent:' + k, r.regent, pv('regent:' + k, r.regent)) + '</td><td>' + inp('assoc:' + k, r.assoc, pv('assoc:' + k, r.assoc), 'none') + '</td><td>' + inp('admin:' + k, ad, pv('admin:' + k, ad)) + '</td></tr>'; }).join('') + '</tbody></table>';
   } else if (S.editTab === 'districts') {
-    h = '<table class="dt"><thead><tr><th>District</th><th>Mayor</th></tr></thead><tbody>' + b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => { const m = strip(d.mayor, /^MAYOR\s+/i), k = encodeURIComponent(d.name); return '<tr><td><b>' + esc(d.name) + '</b></td><td>' + inp('mayor:' + k, m, pv('mayor:' + k, m), 'type NOT ASSIGNED if none') + '</td></tr>'; }).join('') + '</tbody></table>';
+    const newRows = Object.keys(S.pend).filter(k => k.startsWith('newdist:')).map(k => { const nm = decodeURIComponent(k.slice(8)); return '<tr class="new-row"><td><b>' + esc(nm) + '</b> <span class="tag ok">new</span></td><td>' + inp(k, '§new', S.pend[k].val, 'Mayor (or leave as NOT ASSIGNED)') + '</td><td><button class="btn small ghost" type="button" data-nd-del="' + esc(k) + '">Remove</button></td></tr>'; }).join('');
+    h = '<p class="hint">Type over a district name to rename it. A new district gets its own row in the District DASH tab of the month, and the daily numbers are matched on the name, so use the exact name the report uses (for example <b>Lagos Mainland North District</b>).</p>' +
+      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 12px"><label class="f" style="margin:0">New district name<input type="text" id="ndName" placeholder="e.g. Lagos Mainland North District" style="min-width:260px"></label><label class="f" style="margin:0">Mayor (optional)<input type="text" id="ndMayor" placeholder="Name"></label><button class="btn small" type="button" id="ndAdd">+ Add district</button></div>' +
+      '<table class="dt"><thead><tr><th>District</th><th>Mayor</th><th></th></tr></thead><tbody>' + b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => { const m = strip(d.mayor, /^MAYOR\s+/i), k = encodeURIComponent(d.name); return '<tr><td>' + inp('dname:' + k, d.name, pv('dname:' + k, d.name), 'District name') + '</td><td>' + inp('mayor:' + k, m, pv('mayor:' + k, m), 'type NOT ASSIGNED if none') + '</td><td></td></tr>'; }).join('') + newRows + '</tbody></table>';
   } else if (S.editTab === 'hubmap') {
     const opts = sel => b.hubs.map(x => '<option value="' + x.n + '"' + (x.n === sel ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
     h = '<p class="hint">Move a tribe to another hub. Only future days use the new mapping; past days keep the numbers already in the workbook.</p><table class="dt"><thead><tr><th style="width:70px">Tribe</th><th>Chief</th><th style="width:220px">Hub</th></tr></thead><tbody>' +
@@ -2554,6 +2564,14 @@ function renderEdit() {
     if (v === String(o)) delete S.pend[k]; else S.pend[k] = { val: v };
     el.classList.toggle('dirty', S.pend[k] !== undefined); updatePendBar();
   }));
+  const ndAdd = body.querySelector('#ndAdd');
+  if (ndAdd) ndAdd.addEventListener('click', () => {
+    const nm = body.querySelector('#ndName').value.replace(/\s+/g, ' ').trim(), my = body.querySelector('#ndMayor').value.trim();
+    if (!nm) { toast('Type the new district name first.'); return; }
+    if (S.book.districts.some(d => normName(d.name) === normName(nm)) || S.pend['newdist:' + encodeURIComponent(nm)]) { toast('There is already a district with that name.'); return; }
+    S.pend['newdist:' + encodeURIComponent(nm)] = { val: my }; renderEdit();
+  });
+  body.querySelectorAll('[data-nd-del]').forEach(el => el.addEventListener('click', () => { delete S.pend[el.dataset.ndDel]; renderEdit(); }));
   body.querySelectorAll('[data-hd]').forEach(el => el.addEventListener('change', () => {
     const n = +el.dataset.hd; hubDeputySet(n, el.value); el.value = hubDeputyGet(n);
     toast('Hub ' + n + ' deputy / associate saved on this device ✓');
@@ -2576,6 +2594,8 @@ function pendToEdits() {
     }
     else if (type === 'admin') edits.push({ type: 'admin', colony: decodeURIComponent(id), name: val });
     else if (type === 'mayor') edits.push({ type: 'mayor', district: decodeURIComponent(id), name: val });
+    else if (type === 'dname') edits.push({ type: 'renameDistrict', district: decodeURIComponent(id), name: val });
+    else if (type === 'newdist') edits.push({ type: 'addDistrict', name: decodeURIComponent(id), mayor: val });
     else if (type === 'hubmap') edits.push({ type: 'hubMap', tribe: +id, hub: +val });
     else if (type === 'colmap') edits.push({ type: 'colonyMap', hub: +id, colony: val });
     else if (type === 'base') { const q = id.split(':'), lv = q[0]; edits.push({ type: 'baseline', level: lv, id: lv === 'colony' ? decodeURIComponent(q.slice(1).join(':')) : +q[1], value: val }); }
@@ -4090,6 +4110,8 @@ function describeEdit(e) {
     if (e.type === 'regent') { const c = b.colonies.find(x => x.name === e.colony), r = splitRegent(c && c.regent); return { what: e.colony + ' · regent & associate', old: nz(r.regent) + (r.assoc ? ' & ' + r.assoc : ''), val: nz(e.regent) + (e.associate ? ' & ' + e.associate : '') }; }
     if (e.type === 'admin') { const c = b.colonies.find(x => x.name === e.colony); return { what: e.colony + ' · admin team', old: nz(strip(c && c.admin, /^ADMIN\s+/i)), val: nz(e.name) }; }
     if (e.type === 'mayor') { const d = b.districts.find(x => x.name === e.district); return { what: e.district + ' · mayor', old: nz(strip(d && d.mayor, /^MAYOR\s+/i)), val: nz(e.name) }; }
+    if (e.type === 'renameDistrict') return { what: 'District name', old: e.district, val: nz(e.name) };
+    if (e.type === 'addDistrict') return { what: 'New district', old: 'none', val: e.name + (e.mayor ? ' · mayor ' + e.mayor : '') };
     if (e.type === 'hubMap') { const m = b.hubMap.find(x => x.tribe === e.tribe); return { what: 'Tribe ' + e.tribe + ' · hub', old: m ? 'Hub ' + m.hub : 'none', val: 'Hub ' + e.hub }; }
     if (e.type === 'colonyMap') { const m = b.colonyMap.find(x => x.hub === e.hub); return { what: 'Hub ' + e.hub + ' · colony', old: nz(m && m.colony), val: nz(e.colony) }; }
     if (e.type === 'baseline') {
