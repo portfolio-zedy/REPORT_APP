@@ -1844,11 +1844,13 @@ function reportHub(D) {
 }
 
 /* ------------------------------------------------------------------ DISTRICT */
+const lagosRows = rows => rows.filter(r => /^Lagos Mainland\b/i.test(String(r.label || r.name || r.id || '')));
 function reportDistrict(D) {
   const t = sum(D.districts, 't'), y = sum(D.districts, 'y'), g = splitGroups(D.districts);
   const inner = '<div class="rp-kpis">' + rkpi(fmt(D.districts.length), 'Districts listed') + rkpi(fmt(t), 'Kinsmen placed in a district') + rkpi(sgn(t - y), 'Change vs yesterday', t - y >= 0 ? 'gain' : 'loss') +
     rkpi(fmt(g.gain.length) + ' / ' + fmt(g.loss.length), 'Districts up / down') + '</div>' +
     sec('All districts', 'ranked by change since yesterday', D.districts.length) + ystTable(D.districts, 'District', 'Mayor', r => r.label, r => r.mayor || '—') +
+    (lagosRows(D.districts).length ? sec('Lagos districts', 'Mainland North, Central and South · each with its own mayor', lagosRows(D.districts).length) + ystTable(lagosRows(D.districts), 'District', 'Mayor', r => r.label, r => r.mayor || '—') : '') +
     (D.notIn.has ? '<div class="rp-note"><b>Not in the district database: ' + fmt(D.notIn.t) + '</b> (yesterday ' + fmt(D.notIn.y) + '). These kinsmen attended Bethel but could not be matched to a registered member, so they are not counted under any district above.</div>' : '');
   return wrap('district', 'portrait', D.iso, 'Daily District Report', 'Bethel attendance · by state and country', inner);
 }
@@ -2016,7 +2018,11 @@ function reportMonthly(D, only) {
     return '<div style="' + (k ? 'break-before:page;' : '') + '">' + sec(x[0], 'month to date', rows.length) + table([
       { h: x[1], td: 'name', w: '84px' }, { h: esc(x[2]), td: 'sub' },
       { h: 'Baseline', cls: 'c', td: 'num', w: '62px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '78px' }, { h: 'Cumulative avg − baseline', cls: 'c', td: 'scorecell', w: '130px' }
-    ], rows.map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) + '</div>';
+    ], rows.map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) +
+      (x[4] === 'districts' && lagosRows(rows).length ? sec('Lagos districts', 'Mainland North, Central and South · month to date', lagosRows(rows).length) + table([
+        { h: x[1], td: 'name', w: '84px' }, { h: esc(x[2]), td: 'sub' },
+        { h: 'Baseline', cls: 'c', td: 'num', w: '62px' }, { h: 'Cumulative avg', cls: 'c', td: 'num', w: '78px' }, { h: 'Cumulative avg − baseline', cls: 'c', td: 'scorecell', w: '130px' }
+      ], lagosRows(rows).map(r => [esc(r.id), esc(r.who), r.base === null ? '–' : fmt(r.base, 2), fmt(r.avg, 2), r.score === null ? '–' : pill(r.score)])) : '') + '</div>';
   }).join('') : noData('Nothing to show here yet.')) + '<div class="rp-note">Cumulative average is the average attendance over the ' + M.days + ' day' + (M.days === 1 ? '' : 's') + ' recorded this month up to ' + esc(shortDate(D.iso)) + '. Score is cumulative average minus baseline: above zero means above baseline.' + (!only || only === 'districts' ? ' Districts have no baseline in the workbook, so only their cumulative average is shown.' : '') + '</div>';
   return wrap('monthly', 'portrait', D.iso, (part ? part.name : 'Monthly') + ' Report · ' + mname, part ? part.sub : 'Tribes, hubs, colonies and districts · cumulative average vs baseline', inner);
 }
