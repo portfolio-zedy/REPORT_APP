@@ -832,6 +832,23 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 .auth-foot { margin-top: auto; padding-top: 18px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
 .auth-foot button { background: none; border: 0; color: var(--accent-ink); font-weight: 650; cursor: pointer; padding: 6px 0; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
 .auth-foot button[hidden] { display: none; }
+#authTabs { display: none !important; }
+.auth-alt { margin-top: auto; padding-top: 22px; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: #8a93a8; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 12px; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: #dfe3ee; }
+.auth-alt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-alt-btn { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #dfe3ee; background: #fff; color: var(--ink); cursor: pointer; font: inherit; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.auth-alt-btn:hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 6px 16px -8px rgba(20,30,70,.35); }
+.auth-alt-btn .ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; background: #eef1fa; font-size: 17px; }
+.auth-alt-btn b { display: block; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.auth-alt-btn small { display: block; font-size: 11.5px; color: #6b7388; margin-top: 2px; }
+.auth-alt-btn.dark { background: #1c2438; border-color: #1c2438; color: #fff; }
+.auth-alt-btn.dark .ic { background: rgba(255,255,255,.14); }
+.auth-alt-btn.dark small { color: #b9c1d6; }
+.auth-alt-btn[hidden] { display: none; }
+.auth-close { margin-top: 10px; background: none; border: 0; color: var(--accent-ink); font-weight: 650; cursor: pointer; text-decoration: underline; }
+.auth-close[hidden] { display: none; }
+@media (max-width: 480px) { .auth-alt-row { grid-template-columns: 1fr; } }
 .auth-check { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 13.5px; color: #3c455a; }
 .auth-check input { width: 18px; height: 18px; }
 #authPending { text-align: center; padding: 18px 4px 6px; }
@@ -852,6 +869,87 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   .auth-grid { grid-template-columns: 1fr; }
 }
 @media print { #authScreen { display: none !important; } }
+/* ================= 2027 dashboard look (screen only: exports and print are untouched) ================= */
+@media screen {
+  body.m3 main, body.m3 .page#page-dashboard { position: relative; }
+  body.m3 #page-dashboard::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(900px 520px at 88% -8%, rgba(245,150,60,.16), transparent 60%), radial-gradient(800px 560px at -6% 38%, rgba(86,100,220,.12), transparent 62%), radial-gradient(700px 420px at 70% 108%, rgba(200,40,30,.07), transparent 60%); }
+  /* heading */
+  body.m3 .dash-head { margin: 6px 0 22px; align-items: center; }
+  body.m3 .dash-head .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: #a85a1a; background: rgba(245,160,60,.14); padding: 6px 12px; border-radius: 999px; }
+  body.m3 .dash-head .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e8761a; box-shadow: 0 0 0 4px rgba(232,118,26,.2); }
+  body.m3 .dash-h { margin-top: 10px; font-size: clamp(30px, 4.6vw, 46px); font-weight: 800; letter-spacing: -.045em; background: linear-gradient(100deg, #161d33 30%, #b24a10 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  body.m3 .dash-actions .btn { border-radius: 999px; padding: 11px 20px; font-weight: 650; border: 1px solid rgba(24,34,70,.1); background: rgba(255,255,255,.75); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #2a3350; box-shadow: 0 1px 2px rgba(20,30,70,.05); transition: transform .18s, box-shadow .18s, background .18s; }
+  body.m3 .dash-actions .btn:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 12px 24px -12px rgba(40,50,120,.35); }
+  body.m3 .dash-actions .btn.accent { color: #fff; border: 0; background: linear-gradient(120deg, #e8761a, #c8281e); box-shadow: 0 14px 26px -12px rgba(200,40,30,.7); }
+  body.m3 .dash-actions .btn.accent:hover { box-shadow: 0 18px 32px -12px rgba(200,40,30,.8); background: linear-gradient(120deg, #f08225, #d12f23); }
+
+  /* stat cards: a 4 + 3 rhythm, tinted by meaning */
+  #dashBody .kpis { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  #dashBody .kpis .kpi { grid-column: span 3; }
+  #dashBody .kpis .kpi:nth-child(n+5) { grid-column: span 4; }
+  #dashBody .kpi { --tint: 99,102,241; border: 0; border-radius: 26px; padding: 14px; background: linear-gradient(160deg, rgba(var(--tint), .13), rgba(var(--tint), .03) 55%), #fff; box-shadow: 0 1px 2px rgba(20,30,70,.05), 0 18px 36px -24px rgba(var(--tint), .55); position: relative; overflow: hidden; }
+  #dashBody .kpi::before { content: ""; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--tint), .22), transparent 70%); pointer-events: none; }
+  #dashBody .kpi:has(.k-ic.g) { --tint: 22,163,106; } #dashBody .kpi:has(.k-ic.a) { --tint: 232,140,24; } #dashBody .kpi:has(.k-ic.p) { --tint: 139,80,226; } #dashBody .kpi:has(.k-ic.r) { --tint: 226,66,52; }
+  #dashBody .kpi:hover { transform: translateY(-4px); box-shadow: 0 1px 2px rgba(20,30,70,.05), 0 28px 44px -22px rgba(var(--tint), .7); }
+  #dashBody .kpi .k-thumb { height: 70px; border: 0; border-radius: 18px; background: rgba(255,255,255,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgba(var(--tint), .14); }
+  #dashBody .kpi .k-body { padding: 14px 6px 4px; position: relative; }
+  #dashBody .kpi .k-lab { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5a6480; }
+  #dashBody .kpi .k-ic { width: 34px; height: 34px; border-radius: 12px; background: rgba(var(--tint), .16); color: rgb(var(--tint)); }
+  #dashBody .kpi .k-val { font-size: clamp(34px, 3.4vw, 46px); font-weight: 800; letter-spacing: -.05em; margin: 12px 0 10px; color: #141a30; }
+  #dashBody .kpi .k-foot { font-size: 12.5px; }
+  #dashBody .kpi::after { left: 22px; right: 22px; height: 4px; border-radius: 4px 4px 0 0; }
+  #dashBody .pill { border-radius: 999px; padding: 4px 10px; }
+
+  /* hero */
+  #dashBody .hero.live { border-radius: 32px; box-shadow: 0 40px 70px -36px rgba(160,50,10,.7), 0 2px 0 rgba(255,255,255,.08) inset; min-height: 0; }
+  #dashBody .hero.live .hero-in { padding: 32px 34px 30px; }
+  #dashBody .hero.live .chart { max-width: none; margin: 16px 0 18px; border-radius: 22px; padding: 12px 12px 2px; background: linear-gradient(180deg, rgba(28,7,4,.5), rgba(28,7,4,.32)); }
+  #dashBody .hero.live .callouts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  #dashBody .hero.live .callout { border-radius: 20px; padding: 16px 18px; background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); }
+  #dashBody .hero.live .callout .cv { font-size: 22px; font-weight: 780; letter-spacing: -.03em; }
+  #dashBody .hero-chips span { padding: 7px 14px; }
+
+  /* cards below */
+  #dashBody > .card, #dashBody .dash-two > .card { border: 0; border-radius: 28px; padding: 24px 26px; background: #fff; box-shadow: 0 1px 2px rgba(20,30,70,.05), 0 24px 44px -30px rgba(40,50,120,.4); }
+  #dashBody .card h3 { font-size: 18px; font-weight: 780; letter-spacing: -.03em; display: flex; align-items: center; gap: 10px; }
+  #dashBody .card h3::before { content: ""; width: 5px; height: 20px; border-radius: 4px; background: linear-gradient(180deg, #f5b82e, #c8281e); }
+  #dashBody .vb-row { margin: 16px 0; }
+  #dashBody .vb-top b { font-size: 14.5px; font-weight: 700; }
+  #dashBody .vb-bar { height: 12px; border-radius: 12px; background: #eef0f8; margin-top: 8px; overflow: visible; }
+  #dashBody .vb-bar i { border-radius: 12px; box-shadow: 0 6px 14px -6px rgba(31,157,107,.7); }
+  #dashBody .vb-bar u { top: -4px; bottom: -4px; width: 3px; background: #161d33; opacity: .7; }
+  #dashBody .vb-rank { padding: 13px 10px; margin: 0 -10px; border: 0; border-radius: 16px; transition: background .15s; }
+  #dashBody .vb-rank:hover { background: #f6f6fd; }
+  #dashBody .vb-rank .n { width: 32px; height: 32px; border-radius: 12px; font-size: 13.5px; color: #fff; background: linear-gradient(140deg, #6574f0, #4355b9); box-shadow: 0 8px 14px -8px rgba(67,85,185,.9); }
+  #dashBody .vb-rank:nth-child(2) .n { background: linear-gradient(140deg, #f5b82e, #e8761a); box-shadow: 0 8px 14px -8px rgba(232,118,26,.9); }
+  #dashBody .rq-mini { padding: 13px 10px; margin: 0 -10px; border: 0; border-radius: 16px; transition: background .15s; }
+  #dashBody .rq-mini:hover { background: #f6f6fd; }
+  #dashBody .rq-mini .av { background: linear-gradient(140deg, #f5b82e, #e8761a); color: #fff; }
+  #dashBody .dash-two { gap: 20px; }
+  #dashBody .dash-two.eq { margin-top: 20px; }
+  #dashBody > .card.fade-in:not(.hero) { margin-bottom: 20px; }
+}
+@media screen and (max-width: 1100px) {
+  #dashBody .kpis .kpi, #dashBody .kpis .kpi:nth-child(n+5) { grid-column: span 4; }
+  #dashBody .kpis .kpi:nth-child(n+4) { grid-column: span 4; }
+  #dashBody .hero.live .callouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 700px) {
+  #dashBody .kpis { gap: 10px; }
+  #dashBody .kpis .kpi, #dashBody .kpis .kpi:nth-child(n+4), #dashBody .kpis .kpi:nth-child(n+5) { grid-column: span 6; }
+  #dashBody .kpis .kpi:last-child:nth-child(odd) { grid-column: span 12; }
+  #dashBody .kpi { border-radius: 22px; padding: 10px; }
+  #dashBody .kpi .k-thumb { height: 56px; }
+  #dashBody .hero.live { border-radius: 26px; } #dashBody .hero.live .hero-in { padding: 22px 18px; }
+  #dashBody .hero.live .callouts { grid-template-columns: 1fr 1fr; gap: 10px; }
+  #dashBody > .card, #dashBody .dash-two > .card { border-radius: 22px; padding: 18px 16px; }
+  body.m3 .dash-actions .btn { padding: 9px 14px; font-size: 13px; }
+}
+@media screen and (max-width: 700px) {
+  #dashBody .vb-top { flex-wrap: wrap; row-gap: 2px; } #dashBody .vb-top span { white-space: normal; }
+}
+@media screen { #dashBody .dash-two > .card div[style*="4f5bd5"] { background: linear-gradient(90deg, #f5b82e, #e8761a 60%, #c8281e) !important; height: 100% !important; box-shadow: 0 6px 14px -6px rgba(232,118,26,.7); } }
 </style>
 </head>
 <body>
@@ -906,7 +1004,15 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
       </form>
       <div id="authPending" hidden><div class="big">✓</div><h3>Request sent</h3><p><b id="pendName">Your</b>, the central admin has your request. You will be able to sign in as soon as it is approved.</p><button class="auth-btn" id="pendBack" type="button" style="max-width:280px">Back to sign in</button></div>
       <div class="auth-msg" id="authMsg" role="alert"></div>
-      <div class="auth-foot"><button type="button" id="authCentral">Central admin login</button><button type="button" id="authPreviewClose" hidden>Close preview</button></div>
+      <div class="auth-alt" id="authAlt">
+        <div class="auth-or"><span>or</span></div>
+        <div class="auth-alt-row">
+          <button type="button" class="auth-alt-btn" id="authGoSignin" hidden><span class="ic" aria-hidden="true">←</span><span><b>Back to sign in</b><small>Use your email and password</small></span></button>
+          <button type="button" class="auth-alt-btn" id="authGoSignup"><span class="ic" aria-hidden="true">＋</span><span><b>Create account</b><small>Request admin access</small></span></button>
+          <button type="button" class="auth-alt-btn dark" id="authCentral"><span class="ic" aria-hidden="true">🔒</span><span><b>Central admin</b><small>Passcode login</small></span></button>
+        </div>
+        <button type="button" id="authPreviewClose" class="auth-close" hidden>Close preview</button>
+      </div>
     </section>
   </div>
 </div>
@@ -1409,7 +1515,7 @@ const Mock = {
     res.logId = id; res.written = c.cells.length; return res;
   },
   edit(body) {
-    const b = this.book, ch = [], adds = [];
+    const b = this.book, ch = [], adds = [], clanAdds = [];
     const set = (sheet, label, obj, key, value) => ch.push({ sheet, label, obj, key, old: obj[key], value });
     const caps = s => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
     (body.edits || []).forEach(e => {
@@ -1428,6 +1534,12 @@ const Mock = {
         const nn = String(e.name || '').replace(/\s+/g, ' ').trim(); if (!nn) throw new Error('A district name is required.');
         if (b.districts.some(x => normName(x.name) === normName(nn)) || adds.some(x => normName(x.name) === normName(nn))) throw new Error('There is already a district called "' + nn + '".');
         adds.push({ name: nn, mayor: e.mayor ? 'MAYOR ' + caps(e.mayor).replace(/^MAYOR\s+/, '') : 'NOT ASSIGNED', baseline: null, vals: b.dates.map(() => null) });
+      }
+      else if (e.type === 'steward') { const c = (b.clans || []).find(x => x.n === +e.clan); if (!c) throw new Error('Clan ' + e.clan + ' was not found.'); const sv = caps(e.name).replace(/^STEWARDS?\s+/, ''); set('Month sheet', 'Clan ' + c.n + ' steward', c, 'lead', sv ? 'STEWARD ' + sv : ''); }
+      else if (e.type === 'addClan') {
+        const n = parseInt(e.clan, 10); if (!(n >= 1 && n <= 99)) throw new Error('A clan number from 1 to 99 is required.');
+        if ((b.clans || []).some(x => x.n === n) || clanAdds.some(x => x.n === n)) throw new Error('Clan ' + n + ' already has a row.');
+        const sv = caps(e.name).replace(/^STEWARDS?\s+/, ''); clanAdds.push({ n, name: 'Clan ' + n, lead: sv ? 'STEWARD ' + sv : '', baseline: null, vals: b.dates.map(() => null) });
       }
       else if (e.type === 'hubMap') {
         let m = b.hubMap.find(x => x.tribe === +e.tribe); const vet = (b.hubMap.find(x => x.hub === +e.hub) || {}).veteran || '';
@@ -1449,9 +1561,11 @@ const Mock = {
     const real = ch.filter(c => c.key !== '__add' && String(c.old) !== String(c.value));
     const res = { dryRun: !!body.dryRun, count: real.length, changes: real.map(c => ({ sheet: c.sheet, label: c.label, old: c.old === undefined ? '' : c.old, value: c.value })) };
     adds.forEach(a => { res.changes.push({ sheet: 'District DASH', label: 'New district (row added under the last district)', old: '', value: a.name + ' · ' + a.mayor }); res.count++; });
+    clanAdds.forEach(a => { res.changes.push({ sheet: 'Month sheet', label: 'New clan row (put in clan order)', old: '', value: 'Clan ' + a.n + (a.lead ? ' · ' + a.lead : '') }); res.count++; });
     if (body.dryRun) { ch.filter(c => c.key === '__add').forEach(c => { const arr = c.sheet === 'Hub_Mapping' ? b.hubMap : b.colonyMap; arr.splice(arr.indexOf(c.obj), 1); }); return res; }
-    if (!real.length && !adds.length) { res.note = 'Nothing was different, so nothing was written.'; return res; }
+    if (!real.length && !adds.length && !clanAdds.length) { res.note = 'Nothing was different, so nothing was written.'; return res; }
     adds.forEach(a => b.districts.push(a));
+    clanAdds.forEach(a => { b.clans = b.clans || []; b.clans.push(a); b.clans.sort((x, y) => x.n - y.n); });
     if (!real.length) return res;
     const id = 'P' + Date.now() + Math.floor(Math.random() * 90 + 10);
     this.log.push({ id, time: new Date().toISOString(), action: 'edit', date: '', note: body.note || '', status: 'applied', cells: real.map(c => ({ obj: c.obj, key: c.key, old: c.old, value: c.value, label: c.label })) });
@@ -2554,7 +2668,7 @@ async function undoEntry(id, afterSend) {
 }
 
 /* ---------------------------------------------------------------- EDIT */
-const EDIT_TABS = [['tribes', 'Tribes · chief &amp; deputy'], ['hubs', 'Hubs · veteran &amp; deputy'], ['colonies', 'Colonies · regent &amp; admin'], ['salary', 'Admin salary'], ['districts', 'Districts · mayor'], ['hubmap', 'Hub mapping'], ['colmap', 'Colony mapping'], ['baseline', 'Baselines'], ['averages', 'Averages'], ['master', 'Master database'], ['month', 'New month &amp; set-up'], ['history', 'History &amp; undo']];
+const EDIT_TABS = [['tribes', 'Tribes · chief &amp; deputy'], ['hubs', 'Hubs · veteran &amp; deputy'], ['colonies', 'Colonies · regent &amp; admin'], ['salary', 'Admin salary'], ['districts', 'Districts · mayor'], ['clans', 'Clans · steward'], ['hubmap', 'Hub mapping'], ['colmap', 'Colony mapping'], ['baseline', 'Baselines'], ['averages', 'Averages'], ['master', 'Master database'], ['month', 'New month &amp; set-up'], ['history', 'History &amp; undo']];
 const strip = (s, re) => String(s || '').replace(re, '').trim();
 function splitRegent(s) { const m = /^RGT\.?\s+(.*?)(?:\s*&\s*ASSOCIATE\s+(.*))?$/i.exec(String(s || '').trim()); return m ? { regent: m[1] || '', assoc: m[2] || '' } : { regent: String(s || ''), assoc: '' }; }
 
@@ -2583,6 +2697,13 @@ function renderEdit() {
     h = '<p class="hint">Type over a district name to rename it. A new district gets its own row in the District DASH tab of the month, and the daily numbers are matched on the name, so use the exact name the report uses (for example <b>Lagos Mainland North District</b>).</p>' +
       '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 12px"><label class="f" style="margin:0">New district name<input type="text" id="ndName" placeholder="e.g. Lagos Mainland North District" style="min-width:260px"></label><label class="f" style="margin:0">Mayor (optional)<input type="text" id="ndMayor" placeholder="Name"></label><button class="btn small" type="button" id="ndAdd">+ Add district</button></div>' +
       '<table class="dt"><thead><tr><th>District</th><th>Mayor</th><th></th></tr></thead><tbody>' + b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => { const m = strip(d.mayor, /^MAYOR\s+/i), k = encodeURIComponent(d.name); return '<tr><td>' + inp('dname:' + k, d.name, pv('dname:' + k, d.name), 'District name') + '</td><td>' + inp('mayor:' + k, m, pv('mayor:' + k, m), 'type NOT ASSIGNED if none') + '</td><td></td></tr>'; }).join('') + newRows + '</tbody></table>';
+  } else if (S.editTab === 'clans') {
+    const newC = Object.keys(S.pend).filter(k => k.startsWith('newclan:')).map(k => { const n = k.slice(8); return '<tr class="new-row"><td><b>Clan ' + esc(n) + '</b> <span class="tag ok">new</span></td><td>' + inp(k, '§new', S.pend[k].val, 'Steward(s)') + '</td><td><button class="btn small ghost" type="button" data-nc-del="' + esc(k) + '">Remove</button></td></tr>'; }).join('');
+    const cl = (b.clans || []).slice().sort((x, y) => x.n - y.n);
+    h = '<p class="hint">Each clan has its own row in the month sheet, with the steward(s) beside it. Type over a steward to change it, or write two as <b>Name &amp; Name</b>. A new clan is placed in clan order, and the daily clan numbers fill it from then on. Clans not listed here get a row automatically the first day somebody is tagged to them.</p>' +
+      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 12px"><label class="f" style="margin:0">Clan number<input type="number" min="1" max="99" id="ncNum" placeholder="e.g. 12" style="width:110px"></label><label class="f" style="margin:0">Steward(s) (optional)<input type="text" id="ncSteward" placeholder="Name" style="min-width:240px"></label><button class="btn small" type="button" id="ncAdd">+ Add clan</button></div>' +
+      '<table class="dt"><thead><tr><th style="width:110px">Clan</th><th>Clan steward(s)</th><th></th></tr></thead><tbody>' + cl.map(c => { const s = strip(c.lead, /^STEWARDS?\s+/i); return '<tr><td><b>Clan ' + c.n + '</b></td><td>' + inp('steward:' + c.n, s, pv('steward:' + c.n, s), 'none yet') + '</td><td></td></tr>'; }).join('') + newC + '</tbody></table>' +
+      (cl.length || newC ? '' : '<p class="hint">No clan rows in this month yet. Add the clans you have so far, or leave it and each clan gets its row on the first day it has people.</p>');
   } else if (S.editTab === 'hubmap') {
     const opts = sel => b.hubs.map(x => '<option value="' + x.n + '"' + (x.n === sel ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
     h = '<p class="hint">Move a tribe to another hub. Only future days use the new mapping; past days keep the numbers already in the workbook.</p><table class="dt"><thead><tr><th style="width:70px">Tribe</th><th>Chief</th><th style="width:220px">Hub</th></tr></thead><tbody>' +
@@ -2608,6 +2729,14 @@ function renderEdit() {
     if (S.book.districts.some(d => normName(d.name) === normName(nm)) || S.pend['newdist:' + encodeURIComponent(nm)]) { toast('There is already a district with that name.'); return; }
     S.pend['newdist:' + encodeURIComponent(nm)] = { val: my }; renderEdit();
   });
+  const ncAdd = body.querySelector('#ncAdd');
+  if (ncAdd) ncAdd.addEventListener('click', () => {
+    const n = parseInt(body.querySelector('#ncNum').value, 10), sv = body.querySelector('#ncSteward').value.replace(/\s+/g, ' ').trim();
+    if (!(n >= 1 && n <= 99)) { toast('Type a clan number from 1 to 99.'); return; }
+    if ((S.book.clans || []).some(c => c.n === n) || S.pend['newclan:' + n]) { toast('Clan ' + n + ' already has a row.'); return; }
+    S.pend['newclan:' + n] = { val: sv }; renderEdit();
+  });
+  body.querySelectorAll('[data-nc-del]').forEach(el => el.addEventListener('click', () => { delete S.pend[el.dataset.ncDel]; renderEdit(); }));
   body.querySelectorAll('[data-nd-del]').forEach(el => el.addEventListener('click', () => { delete S.pend[el.dataset.ndDel]; renderEdit(); }));
   body.querySelectorAll('[data-hd]').forEach(el => el.addEventListener('change', () => {
     const n = +el.dataset.hd; hubDeputySet(n, el.value); el.value = hubDeputyGet(n);
@@ -2633,6 +2762,8 @@ function pendToEdits() {
     else if (type === 'mayor') edits.push({ type: 'mayor', district: decodeURIComponent(id), name: val });
     else if (type === 'dname') edits.push({ type: 'renameDistrict', district: decodeURIComponent(id), name: val });
     else if (type === 'newdist') edits.push({ type: 'addDistrict', name: decodeURIComponent(id), mayor: val });
+    else if (type === 'steward') edits.push({ type: 'steward', clan: +id, name: val === 'none' ? '' : val });
+    else if (type === 'newclan') edits.push({ type: 'addClan', clan: +id, name: val });
     else if (type === 'hubmap') edits.push({ type: 'hubMap', tribe: +id, hub: +val });
     else if (type === 'colmap') edits.push({ type: 'colonyMap', hub: +id, colony: val });
     else if (type === 'base') { const q = id.split(':'), lv = q[0]; edits.push({ type: 'baseline', level: lv, id: lv === 'colony' ? decodeURIComponent(q.slice(1).join(':')) : +q[1], value: val }); }
@@ -3662,18 +3793,56 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  /* ---- service worker (needs https or localhost) ---- */
+  /* ---- service worker + forced updates (needs https or localhost) ---- */
+  const APP_VERSION = 'lbd-v54';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
+    let updating = false;
+    const quietSignOut = async () => {          // same clean-up as Sign out, without the question
+      try { const live = !S.settings.practice; try { await Engine.call('signout'); } catch (e) {} const p = activeProfile(); if (live && p) forgetKey('eng:' + p.id); if (S.settings.practice) Mock.session = null; } catch (e) {}
+      try { localStorage.removeItem(roleCacheKey()); } catch (e) {}
+    };
+    const applyUpdate = async v => {
+      if (updating) return; updating = true;
+      let tried = ''; try { tried = sessionStorage.getItem('lbd_upd') || ''; } catch (e) {}
+      if (tried === v) { updating = false; return; }               // already tried once for this version: never loop
+      try { sessionStorage.setItem('lbd_upd', v); localStorage.setItem('lbd_just_updated', v); } catch (e) {}
+      const ov = document.createElement('div');
+      ov.setAttribute('style', 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 600px at 70% 0%,#8a3208,#2a0d06 70%);color:#fff;font-family:Roboto,system-ui,sans-serif;text-align:center');
+      ov.innerHTML = '<div style="max-width:340px"><div style="width:54px;height:54px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#ffc43c;animation:lbdspin 1s linear infinite"></div><div style="font-size:21px;font-weight:700;letter-spacing:-.02em">Updating to the latest version…</div><div style="margin-top:8px;font-size:14px;opacity:.82">This takes a few seconds. You will be asked to sign in again.</div></div><style>@keyframes lbdspin{to{transform:rotate(360deg)}}</style>';
+      document.body.appendChild(ov);
+      try { await new Promise(r => setTimeout(r, 1800)); } catch (e) {}
+      await quietSignOut();
+      try { await Promise.all(['./', 'index.html'].map(u => fetch(u, { cache: 'reload' }).catch(() => null))); } catch (e) {}
+      try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch (e) {}
+      try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+      location.reload();
+    };
+    const checkVersion = async () => {
+      if (updating || !navigator.onLine) return;
+      try {
+        const t = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
+        const m = /VERSION\s*=\s*'([^']+)'/.exec(t);
+        if (m && m[1] !== APP_VERSION) applyUpdate(m[1]);
+      } catch (e) {}
+    };
     navigator.serviceWorker.register('sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
         const w = reg.installing; if (!w) return;
-        w.addEventListener('statechange', () => {
-          if (w.state === 'installed' && navigator.serviceWorker.controller) {
-            try { toast('Update ready. Close and reopen the app to use it.', 6000); } catch (e) {}
-          }
-        });
+        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) checkVersion(); });
       });
+      try { reg.update().catch(() => {}); } catch (e) {}
     }).catch(() => {});
+    setTimeout(checkVersion, 2500);
+    setInterval(checkVersion, 150000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+    window.addEventListener('focus', checkVersion);
+    /* after an update: say why the sign-in page is showing */
+    setTimeout(() => {
+      let j = ''; try { j = localStorage.getItem('lbd_just_updated') || ''; localStorage.removeItem('lbd_just_updated'); } catch (e) {}
+      if (!j) return;
+      const on = document.getElementById('authScreen') && document.getElementById('authScreen').classList.contains('on');
+      if (on) authMsg('The app was updated to the newest version. Please sign in again.', 'ok'); else toast('Updated to the newest version.', 5000);
+    }, 2500);
   }
 })();
 </script>
@@ -3973,7 +4142,7 @@ document.getElementById('btnCsvTest').addEventListener('click', async () => {
 /* =====================================================================
    V2: shell (collapsible sidebar), dashboard, roles, update requests
    ===================================================================== */
-const ADMIN_EDIT = ['tribes', 'hubs', 'colonies', 'districts', 'hubmap', 'colmap', 'baseline'];
+const ADMIN_EDIT = ['tribes', 'hubs', 'colonies', 'districts', 'clans', 'hubmap', 'colmap', 'baseline'];
 const isAdminRole = () => S.role === 'admin';
 const SVG = (d, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const K_ICON = {
@@ -4149,6 +4318,8 @@ function describeEdit(e) {
     if (e.type === 'mayor') { const d = b.districts.find(x => x.name === e.district); return { what: e.district + ' · mayor', old: nz(strip(d && d.mayor, /^MAYOR\s+/i)), val: nz(e.name) }; }
     if (e.type === 'renameDistrict') return { what: 'District name', old: e.district, val: nz(e.name) };
     if (e.type === 'addDistrict') return { what: 'New district', old: 'none', val: e.name + (e.mayor ? ' · mayor ' + e.mayor : '') };
+    if (e.type === 'steward') { const c = (b.clans || []).find(x => x.n === e.clan); return { what: 'Clan ' + e.clan + ' · steward', old: nz(strip(c && c.lead, /^STEWARDS?\s+/i)), val: nz(e.name) }; }
+    if (e.type === 'addClan') return { what: 'New clan', old: 'none', val: 'Clan ' + e.clan + (e.name ? ' · steward ' + e.name : '') };
     if (e.type === 'hubMap') { const m = b.hubMap.find(x => x.tribe === e.tribe); return { what: 'Tribe ' + e.tribe + ' · hub', old: m ? 'Hub ' + m.hub : 'none', val: 'Hub ' + e.hub }; }
     if (e.type === 'colonyMap') { const m = b.colonyMap.find(x => x.hub === e.hub); return { what: 'Hub ' + e.hub + ' · colony', old: nz(m && m.colony), val: nz(e.colony) }; }
     if (e.type === 'baseline') {
@@ -4575,14 +4746,15 @@ function authMsg(t, cls) { const m = $v('authMsg'); m.textContent = t || ''; m.c
 function setAuthTab(tab) {
   A.tab = tab; $v('authTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.at === tab));
   $v('formSignin').hidden = tab !== 'signin'; $v('formSignup').hidden = tab !== 'signup'; $v('formCentral').hidden = tab !== 'central'; $v('authPending').hidden = true; authMsg('');
+  $v('authGoSignin').hidden = tab === 'signin'; $v('authGoSignup').hidden = tab === 'signup'; $v('authCentral').hidden = tab === 'central';
 }
 function showAuth(tab, msg, cls) {
   const url = authUrl(); $v('authLogo').src = LOGO;
   $v('authScreen').classList.add('on'); setAuthTab(tab || 'signin'); if (msg) authMsg(msg, cls);
   const live = !(S.settings.practice && !A.url);
   $v('authUrlBox').hidden = !live || !!url; $v('authUrl').value = url;
-  $v('authHost').hidden = !(live && url) && live; $v('authHost').textContent = !live ? 'Practice mode (made-up data). Demo admin login: admin@lbd.test / demo1234. Any passcode works for the central admin.' : (url ? 'Workbook: …' + url.slice(-14) + '. Only continue if the central admin sent you this link.' : '');
-  $v('authPreviewClose').hidden = true; $v('authCentral').hidden = false;
+  $v('authHost').hidden = !(live && url) && live; $v('authHost').textContent = !live ? '' : (url ? 'Workbook: …' + url.slice(-14) + '. Only continue if the central admin sent you this link.' : ''); if (!$v('authHost').textContent) $v('authHost').hidden = true;
+  $v('authPreviewClose').hidden = true; $v('authCentral').hidden = A.tab === 'central';
   document.getElementById('authTabs').style.display = '';
   setTimeout(() => { try { (A.tab === 'signin' ? $v('siEmail') : A.tab === 'central' ? $v('cePass') : $v('suName')).focus(); } catch (e) {} }, 100);
 }
@@ -4643,6 +4815,8 @@ $v('formSignup').addEventListener('submit', async e => {
 });
 $v('pendBack').addEventListener('click', () => setAuthTab('signin'));
 $v('authCentral').addEventListener('click', () => setAuthTab('central'));
+$v('authGoSignup').addEventListener('click', () => setAuthTab('signup'));
+$v('authGoSignin').addEventListener('click', () => setAuthTab('signin'));
 $v('formCentral').addEventListener('submit', async e => {
   e.preventDefault(); authMsg(''); const btn = $v('ceGo'), pass = $v('cePass').value, practice = S.settings.practice && !A.url;
   const enter = async who => { $v('cePass').value = ''; A.skip = true; A.url = ''; S.role = 'central'; S.who = who || ''; S.area = ''; S.book = null; S.reqs = null; hideAuth(); renderStatus(); applyRole(); go('dashboard'); await refreshBook(); await refreshRequests(true); toast('Signed in as central admin'); if (!practice && S.settings.dbUrl && getKey('db') && !S.roster) loadRoster(); };
