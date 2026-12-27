@@ -1990,20 +1990,12 @@ function reportHub(D) {
 }
 
 /* ------------------------------------------------------------------ CLANS */
-function clanByAdmin(rows) {      // roll the clans up under the admin in charge of them
-  const g = {}; rows.forEach(r => { const k = (r.admin || '').replace(/^ADMIN\s+/i, '').trim() || 'No admin in charge yet'; (g[k] = g[k] || { k, clans: [], t: 0, y: 0 }); g[k].clans.push(r.n); g[k].t += r.t; g[k].y += r.y; });
-  const list = Object.values(g).sort((a, b) => (b.t - b.y) - (a.t - a.y) || b.t - a.t);
-  if (list.length < 2 && !(list[0] && list[0].k !== 'No admin in charge yet')) return '';
-  return sec('By admin in charge', 'clans grouped under the admin who looks after them', list.length) +
-    table([{ h: 'Admin in charge', td: 'name' }, { h: 'Clans', td: 'sub' }, { h: 'Yesterday', cls: 'c', td: 'num', w: '58px' }, { h: 'Today', cls: 'c', td: 'num', w: '58px' }, { h: 'Change', cls: 'c', td: 'num', w: '58px' }],
-      list.map(x => [esc(x.k), esc(x.clans.sort((a, b) => a - b).join(', ')), fmt(x.y), '<b>' + fmt(x.t) + '</b>', sgn(x.t - x.y)]));
-}
 function reportClan(D) {
   const rows = D.clans || [], t = sum(rows, 't'), y = sum(rows, 'y'), g = splitGroups(rows);
   const inner = '<div class="rp-kpis">' + rkpi(fmt(rows.length), 'Clans listed') + rkpi(fmt(t), 'Qualified in a clan today') + rkpi(sgn(t - y), D.vsBase ? 'Change vs baseline' : 'Change vs yesterday', t - y >= 0 ? 'gain' : 'loss') +
     rkpi(fmt(g.gain.length) + ' / ' + fmt(g.loss.length), 'Clans up / down') + '</div>' +
     sec('All clans', D.vsBase ? 'ranked by change since baseline' : 'ranked by change since yesterday', rows.length) +
-    (rows.length ? ystTable(rows.slice().sort((a, b) => (b.score - a.score) || (a.n - b.n)), 'Clan', 'Steward · admin in charge', r => r.label, r => (r.lead ? r.lead.replace(/^STEWARDS?\s+/i, '') : 'no steward yet') + (r.admin ? ' · ' + r.admin.replace(/^ADMIN\s+/i, '') : '')) : noData('No clan numbers have been saved for this day yet. Process the day\'s Zoom file and send it to the workbook first.')) + clanByAdmin(rows) +
+    (rows.length ? ystTable(rows.slice().sort((a, b) => (b.score - a.score) || (a.n - b.n)), 'Clan', 'Steward', r => r.label, r => r.lead ? r.lead.replace(/^STEWARDS?\s+/i, '') : 'no steward yet') : noData('No clan numbers have been saved for this day yet. Process the day\'s Zoom file and send it to the workbook first.')) +
     '<div class="rp-note">A person counts in a clan when the clan tag is in their Zoom name (for example CL26 or Clan 28) and they stayed for the qualifying minutes. Clans have no baseline yet, so this report compares today with yesterday.</div>';
   return wrap('clan', 'portrait', D.iso, 'Daily Clan Report', 'Bethel attendance · by clan', inner);
 }
@@ -3831,7 +3823,7 @@ $('ckDriveOpen').onclick = async () => {
   });
 
   /* ---- service worker + forced updates (needs https or localhost) ---- */
-  const APP_VERSION = 'lbd-v55';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
+  const APP_VERSION = 'lbd-v56';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {          // same clean-up as Sign out, without the question
