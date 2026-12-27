@@ -2031,6 +2031,14 @@ function reportColony(D) {
 }
 
 /* ------------------------------------------------------------------ LEAGUE */
+function clanFive(D) {        // League report: five best and five least clans, right after the districts
+  const rows = (D.clans || []).slice().sort((a, b) => (b.score - a.score) || (b.t - a.t) || (a.n - b.n));
+  if (!rows.length) return '';
+  const who = r => r.lead ? (/^STEWARD/i.test(r.lead) ? r.lead : 'STEWARD ' + r.lead) : 'no steward yet';
+  const note = D.vsBase ? 'change since baseline (clans have no baseline yet)' : 'change since yesterday (clans have no baseline yet)';
+  return sec('Clans', 'five best · ' + note) + ystTable(rows.slice(0, 5), 'Clan', 'Clan steward', r => r.label, who) +
+    sec('Clans', 'five least · change since ' + (D.vsBase ? 'baseline' : 'yesterday')) + ystTable(rows.slice().sort((a, b) => (a.score - b.score) || (a.t - b.t) || (a.n - b.n)).slice(0, 5), 'Clan', 'Clan steward', r => r.label, who);
+}
 function reportLeague(D) {
   const cols = D.colonies.filter(c => c.has).sort(rankOv);
   const five = (rows, best) => { const s = rows.slice().sort(rankOv); return best ? s.slice(0, 5) : s.slice(-5); };
@@ -2038,6 +2046,7 @@ function reportLeague(D) {
   const inner = sec('Colonies', 'ranked by cumulative average minus baseline') + ovTable(cols, 'Colony', 'Regent & associate', c => c.name, c => c.regent) +
     sec('Districts', 'five best · change since yesterday (districts have no baseline)') + ystTable(fiveDay(D.districts, true), 'District', 'Mayor', r => r.label, r => r.mayor || '—') +
     sec('Districts', 'five least · change since yesterday') + ystTable(fiveDay(D.districts, false), 'District', 'Mayor', r => r.label, r => r.mayor || '—') +
+    clanFive(D) +
     sec('Hubs', 'five best · cumulative average minus baseline') + ovTable(five(D.hubs, true), 'Hub', 'Veteran', r => r.label, r => r.veteran) +
     sec('Hubs', 'five least · cumulative average minus baseline') + ovTable(five(D.hubs, false), 'Hub', 'Veteran', r => r.label, r => r.veteran) +
     sec('Tribes', 'five best · cumulative average minus baseline') + ovTable(five(D.tribes, true), 'Tribe', 'Chief & associate', r => r.label, tribeWho) +
@@ -3840,7 +3849,7 @@ $('ckDriveOpen').onclick = async () => {
   });
 
   /* ---- service worker + forced updates (needs https or localhost) ---- */
-  const APP_VERSION = 'lbd-v57';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
+  const APP_VERSION = 'lbd-v58';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {          // same clean-up as Sign out, without the question
