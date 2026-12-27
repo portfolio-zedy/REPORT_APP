@@ -1,6 +1,6 @@
 /* LBD Daily Report Tool: offline shell. Bump VERSION on every release, and APP_VERSION in index.html to the same value:
    when the server's VERSION differs from the page's APP_VERSION, every open app updates itself and asks for sign-in again. */
-const VERSION = 'lbd-v56';
+const VERSION = 'lbd-v57';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
