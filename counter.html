@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bethel Zoom Attendance Compiler V10</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e9ecef;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            position: relative;
+            min-height: 100vh;
+        }
+        
+        
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 6em;
+            color: rgba(0, 0, 0, 0.03);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: -1;
+            font-weight: bold;
+            user-select: none;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        .header-panel {
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 { color: #2c3e50; margin-top: 0; margin-bottom: 5px; font-weight: 800; letter-spacing: 1px; }
+        .author-subtitle { color: #7f8c8d; font-size: 1.1em; font-weight: bold; letter-spacing: 2px; margin-top: 0; margin-bottom: 20px; }
+        .instructions { color: #6c757d; margin-bottom: 20px; font-size: 1.1em; }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        input[type="file"] { display: none; }
+        .btn {
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: inline-block;
+        }
+        .upload-btn { background-color: #4CAF50; color: white; }
+        .upload-btn:hover { background-color: #45a049; }
+        
+        .copy-btn { background-color: #3498db; color: white; display: none; }
+        .copy-btn:hover { background-color: #2980b9; }
+
+        .export-btn { background-color: #e67e22; color: white; display: none; }
+        .export-btn:hover { background-color: #d35400; }
+
+        .copy-small-btn {
+            background-color: #6c757d;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.75em;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+        .copy-small-btn:hover { background-color: #5a6268; }
+
+        
+        .loading-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        .loading-text {
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        
+        .summary-banner {
+            display: none;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            justify-content: space-around;
+            text-align: center;
+            flex-wrap: wrap; 
+        }
+        .summary-stat {
+            flex: 1;
+            padding: 10px;
+            min-width: 140px;
+        }
+        .summary-stat:not(:last-child) {
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+        .stat-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #2ecc71;
+            margin-bottom: 5px;
+        }
+        .stat-value.raw { color: #9b59b6; }
+        .stat-value.total { color: #3498db; }
+        .stat-value.not-qualified { color: #f39c12; }
+        .stat-value.no-tag { color: #e74c3c; }
+        .stat-label {
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        
+        .disclaimer-note {
+            display: none;
+            background-color: #e8f4f8;
+            border-left: 5px solid #3498db;
+            color: #2c3e50;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .disclaimer-note strong { color: #2980b9; }
+
+        .merge-log {
+            display: none;
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .merge-log h4 { margin-top: 0; color: #2c3e50; margin-bottom: 10px; font-size: 1.1em;}
+        .merge-list {
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: 0.9em;
+            color: #555;
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+        .merge-item {
+            padding: 6px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        .merge-item:last-child { border-bottom: none; }
+        .merge-highlight { color: #e74c3c; font-weight: bold; }
+
+        .tribe-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+        .tribe-header {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 15px 20px;
+            font-size: 1.4em;
+            font-weight: bold;
+            text-align: center;
+        }
+        .tribe-header.no-tag-header { background-color: #7f8c8d; }
+        
+        
+        .tribe-body {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .side-col {
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .original-col {
+            flex: 1;
+            min-width: 320px;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+        .qualified-col {
+            flex: 1.5;
+            min-width: 400px;
+            background-color: #ffffff;
+            border-right: 1px solid #dee2e6;
+        }
+        .summary-col {
+            flex: 0.6;
+            min-width: 200px;
+            background-color: #f4f6f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        h4 {
+            margin-top: 0;
+            color: #34495e;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+            font-size: 1.1em;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.4;
+        }
+        .time-badge {
+            display: block;
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        th { background-color: #f1f5f9; color: #555; }
+        .duration { font-weight: bold; color: #27ae60; }
+        .table-time { color: #7f8c8d; font-size: 0.9em; }
+        
+        
+        .big-tag {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            width: 100%;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .no-tag .big-tag { background-color: #7f8c8d; }
+        
+        .big-tag .tribe-title {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+            padding-bottom: 10px;
+        }
+        .big-tag .tribe-stat {
+            font-size: 1.4em;
+            color: #2ecc71;
+            font-weight: bold;
+        }
+        .no-tag .big-tag .tribe-stat { color: #fff; }
+        .big-tag .tribe-sub {
+            font-size: 0.9em;
+            opacity: 0.8;
+            display: block;
+            margin-top: 5px;
+        }
+
+        ul::-webkit-scrollbar, .merge-list::-webkit-scrollbar { width: 6px; }
+        ul::-webkit-scrollbar-track, .merge-list::-webkit-scrollbar-track { background: #f1f1f1; }
+        ul::-webkit-scrollbar-thumb, .merge-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        ul::-webkit-scrollbar-thumb:hover, .merge-list::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+        
+        @media print {
+            body { background-color: #fff; margin: 0; padding: 0; }
+            
+            .action-buttons, .instructions, #disclaimerNote, #mergeLog, .copy-small-btn { display: none !important; }
+            .header-panel { box-shadow: none; padding: 10px; margin-bottom: 10px; border-bottom: 2px solid #2c3e50; border-radius: 0; }
+            
+            
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            
+            
+            .tribe-card { page-break-inside: avoid; border: 1px solid #ccc; box-shadow: none; margin-bottom: 20px; }
+            
+            
+            ul { max-height: none !important; overflow: visible !important; }
+            .merge-list { max-height: none !important; overflow: visible !important; }
+
+            
+            .tribe-body { display: flex; flex-wrap: nowrap; }
+            .original-col { width: 35%; padding: 10px; }
+            .qualified-col { width: 45%; padding: 10px; }
+            .summary-col { width: 20%; padding: 10px; }
+
+            .watermark { font-size: 5em; color: rgba(0, 0, 0, 0.04); }
+        }
+    
+        
+        .window-bar {
+            display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            margin-top: 18px;
+            padding: 12px 16px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            color: #2c3e50;
+            font-size: 0.95em;
+        }
+        .window-badge { font-weight: bold; background: #2c3e50; color: #fff; padding: 5px 14px; border-radius: 20px; }
+        .window-bar select { padding: 6px 10px; border-radius: 5px; border: 1px solid #ced4da; font-size: 1em; background: #fff; }
+        .window-bar label { cursor: pointer; }
+
+        .notice {
+            padding: 12px 18px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+            font-size: 0.93em;
+            line-height: 1.5;
+            border-left: 5px solid #3498db;
+            background: #e8f4f8;
+            color: #2c3e50;
+        }
+        .notice.warn { border-left-color: #f39c12; background: #fef5e7; }
+        .notice.error { border-left-color: #e74c3c; background: #fdecea; }
+
+        .review-panel {
+            display: none;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-left: 5px solid #f39c12;
+            border-radius: 4px;
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .review-panel > h4 { margin: 0 0 4px 0; border: none; padding: 0; }
+        .review-panel .review-intro { color: #6c757d; font-size: 0.9em; margin: 0 0 10px 0; }
+        .review-panel details { margin-top: 8px; }
+        .review-panel summary { cursor: pointer; font-weight: bold; color: #34495e; padding: 6px 0; }
+        .review-list { max-height: 320px; overflow-y: auto; border-top: 1px solid #eee; }
+        .review-item {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f1f1; font-size: 0.9em; line-height: 1.45;
+        }
+        .review-text { flex: 1; min-width: 260px; }
+        .review-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .mini-btn {
+            background-color: #3498db; color: #fff; border: none; border-radius: 4px; cursor: pointer;
+            padding: 5px 10px; font-size: 0.82em; font-weight: bold; white-space: nowrap;
+        }
+        .mini-btn:hover { background-color: #2980b9; }
+        .mini-btn.undo { background-color: #95a5a6; }
+        .mini-btn.undo:hover { background-color: #7f8c8d; }
+        .review-actions input[type="number"] { width: 64px; padding: 4px 6px; border: 1px solid #ced4da; border-radius: 4px; }
+        .muted { color: #7f8c8d; }
+        .merge-sub { margin-left: 18px; font-size: 0.92em; color: #555; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 0; }
+        .rule-tag { font-size: 0.8em; background: #eef2f5; color: #5d6d7e; border-radius: 3px; padding: 1px 6px; }
+
+        .db-bar { margin-top: 14px; padding: 12px 16px; background: #f8f9fa; border: 1px dashed #ced4da; border-radius: 8px; font-size: 0.93em; text-align: left; }
+        .db-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .db-conn { margin-top: 8px; }
+        .db-conn-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 8px; }
+        .db-conn-grid input { padding: 8px 10px; border: 1px solid #ced4da; border-radius: 5px; font-size: 0.95em; }
+        .db-panel { display: none; background: #fff; border: 1px solid #dee2e6; border-left: 5px solid #8e44ad; border-radius: 4px; padding: 15px 20px; margin-bottom: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .db-panel > h4 { margin: 0 0 4px 0; border: none; padding: 0; }
+        .db-panel .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+        .chip { padding: 6px 14px; border-radius: 20px; font-size: 0.88em; font-weight: 600; background: #eef2f5; }
+        .chip.good { background: #eafaf1; color: #1e8449; }
+        .chip.warn { background: #fef5e7; color: #b9770e; }
+        .chip.bad { background: #fdecea; color: #c0392b; }
+        .db-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+        .db-table th, .db-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+        .db-table th { background: #f4f6f8; color: #5d6d7e; font-size: 0.85em; text-transform: uppercase; }
+        .db-table tr.sub td { color: #7f8c8d; font-size: 0.93em; }
+        .db-table tr.total td { font-weight: bold; border-top: 2px solid #bdc3c7; }
+        .db-badge { font-size: 0.75em; font-weight: bold; padding: 1px 7px; border-radius: 10px; margin-left: 4px; white-space: nowrap; }
+        .db-badge.ok { background: #eafaf1; color: #1e8449; }
+        .db-badge.warn { background: #fef5e7; color: #b9770e; }
+        .db-badge.no { background: #fdecea; color: #c0392b; }
+
+        @media (max-width: 700px) { .db-conn-grid { grid-template-columns: 1fr; } }
+        #stateReport { display: none; }
+        .sr-title { font-size: 1.35em; font-weight: bold; color: #2c3e50; text-align: center; margin-bottom: 4px; }
+        .sr-sub-title { text-align: center; color: #5d6d7e; font-size: 0.85em; margin-bottom: 14px; }
+        .sr-table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+        .sr-table th { background: #2c3e50; color: #fff; text-align: left; padding: 6px 8px; font-size: 0.85em; }
+        .sr-table td { padding: 5px 8px; border-bottom: 1px solid #e5e8eb; vertical-align: top; }
+        .sr-table .c { text-align: center; white-space: nowrap; }
+        .sr-table .n { width: 28px; text-align: center; color: #7f8c8d; }
+        .sr-table .reg { color: #5d6d7e; }
+        .sr-table .none { text-align: center; color: #999; }
+        .db-table tr.grp td { background: #eef2f5; font-weight: bold; color: #34495e; font-size: 0.85em; text-transform: uppercase; }
+        .sr-table tr.sr-grp td { background: #d6dde3; font-weight: bold; color: #2c3e50; font-size: 0.85em; text-transform: uppercase; }
+        .sr-group { margin: 14px 0 6px; font-weight: bold; color: #2c3e50; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid #3498db; padding-bottom: 3px; }
+
+        .sr-summary { margin-bottom: 10px; }
+        .sr-summary th:not(:first-child) { text-align: center; }
+        .sr-summary td:not(:first-child) { text-align: center; }
+        .sr-sub td { background: #f4f6f8; color: #5d6d7e; }
+        .sr-total td { font-weight: bold; border-top: 2px solid #2c3e50; background: #eaf2f8; }
+        .sr-note { font-size: 0.78em; color: #5d6d7e; margin: 6px 0 18px; line-height: 1.5; }
+        .sr-block { margin-bottom: 18px; page-break-inside: avoid; }
+        .sr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; background: #3498db; color: #fff; padding: 7px 10px; font-weight: bold; border-radius: 4px 4px 0 0; }
+        .sr-head span:last-child { font-weight: normal; font-size: 0.8em; }
+        .sr-under { font-size: 0.78em; color: #7f8c8d; padding: 6px 8px; border-top: 1px dashed #ccc; line-height: 1.5; }
+
+        @media print {
+            .window-bar, #noticeArea, #reviewPanel, #dbPanel, #dbBar, .db-badge, .mini-btn { display: none !important; }
+            body.print-states .header-panel, body.print-states .summary-banner, body.print-states #disclaimerNote,
+            body.print-states #mergeLog, body.print-states #reportOutput { display: none !important; }
+            body.print-states #stateReport { display: block !important; }
+            .sr-table thead { display: table-header-group; }
+            .sr-table tr { page-break-inside: avoid; }
+        }
+    
+        
+        @media (max-width: 800px) {
+            body { padding: 10px; }
+            .header-panel { padding: 16px 12px; margin-bottom: 18px; }
+            h1 { font-size: 1.35em; }
+            .author-subtitle { font-size: .9em; letter-spacing: 1px; }
+            .instructions { font-size: 1em; }
+            .action-buttons { gap: 10px; }
+            .action-buttons .btn { width: 100%; padding: 13px 16px; }
+            .summary-banner { flex-wrap: wrap; gap: 10px; }
+            .summary-stat { min-width: 0; flex: 1 1 40%; }
+            .tribe-header { font-size: 1.15em; padding: 12px 14px; }
+            .tribe-body { flex-direction: column; }
+            .side-col { padding: 14px; width: 100%; }
+            .original-col, .qualified-col, .summary-col { min-width: 0; flex: 1 1 auto; border-right: 0; border-bottom: 1px solid #dee2e6; }
+            .qualified-col, .original-col { overflow-x: auto; }
+            .side-col table { min-width: 340px; }
+            .merge-item { flex-wrap: wrap; gap: 6px; }
+            .sr-table { display: block; overflow-x: auto; }
+            .watermark { font-size: 3em; }
+            input, select, textarea { font-size: 16px; max-width: 100%; }
+        }
+    </style>
+<style id="wmCss">.print-wm{display:none}@media print{.print-wm{display:block;position:fixed;left:50%;top:50%;width:95mm;height:auto;transform:translate(-50%,-50%);opacity:.08;z-index:99999;pointer-events:none;mix-blend-mode:multiply}}</style>
+</head>
+<body>
+<img class="print-wm" src="icons/logo.png" alt="">
+
+<div class="watermark">AUTHOR: LIVING BY DESIGN NATION</div>
+
+<div class="container">
+    <div class="header-panel">
+        <h1>BETHEL ZOOM ATTENDANCE COMPILER</h1>
+        <h3 class="author-subtitle">AUTHOR: LIVING BY DESIGN NATION</h3>
+        <p class="instructions">Upload your Zoom CSV to generate the report. Only time spent between <strong data-win="range">03:30 and 06:15 (Nigeria time, WAT)</strong> counts toward the <span data-q="label">1-hour (60-minute)</span> qualification.</p>
+
+        <div class="action-buttons">
+            <label for="csvFileInput" class="btn upload-btn">Upload CSV File</label>
+            <input type="file" id="csvFileInput" accept=".csv">
+
+            <button id="copyListBtn" class="btn copy-btn">📋 Copy Summary List</button>
+            <button id="exportPdfBtn" class="btn export-btn" onclick="document.body.classList.remove('print-states');window.print()">📥 Export to PDF</button>
+            <button id="exportStatesBtn" class="btn export-btn" type="button" style="display:none">📍 Export State Count to PDF</button>
+            <button id="exportClansBtn" class="btn export-btn" type="button" style="display:none">🏷️ Export Clan Report to PDF</button>
+        </div>
+
+        <div class="window-bar" id="windowBar">
+            <span class="window-badge" id="windowBadge">Counting window: 03:30 – 06:15 WAT</span>
+            <span>Bethel date: <select id="dateSelect"></select></span>
+            <span>Zoom report time zone: <b id="tzBadge">UTC+1</b> <span class="muted">(set in Settings)</span></span>
+            <label><input type="checkbox" id="zeroTribes"> Include tribes with no attendance in the copy list</label>
+        </div>
+
+        <div class="db-bar" id="dbBar">
+            <div class="db-line">
+                <strong>🗂 Member database</strong>
+                <span class="muted" id="dbStatus">not loaded</span>
+                <label for="dbFileInput" class="mini-btn" style="cursor:pointer">Load CSV</label>
+                <input type="file" id="dbFileInput" accept=".csv" style="display:none">
+                <button class="mini-btn" id="dbLiveBtn" type="button">Load from Google Sheet</button>
+                <button class="mini-btn undo" id="dbClearBtn" type="button" style="display:none">Clear</button>
+                <button class="mini-btn undo" id="resetBtn" type="button" style="display:none">Reset my manual changes</button>
+            </div>
+            <details class="db-conn"><summary>Google Sheet connection</summary>
+                <div class="db-conn-grid">
+                    <input type="url" id="dbUrl" placeholder="Web app link (ends in /exec)">
+                    <input type="password" id="dbKey" placeholder="Access key" autocomplete="off">
+                </div>
+                <div class="muted" id="dbMsg" style="margin-top:6px"></div>
+                <p class="muted" style="margin:6px 0 0">Only names, tribes and states are downloaded, never phone numbers. Or export the Members tab as CSV and use "Load CSV" to stay fully offline.</p>
+            </details>
+        </div>
+
+        <div class="loading-container" id="loadingContainer">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing Data... Please wait.</div>
+        </div>
+    </div>
+
+    <div id="noticeArea"></div>
+
+    <div class="summary-banner" id="summaryBanner">
+        <div class="summary-stat">
+            <div class="stat-value raw" id="statRawRows">0</div>
+            <div class="stat-label">Total Raw Rows (whole file)</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value total" id="statTotal">0</div>
+            <div class="stat-label">People in Window</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value" id="statQualified">0</div>
+            <div class="stat-label">Qualified (&gt;= <span data-q="n">60</span> mins)</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value not-qualified" id="statNotQualified">0</div>
+            <div class="stat-label">Not Qualified (&lt; <span data-q="n">60</span> mins)</div>
+        </div>
+        <div class="summary-stat">
+            <div class="stat-value no-tag" id="statNoTag">0</div>
+            <div class="stat-label">Qualified (No Tag)</div>
+        </div>
+    </div>
+
+    <div class="disclaimer-note" id="disclaimerNote">
+        <strong>ℹ️ How these numbers are counted:</strong><br><br>
+        <strong>1.</strong> Only the time between <strong data-win="range">03:30 and 06:15 (Nigeria time, WAT)</strong> on the selected date is counted. Anything before <span data-win="start">03:30</span> (including the overnight service) or after <span data-win="end">06:15</span> is ignored.<br>
+        <strong>2.</strong> If someone lost connection, rejoined, or used two devices, their time ranges are combined, so overlapping minutes are counted once.<br>
+        <strong>3.</strong> The same person under slightly different names is merged only when the match is safe. Every merge is listed in the Transparency Report with an Undo button, and uncertain matches go to the Review panel instead of being merged.<br>
+        <strong>4.</strong> Joined / Left times shown on each card are the first and last moments inside the window. Minutes are rounded down, and <span data-q="hourword">1 hour</span> means at least <span data-q="clock">60:00</span> inside the window.
+    </div>
+
+    <div class="merge-log" id="mergeLog">
+        <h4>🔄 Transparency Report</h4>
+        <div class="merge-list" id="mergeList"></div>
+    </div>
+
+    <div class="db-panel" id="dbPanel"></div>
+
+    <div class="review-panel" id="reviewPanel"></div>
+
+    <div id="reportOutput"></div>
+
+    <div id="stateReport"></div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    const CONFIG = {
+        WINDOW_START: '03:30',
+        WINDOW_END: '06:15',
+        QUALIFY_MINUTES: 60,
+        LOCAL_UTC_OFFSET: 1,
+        MAX_TRIBE: 999,
+        SUGGEST_MAX: 150,
+        MAX_CLAN: 31,
+        LISTED_TRIBES: 87
+    };
+    const KINSMEN = 'No Tag / Kinsmen';
+
+    const state = {
+        tz: 1,
+        data: null,
+        dayKey: null,
+        overrides: freshOverrides(),
+        db: null,
+        result: null,
+        actions: [],
+        copyTexts: {}
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad2 = n => String(n).padStart(2, '0');
+    const tribeLabel = n => 'T' + pad2(n);
+    const fmtHM = ms => { const d = new Date(ms); return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()); };
+    const dayKeyOf = d => d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+    const prettyDay = key => {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    };
+    const windowText = () => CONFIG.WINDOW_START + ' – ' + CONFIG.WINDOW_END + ' WAT';
+
+    function parseCSV(text) {
+        const result = [];
+        let row = [], inQuotes = false, val = '';
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (inQuotes) {
+                if (c === '"') {
+                    if (i + 1 < text.length && text[i + 1] === '"') { val += '"'; i++; }
+                    else { inQuotes = false; }
+                } else { val += c; }
+            } else {
+                if (c === '"') {
+                    if (val === '') { inQuotes = true; } else { val += '"'; }
+                } else if (c === ',') { row.push(val); val = ''; }
+                else if (c === '\n' || c === '\r') {
+                    row.push(val); val = '';
+                    result.push(row); row = [];
+                    if (c === '\r' && i + 1 < text.length && text[i + 1] === '\n') i++;
+                } else { val += c; }
+            }
+        }
+        if (row.length || val) { row.push(val); result.push(row); }
+        return result;
+    }
+
+    function detectDateOrder(samples) {
+        let dmy = false, mdy = false;
+        for (const s of samples) {
+            const m = String(s || '').match(/^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+            if (!m) continue;
+            if (+m[1] > 12) dmy = true;
+            if (+m[2] > 12) mdy = true;
+        }
+        if (dmy && mdy) return { order: null, certain: false, conflict: true };
+        if (dmy) return { order: 'DMY', certain: true };
+        if (mdy) return { order: 'MDY', certain: true };
+        return { order: 'MDY', certain: false };
+    }
+
+    function parseDT(str, order, srcOffset) {
+        const s = String(str || '').trim();
+        let m, y, mo, d, h, mi, sec, ap;
+        if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))) {
+            y = +m[1]; mo = +m[2]; d = +m[3]; h = +m[4]; mi = +m[5]; sec = +(m[6] || 0);
+        } else if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/))) {
+            const a = +m[1], b = +m[2];
+            if (order === 'DMY') { d = a; mo = b; } else { mo = a; d = b; }
+            y = +m[3]; h = +m[4]; mi = +m[5]; sec = +(m[6] || 0); ap = m[7];
+            if (ap) {
+                const pm = ap.toLowerCase() === 'pm';
+                if (pm && h < 12) h += 12;
+                if (!pm && h === 12) h = 0;
+            }
+        } else { return null; }
+        if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || sec > 59) return null;
+        const t = Date.UTC(y, mo - 1, d, h, mi, sec);
+        if (isNaN(t)) return null;
+        return t + (CONFIG.LOCAL_UTC_OFFSET - srcOffset) * 3600000;
+    }
+
+    function extractRows(csvText, srcOffset) {
+        if (srcOffset === undefined) srcOffset = CONFIG.LOCAL_UTC_OFFSET;
+        const parsed = parseCSV(String(csvText).replace(/^\uFEFF/, ''));
+        let h = -1;
+        for (let i = 0; i < Math.min(15, parsed.length); i++) {
+            const low = parsed[i].map(x => String(x).toLowerCase().trim());
+            if (low.some(x => x.includes('name')) && low.some(x => x.includes('join')) && low.some(x => x.includes('leave'))) { h = i; break; }
+        }
+        if (h < 0) {
+            throw new Error('Could not find the header row. The file must contain Name, Join time and Leave time columns (Zoom "participants" report).');
+        }
+        const low = parsed[h].map(x => String(x).toLowerCase().trim());
+        let nameIdx = low.findIndex(x => x.includes('original name'));
+        if (nameIdx < 0) nameIdx = low.findIndex(x => x.includes('name'));
+        const joinIdx = low.findIndex(x => x.includes('join'));
+        const leaveIdx = low.findIndex(x => x.includes('leave'));
+
+        const raw = [];
+        for (let i = h + 1; i < parsed.length; i++) {
+            const r = parsed[i];
+            if (!r || r.length < 3) continue;
+            const name = String(r[nameIdx] || '').trim();
+            if (!name) continue;
+            raw.push({ name, j: r[joinIdx], l: r[leaveIdx] });
+        }
+        if (!raw.length) throw new Error('No participant rows were found in this file.');
+
+        const dateInfo = detectDateOrder(raw.flatMap(r => [r.j, r.l]));
+        if (dateInfo.conflict) {
+            throw new Error('The dates in this file mix DD/MM and MM/DD formats, so they cannot be read safely. Please re-export the report from Zoom.');
+        }
+
+        const rows = [];
+        let unreadable = 0;
+        raw.forEach(r => {
+            const s = parseDT(r.j, dateInfo.order, srcOffset), e = parseDT(r.l, dateInfo.order, srcOffset);
+            if (s === null || e === null || e < s) { unreadable++; return; }
+            rows.push({ name: r.name, start: s, end: e });
+        });
+        if (!rows.length) throw new Error('None of the Join / Leave times in this file could be read.');
+        return { rows, rawCount: raw.length, unreadable, dateOrder: dateInfo.order, dateCertain: dateInfo.certain };
+    }
+
+    function windowOf(dayKey) {
+        const [y, m, d] = dayKey.split('-').map(Number);
+        const [sh, sm] = CONFIG.WINDOW_START.split(':').map(Number);
+        const [eh, em] = CONFIG.WINDOW_END.split(':').map(Number);
+        return { start: Date.UTC(y, m - 1, d, sh, sm, 0), end: Date.UTC(y, m - 1, d, eh, em, 0) };
+    }
+
+    function mergeIntervals(list) {
+        const a = list.map(x => [x[0], x[1]]).sort((p, q) => p[0] - q[0]);
+        const out = [];
+        for (const iv of a) {
+            if (out.length && iv[0] <= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], iv[1]);
+            else out.push(iv);
+        }
+        return out;
+    }
+    const secsOf = list => mergeIntervals(list).reduce((t, iv) => t + (iv[1] - iv[0]) / 1000, 0);
+
+    function candidateDays(rows) {
+        let minS = Infinity, maxE = -Infinity;
+        rows.forEach(r => { if (r.start < minS) minS = r.start; if (r.end > maxE) maxE = r.end; });
+        const days = [];
+        const cur = new Date(minS); cur.setUTCHours(0, 0, 0, 0);
+        let guard = 0;
+        while (cur.getTime() <= maxE && guard++ < 14) { days.push(dayKeyOf(cur)); cur.setUTCDate(cur.getUTCDate() + 1); }
+        return days;
+    }
+
+    function windowSecondsByDay(rows) {
+        return candidateDays(rows).map(key => {
+            const w = windowOf(key);
+            let total = 0;
+            rows.forEach(r => { const s = Math.max(r.start, w.start), e = Math.min(r.end, w.end); if (e > s) total += (e - s) / 1000; });
+            return { key, secs: total };
+        });
+    }
+
+    function findTags(name) {
+        const depth = new Array(name.length + 1).fill(0);
+        let dp = 0;
+        for (let i = 0; i < name.length; i++) {
+            if (name[i] === '(') dp++;
+            depth[i] = dp;
+            if (name[i] === ')' && dp > 0) dp--;
+        }
+        const found = [];
+        const re = /t/gi;
+        let m;
+        while ((m = re.exec(name)) !== null) {
+            const i = m.index;
+            const prev = i > 0 ? name[i - 1] : '';
+            const glued = /[A-Za-z0-9]/.test(prev);
+            let j = i + 1;
+            const rolePrefix = glued && /(?:^|[^A-Za-z])(?:AC|CC|SC|LC|RC|EC|PCL|PC)$/i.test(name.slice(0, i));
+            if (rolePrefix) {
+
+                let seps = 0;
+                while (j < name.length && seps < 3 && /[\s\-_.\/#]/.test(name[j])) { j++; seps++; }
+            } else if (glued) {
+                if (name[i] !== 'T') continue;
+                if (name[j] === '-' || name[j] === '_') j++;
+            } else {
+                let seps = 0;
+                while (j < name.length && seps < 3 && /[\s\-_.\/#]/.test(name[j])) { j++; seps++; }
+            }
+            const mm = name.slice(j).match(/^[0Oo]*(\d{1,3})(?!\d)/);
+            if (!mm) continue;
+            found.push({ num: parseInt(mm[1], 10), idx: i, end: j + mm[0].length, inParen: depth[i] > 0 });
+        }
+        const tre = /tribe\s*[-_.\/#]?\s*[0Oo]*(\d{1,3})(?!\d)/gi;
+        while ((m = tre.exec(name)) !== null) {
+            found.push({ num: parseInt(m[1], 10), idx: m.index, end: m.index + m[0].length, inParen: depth[m.index] > 0 });
+        }
+        return found;
+    }
+
+    function extractTribe(name) {
+        const tags = findTags(name);
+        const valid = tags.filter(t => t.num >= 1 && t.num <= CONFIG.MAX_TRIBE);
+        const outside = valid.filter(t => !t.inParen);
+        const pick = outside[0] || valid[0];
+        const distinct = [...new Set(valid.map(t => t.num))];
+        const invalid = [...new Set(tags.filter(t => t.num < 1 || t.num > CONFIG.MAX_TRIBE).map(t => t.num))];
+        return {
+            tribe: pick ? tribeLabel(pick.num) : KINSMEN,
+            num: pick ? pick.num : null,
+            multi: distinct.length > 1 ? distinct : null,
+            invalid
+        };
+    }
+
+    const DEVICE_WORDS = 'iphone|ipad|galaxy|samsung|tecno|infinix|itel|oppo|redmi|xiaomi|huawei|vivo|realme|pixel|motorola|moto|nokia|android|lenovo|honor|poco|zte|tab';
+    const DEVICE_START = new RegExp('^(?:' + DEVICE_WORDS + ')\\b', 'i');
+    const DEVICE_ANY = new RegExp('\\b(?:' + DEVICE_WORDS + ')\\b', 'i');
+    const POSS_DEVICE = new RegExp('[\u2019\']s?\\s+(?:' + DEVICE_WORDS + ')\\b.*$', 'i');
+    const STOP = new Set(('dr prof professor pharm pharmacist barr barrister pastor pst ps lady mr mrs miss ms engr eng vet hon rev evang deaconess deacon apostle chief sir madam ' +
+        'ldr rc lc pcl ec ac cc sc tlc gbd ztf ptm hub lbd tribe and the with').split(' '));
+
+    function removeSpans(str, spans) {
+        const list = spans.slice().sort((a, b) => b.idx - a.idx);
+        let out = str;
+        list.forEach(t => { out = out.slice(0, t.idx) + ' ' + out.slice(t.end); });
+        return out;
+    }
+    const tokenize = str => str.toLowerCase().split(/[^\p{L}]+/u).filter(t => t.length >= 2 && !STOP.has(t));
+
+    function nameTokens(raw) {
+        let s = String(raw).normalize('NFKC');
+        s = s.replace(/^(CC|SC|AC|LC|RC|EC|PCL)(?=[A-Z][a-z])/, '');
+        s = removeSpans(s, findTags(s));
+        const main = s.replace(/\([^)]*\)/g, ' ').replace(POSS_DEVICE, ' ');
+        let toks = tokenize(main);
+        const inners = (s.match(/\(([^)]*)\)/g) || []).map(x => x.slice(1, -1));
+        inners.forEach(inner => {
+            const looksLikeDevice = DEVICE_ANY.test(inner) || /[A-Za-z]{1,4}-?\d{2,}[A-Za-z]*/.test(inner);
+            if (!looksLikeDevice) toks = toks.concat(tokenize(inner));
+        });
+        return [...new Set(toks)];
+    }
+
+    function isGenericName(raw, tokens) {
+        const base = String(raw).replace(/\([^)]*\)/g, ' ').trim();
+        if (DEVICE_START.test(base)) return true;
+        if (/^[A-Za-z0-9+\/=_-]{20,}$/.test(base)) return true;
+        if (/^(guest|user|unknown|participant|zoom user|phone|my phone)$/i.test(base)) return true;
+        if (tokens.length === 0) return true;
+        return false;
+    }
+
+    function levShort(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return 2;
+        let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            prev = cur;
+        }
+        return prev[b.length];
+    }
+
+    function tokenEq(a, b) {
+        if (a === b) return true;
+        const m = Math.min(a.length, b.length);
+        if (m >= 4 && (a.startsWith(b) || b.startsWith(a))) return true;
+        return m >= 5 && a[0] === b[0] && levShort(a, b) <= 1;
+    }
+
+    function relate(A, B) {
+        if (A.length < 2 || B.length < 2) return 0;
+        const ma = A.filter(a => B.some(b => tokenEq(a, b))).length;
+        const mb = B.filter(b => A.some(a => tokenEq(a, b))).length;
+        if (ma === A.length && mb === B.length) return 3;
+        if (ma === A.length || mb === B.length) return 2;
+        const mn = Math.min(ma, mb);
+        return mn >= 2 && mn / Math.min(A.length, B.length) >= 0.66 ? 1 : 0;
+    }
+
+    const FOREIGN = [
+        ['United Kingdom', ['uk', 'u k', 'united kingdom', 'great britain', 'britain', 'england', 'scotland', 'wales', 'northern ireland'],
+            ['london', 'manchester', 'birmingham', 'leeds', 'liverpool', 'sheffield', 'bristol', 'leicester', 'nottingham', 'coventry', 'newcastle', 'glasgow', 'edinburgh', 'cardiff', 'belfast', 'croydon', 'luton', 'milton keynes', 'peterborough', 'swansea', 'derby', 'southampton', 'portsmouth', 'brighton', 'oxford', 'cambridge', 'slough', 'watford', 'essex', 'kent', 'surrey', 'middlesex', 'wolverhampton', 'bradford', 'reading uk', 'stoke on trent']],
+        ['United States', ['usa', 'us', 'u s a', 'u s', 'united states', 'united states of america', 'america'],
+            ['new york', 'nyc', 'houston', 'dallas', 'atlanta', 'chicago', 'los angeles', 'washington dc', 'washington d c', 'washington', 'baltimore', 'boston', 'philadelphia', 'miami', 'minneapolis', 'seattle', 'phoenix', 'columbus', 'detroit', 'charlotte', 'nashville', 'austin', 'san antonio', 'san diego', 'san francisco', 'denver', 'las vegas', 'orlando', 'tampa', 'indianapolis', 'cleveland', 'pittsburgh', 'st louis', 'kansas city', 'raleigh', 'richmond', 'new jersey', 'texas', 'california', 'florida', 'maryland', 'georgia', 'virginia', 'ohio', 'illinois', 'michigan', 'massachusetts', 'pennsylvania', 'north carolina', 'south carolina', 'minnesota', 'arizona', 'colorado', 'tennessee', 'alabama', 'missouri', 'indiana', 'wisconsin', 'oklahoma', 'louisiana', 'kentucky', 'connecticut', 'nevada', 'utah', 'oregon', 'delaware']],
+        ['Canada', ['canada'], ['toronto', 'ottawa', 'calgary', 'edmonton', 'vancouver', 'montreal', 'winnipeg', 'mississauga', 'brampton', 'hamilton', 'ontario', 'alberta', 'british columbia', 'quebec', 'manitoba', 'saskatchewan', 'nova scotia', 'regina', 'saskatoon']],
+        ['Ghana', ['ghana'], ['accra', 'kumasi', 'tema', 'takoradi']],
+        ['South Africa', ['south africa', 'rsa'], ['johannesburg', 'cape town', 'pretoria', 'durban', 'sandton', 'jozi']],
+        ['United Arab Emirates', ['uae', 'u a e', 'united arab emirates', 'emirates'], ['dubai', 'abu dhabi', 'sharjah', 'ajman']],
+        ['Ireland', ['ireland', 'republic of ireland'], ['dublin', 'cork', 'galway', 'limerick']],
+        ['Germany', ['germany'], ['berlin', 'hamburg', 'munich', 'frankfurt', 'cologne', 'dusseldorf']],
+        ['France', ['france'], ['paris', 'lyon', 'marseille']],
+        ['Italy', ['italy'], ['rome', 'milan', 'naples', 'turin', 'padua', 'bologna', 'palermo', 'verona']],
+        ['Spain', ['spain'], ['madrid', 'barcelona', 'valencia', 'seville']],
+        ['Portugal', ['portugal'], ['lisbon', 'porto']],
+        ['Netherlands', ['netherlands', 'holland'], ['amsterdam', 'rotterdam', 'the hague', 'utrecht']],
+        ['Belgium', ['belgium'], ['brussels', 'antwerp']],
+        ['Switzerland', ['switzerland'], ['zurich', 'geneva']],
+        ['Austria', ['austria'], ['vienna']],
+        ['Sweden', ['sweden'], ['stockholm']],
+        ['Norway', ['norway'], ['oslo']],
+        ['Denmark', ['denmark'], ['copenhagen']],
+        ['Finland', ['finland'], ['helsinki']],
+        ['Poland', ['poland'], ['warsaw']],
+        ['Greece', ['greece'], ['athens']],
+        ['Cyprus', ['cyprus'], []],
+        ['Turkey', ['turkey', 'turkiye'], ['istanbul', 'ankara']],
+        ['Russia', ['russia'], ['moscow']],
+        ['Ukraine', ['ukraine'], ['kyiv', 'kiev']],
+        ['Malta', ['malta'], []],
+        ['Australia', ['australia'], ['sydney', 'melbourne', 'perth', 'brisbane', 'adelaide', 'canberra']],
+        ['New Zealand', ['new zealand'], ['auckland', 'wellington']],
+        ['Qatar', ['qatar'], ['doha']],
+        ['Saudi Arabia', ['saudi arabia', 'saudi', 'ksa'], ['riyadh', 'jeddah', 'dammam']],
+        ['Kuwait', ['kuwait'], []], ['Oman', ['oman'], ['muscat']], ['Bahrain', ['bahrain'], []],
+        ['Lebanon', ['lebanon'], ['beirut']], ['Israel', ['israel'], ['tel aviv', 'jerusalem']], ['Egypt', ['egypt'], ['cairo']], ['Morocco', ['morocco'], ['casablanca', 'rabat']],
+        ['Kenya', ['kenya'], ['nairobi', 'mombasa']], ['Uganda', ['uganda'], ['kampala']], ['Tanzania', ['tanzania'], ['dar es salaam']], ['Rwanda', ['rwanda'], ['kigali']], ['Ethiopia', ['ethiopia'], ['addis ababa']],
+        ['Cameroon', ['cameroon'], ['douala', 'yaounde']], ['Benin Republic', ['benin republic', 'republic of benin'], ['cotonou']], ['Togo', ['togo'], ['lome']], ['Senegal', ['senegal'], ['dakar']],
+        ["Cote d'Ivoire", ['ivory coast', 'cote divoire', 'cote d ivoire'], ['abidjan']], ['Zambia', ['zambia'], ['lusaka']], ['Zimbabwe', ['zimbabwe'], ['harare']], ['Botswana', ['botswana'], ['gaborone']],
+        ['Namibia', ['namibia'], ['windhoek']], ['Angola', ['angola'], ['luanda']], ['Gabon', ['gabon'], ['libreville']], ['Equatorial Guinea', ['equatorial guinea'], ['malabo']],
+        ['Liberia', ['liberia'], ['monrovia']], ['Sierra Leone', ['sierra leone'], ['freetown']], ['Gambia', ['gambia', 'the gambia'], ['banjul']], ['Niger Republic', ['niger republic', 'republic of niger'], ['niamey']], ['Chad', ['chad'], ['ndjamena']],
+        ['China', ['china'], ['beijing', 'shanghai', 'guangzhou', 'shenzhen']], ['India', ['india'], ['mumbai', 'delhi', 'bangalore']], ['Japan', ['japan'], ['tokyo']], ['South Korea', ['south korea', 'korea'], ['seoul']],
+        ['Malaysia', ['malaysia'], ['kuala lumpur']], ['Singapore', ['singapore'], []], ['Thailand', ['thailand'], ['bangkok']], ['Indonesia', ['indonesia'], ['jakarta']], ['Pakistan', ['pakistan'], []], ['Hong Kong', ['hong kong'], []],
+        ['Brazil', ['brazil'], ['sao paulo']], ['Mexico', ['mexico'], []], ['Jamaica', ['jamaica'], []], ['Trinidad and Tobago', ['trinidad and tobago', 'trinidad'], []]
+    ];
+    const FOREIGN_MAP = new Map();
+    FOREIGN.forEach(([country, names, places]) => {
+        names.forEach(k => FOREIGN_MAP.set(k, { country, isCountry: true }));
+        places.forEach(k => { if (!FOREIGN_MAP.has(k)) FOREIGN_MAP.set(k, { country, isCountry: false }); });
+    });
+    const ABROAD_WORDS = /\b(abroad|overseas|diaspora|foreign|outside nigeria)\b/i;
+
+    function findCountry(raw) {
+        let k = String(raw == null ? '' : raw).toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z]+/g, ' ').trim().replace(/^the /, '');
+        if (!k) return null;
+        return FOREIGN_MAP.get(k) || null;
+    }
+
+    const NG_STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+    const NG_LOWER = new Map(NG_STATES.map(s => [s.toLowerCase(), s]));
+    const FCT_NAMES = new Set(['fct', 'abuja', 'fct abuja', 'abuja fct', 'federal capital territory', 'f c t']);
+    const ABROAD_LABEL = 'Abroad (country not stated)';
+
+    function ngState(part) {
+        const s = String(part).toLowerCase().replace(/[.,()]/g, ' ').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*\bstate\b\s*$/, '').trim();
+        if (!s) return null;
+        if (FCT_NAMES.has(s)) return 'FCT Abuja';
+        if (NG_LOWER.has(s)) return NG_LOWER.get(s) + ' State';
+        for (const [low, name] of NG_LOWER) { if (low.length >= 5 && s[0] === low[0] && levShort(s, low) <= 1) return name + ' State'; }
+        return null;
+    }
+    const titleWords = s => String(s).toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+
+    function classifyText(text) {
+        const s = String(text == null ? '' : text).replace(/\b(?:nigeria|nig)\b\.?/gi, ' ').replace(/\s+/g, ' ').trim();
+        if (!s) return null;
+        const parts = s.split(/\s*(?:,|\/|&|\+|;|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
+        const ng = [];
+        let foreign = null, generic = false;
+        parts.forEach(p => {
+            const n = ngState(p);
+            if (n) { if (!ng.includes(n)) ng.push(n); return; }
+            const c = findCountry(p);
+            if (c) { foreign = c.country; return; }
+            if (ABROAD_WORDS.test(p)) generic = true;
+        });
+        if (ng.length) return { kind: 'ng', label: ng[0], two: ng.length > 1 };
+        if (foreign) return { kind: 'abroad', label: foreign, two: false };
+        if (generic) return { kind: 'abroad', label: ABROAD_LABEL, two: false };
+        return { kind: 'unknown', label: titleWords(s), two: false };
+    }
+
+    function lagosDistrict(text) {
+        const m = /mainland\W+(north|south|central)\b/i.exec(String(text || '')) || /\blagos\W+(central)\b/i.exec(String(text || ''));
+        return m ? 'Lagos Mainland ' + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + ' District' : null;
+    }
+    function classifyPlace(stateText, cityText) {
+        const both = String(stateText || '') + ' ' + String(cityText || '');
+        const ld = (/\blagos\b/i.test(both) && (lagosDistrict(stateText) || lagosDistrict(cityText))) || null;
+        if (ld) return { kind: 'ng', label: ld, two: false };
+        const r = classifyPlaceBase(stateText, cityText);
+        if (r.kind === 'unknown' && /\blagos\b/i.test(both)) return { kind: 'lagos', label: 'Lagos State', two: false };
+        if (r.kind === 'ng' && r.label === 'Lagos State') return { kind: 'lagos', label: 'Lagos State', two: r.two };
+        return r;
+    }
+    function classifyPlaceBase(stateText, cityText) {
+        const a = classifyText(stateText);
+        if (a && a.kind !== 'unknown') return a;
+        const b = classifyText(cityText);
+        if (b && b.kind !== 'unknown') return b;
+        return a || b || { kind: 'none', label: '', two: false };
+    }
+
+    function buildDb(list, source) {
+        const seen = new Set(), members = [];
+        list.forEach(x => {
+            const t = String(x.tribe || '').trim(), n = String(x.name || '').replace(/\s+/g, ' ').trim();
+            const m = t.match(/(\d{1,3})/);
+            const num = m ? parseInt(m[1], 10) : 0;
+            if (!n) return;
+            const pl = classifyPlace(x.state, x.city);
+            const hasTribe = num >= 1 && num <= CONFIG.MAX_TRIBE;
+
+            const distOnly = !hasTribe && pl.kind === 'ng' && /^Lagos Mainland /.test(pl.label);
+            if (!hasTribe && !distOnly) return;
+            const tribe = hasTribe ? tribeLabel(num) : '', id = (hasTribe ? tribe : 'DIST') + '|' + n.toLowerCase();
+            if (seen.has(id)) return;
+            seen.add(id);
+            members.push({ id, tribe, distOnly, name: n, tokens: nameTokens(n), state: pl.label, kind: pl.kind, twoStates: pl.two, rawState: String(x.state || ''), rawCity: String(x.city || ''), i: members.length });
+        });
+        return { members, tribes: new Set(members.filter(m => !m.distOnly).map(m => m.tribe)), source: source || '', at: new Date().toISOString() };
+    }
+
+    function parseDbCsv(text) {
+        const rows = parseCSV(String(text).replace(/^\uFEFF/, ''));
+        let h = -1;
+        for (let i = 0; i < Math.min(10, rows.length); i++) {
+            const low = rows[i].map(x => String(x).toLowerCase().trim());
+            if (low.some(x => x.includes('tribe')) && low.some(x => x.includes('name'))) { h = i; break; }
+        }
+        if (h < 0) throw new Error('The database file needs a "Tribe" column and a "Full Name" column (download the Members tab of the Google Sheet as CSV).');
+        const low = rows[h].map(x => String(x).toLowerCase().trim());
+        const ti = low.findIndex(x => x.includes('tribe'));
+        let ni = low.findIndex(x => x.includes('full name'));
+        if (ni < 0) ni = low.findIndex(x => x.includes('name'));
+        let si = low.findIndex(x => x.includes('state of residence'));
+        if (si < 0) si = low.findIndex(x => x.includes('state'));
+        const ci = low.findIndex(x => x.includes('city'));
+        const list = [];
+        for (let i = h + 1; i < rows.length; i++) list.push({ tribe: rows[i][ti], name: rows[i][ni], state: si >= 0 ? rows[i][si] : '', city: ci >= 0 ? rows[i][ci] : '' });
+        return list;
+    }
+
+    function clanNumbers(text) {
+        const out = [], re = /(?<![a-z])(?:clan|cl)\s*[-.]?\s*([0o]?\d{1,2})(?!\d)/ig;
+        let m; const t = String(text || '');
+        while ((m = re.exec(t))) { const n = parseInt(m[1].replace(/^[oO]/, '0'), 10); if (n >= 1 && out.indexOf(n) < 0) out.push(n); }
+        return out;
+    }
+    function clanReport(res) {
+        const by = new Map(), check = [];
+        res.persons.forEach(p => {
+            if (p.generic) return;
+            const found = [];
+            [p.name].concat(p.aliases || []).forEach(t => clanNumbers(t).forEach(n => { if (found.indexOf(n) < 0) found.push(n); }));
+            if (!found.length) return;
+            const own = clanNumbers(p.name), n = own.length ? own[0] : found[0];
+            if (n > CONFIG.MAX_CLAN) { check.push({ p, n, why: 'Clan ' + n + ' is above the highest clan (' + CONFIG.MAX_CLAN + ')' }); return; }
+            if (found.length > 1) check.push({ p, n, why: 'Tags for more than one clan (' + found.join(', ') + '): counted under Clan ' + n });
+            if (!by.has(n)) by.set(n, { n, label: 'Clan ' + n, people: [], qualified: 0, present: 0 });
+            const c = by.get(n); c.people.push(p); c.present++; if (p.qualified) c.qualified++;
+        });
+        const clans = [...by.values()].sort((a, b) => a.n - b.n);
+        clans.forEach(c => c.people.sort((a, b) => (b.qualified - a.qualified) || (b.secs - a.secs) || (a.name < b.name ? -1 : 1)));
+        return { clans, check };
+    }
+
+    function crossReference(persons, gmap, db, ov) {
+        const idx = new Map();
+        db.members.forEach(m => m.tokens.forEach(t => { const k = t.slice(0, 3); if (!idx.has(k)) idx.set(k, new Set()); idx.get(k).add(m.i); }));
+        const byTribe = new Map();
+        db.members.forEach(m => { if (m.distOnly) return; if (!byTribe.has(m.tribe)) byTribe.set(m.tribe, []); byTribe.get(m.tribe).push(m); });
+        const linked = new Set((ov.dbLinks || []).map(x => x.k + '\u0001' + x.m));
+        const refused = new Set((ov.dbRejected || []).map(x => x.k + '\u0001' + x.m));
+        const out = { byPerson: new Map(), members: new Map(), sug: { conflict: [], untagged: [], ambiguous: [], possible: [], notfound: [] } };
+        db.members.forEach(m => out.members.set(m.id, { m, present: [], maybe: [], qualified: false, secs: 0 }));
+
+        persons.forEach(p => {
+            if (p.generic) return;
+            const sets = p.keys.map(k => gmap.get(k)).filter(Boolean).map(g => g.tokens).filter(t => t.length);
+            const cand = new Map();
+            sets.forEach(A => {
+                const pool = new Set();
+                A.forEach(t => { const s = idx.get(t.slice(0, 3)); if (s) s.forEach(i => pool.add(i)); });
+                pool.forEach(i => { const sc = relate(A, db.members[i].tokens); if (sc > (cand.get(i) || 0)) cand.set(i, sc); });
+            });
+            if (p.tribe !== KINSMEN && byTribe.has(p.tribe)) {
+                const mems = byTribe.get(p.tribe);
+                sets.forEach(A => A.forEach(t => {
+                    if (t.length < 4) return;
+                    const hits = mems.filter(m => m.tokens.some(x => tokenEq(t, x)));
+                    if (hits.length === 1 && !(cand.get(hits[0].i) >= 1)) cand.set(hits[0].i, 1);
+                }));
+            }
+            const list = [];
+            cand.forEach((score, i) => {
+                const m = db.members[i];
+                if (m.distOnly && score < 2 && !p.keys.some(k => linked.has(k + '\u0001' + m.id))) return;
+                if (p.keys.some(k => refused.has(k + '\u0001' + m.id))) return;
+                if (p.keys.some(k => linked.has(k + '\u0001' + m.id))) score = 3;
+                list.push({ m, score });
+            });
+            list.sort((a, b) => b.score - a.score);
+
+            const distStrong = list.filter(c => c.score >= 2 && c.m.distOnly);
+            const strong = list.filter(c => c.score >= 2 && !c.m.distOnly), possible = list.filter(c => c.score === 1 && !c.m.distOnly);
+            const dbTribes = [...new Set(strong.map(c => c.m.tribe))];
+            let status;
+            if (strong.length) {
+                if (p.tribe === KINSMEN) status = dbTribes.length === 1 ? 'untagged' : 'ambiguous';
+                else if (dbTribes.includes(p.tribe)) status = 'confirmed';
+                else status = dbTribes.length === 1 ? 'conflict' : 'ambiguous';
+            } else status = (p.tribe !== KINSMEN && db.tribes.has(p.tribe)) ? 'notfound' : 'unknown';
+            const best = strong.length ? strong.slice().sort((a, b) => (b.score - a.score) || ((b.m.tribe === p.tribe) - (a.m.tribe === p.tribe)))[0] : null;
+            const rec = { status, strong, possible, dbTribes, best, dist: distStrong.length ? distStrong[0] : null };
+            out.byPerson.set(p, rec);
+
+            if (status === 'confirmed' || status === 'untagged') {
+                strong.filter(c => status === 'untagged' || c.m.tribe === p.tribe).forEach(c => {
+                    const r = out.members.get(c.m.id);
+                    r.present.push({ p, score: c.score });
+                    r.secs = Math.max(r.secs, p.secs); if (p.qualified) r.qualified = true;
+                });
+            }
+            if (status === 'untagged') out.sug.untagged.push({ p, m: strong[0].m, score: strong[0].score, tribe: dbTribes[0] });
+            else if (status === 'conflict') out.sug.conflict.push({ p, m: strong[0].m, score: strong[0].score, tribe: dbTribes[0] });
+            else if (status === 'ambiguous') out.sug.ambiguous.push({ p, strong, dbTribes });
+            else if (status === 'notfound') out.sug.notfound.push({ p });
+            if (!strong.length || status === 'conflict' || status === 'ambiguous') {
+                possible.forEach(c => { out.members.get(c.m.id).maybe.push({ p }); });
+            }
+            if (possible.length && !strong.length) out.sug.possible.push({ p, cands: possible.map(c => c.m) });
+        });
+
+        const states = new Map();
+        const row = (k, kind) => { if (!states.has(k)) states.set(k, { state: k, kind, registered: 0, present: 0, qualified: 0, people: [] }); return states.get(k); };
+        db.members.forEach(m => { if (m.kind !== 'none' && m.kind !== 'lagos') row(m.state, m.kind).registered++; });
+        const unplaced = { lagos: { present: 0, qualified: 0 }, loaded: { present: 0, qualified: 0 }, notloaded: { present: 0, qualified: 0 }, untagged: { present: 0, qualified: 0 }, nostate: { present: 0, qualified: 0 } };
+        persons.forEach(p => {
+            const rec = out.byPerson.get(p);
+            if (rec && !rec.best && rec.dist) {
+                const r = row(rec.dist.m.state, rec.dist.m.kind); r.present++; if (p.qualified) r.qualified++; r.people.push({ p, m: rec.dist.m, score: rec.dist.score });
+                return;
+            }
+            if (rec && rec.best) {
+                const m = rec.best.m;
+                if (m.kind === 'lagos') { unplaced.lagos.present++; if (p.qualified) unplaced.lagos.qualified++; return; }
+                if (m.kind === 'none') { unplaced.nostate.present++; if (p.qualified) unplaced.nostate.qualified++; return; }
+                const r = row(m.state, m.kind); r.present++; if (p.qualified) r.qualified++; r.people.push({ p, m, score: rec.best.score });
+                return;
+            }
+            const k = p.tribe === KINSMEN || p.generic ? 'untagged' : (db.tribes.has(p.tribe) ? 'loaded' : 'notloaded');
+            unplaced[k].present++; if (p.qualified) unplaced[k].qualified++;
+        });
+        const KORDER = { ng: 0, abroad: 1, unknown: 2 };
+        out.stateRows = [...states.values()].sort((a, b) => (KORDER[a.kind] - KORDER[b.kind]) || ((a.state === ABROAD_LABEL) - (b.state === ABROAD_LABEL)) || (b.qualified - a.qualified) || (b.present - a.present) || (a.state < b.state ? -1 : 1));
+        out.unplaced = unplaced;
+        out.noStateInfo = db.members.length > 0 && db.members.every(m => m.kind === 'none');
+        out.noStateRegistered = db.members.filter(m => m.kind === 'none').length;
+        out.twoStates = db.members.filter(m => m.twoStates).length;
+        out.notPlaced = { present: 0, qualified: 0 };
+        Object.keys(unplaced).forEach(k => { out.notPlaced.present += unplaced[k].present; out.notPlaced.qualified += unplaced[k].qualified; });
+        const section = (title, kind) => { const r = out.stateRows.filter(x => x.kind === kind && (x.registered || x.present)).sort((a, b) => ((a.state === ABROAD_LABEL) - (b.state === ABROAD_LABEL)) || (a.state.toLowerCase() < b.state.toLowerCase() ? -1 : a.state.toLowerCase() > b.state.toLowerCase() ? 1 : 0)); return r.length ? [title].concat(r.map(x => x.state + ' - ' + String(x.qualified).padStart(2, '0'))).join('\n') : ''; };
+        out.statesText = [section('NIGERIA', 'ng'), section('ABROAD (BY COUNTRY)', 'abroad'), section('OTHER (PLACE NOT RECOGNISED)', 'unknown'),
+            'Not in the database - ' + String(out.notPlaced.qualified).padStart(2, '0')].filter(Boolean).join('\n\n');
+
+        let present = 0, qualified = 0;
+        out.members.forEach(r => { if (r.present.length) present++; if (r.qualified) qualified++; });
+        out.stats = {
+            registered: db.members.length, tribes: db.tribes.size, present, qualified,
+            confirmed: [...out.byPerson.values()].filter(r => r.status === 'confirmed').length,
+            review: out.sug.conflict.length + out.sug.untagged.length + out.sug.ambiguous.length + out.sug.possible.length
+        };
+        return out;
+    }
+
+    function freshOverrides() { return { merges: [], assign: {}, rejected: [], dbLinks: [], dbRejected: [] }; }
+
+    function compute(data, dayKey, ov, db) {
+        const W = windowOf(dayKey);
+        const rejected = new Set(ov.rejected);
+        const gmap = new Map();
+        let rowsInside = 0, rowsOutside = 0;
+        const insideNames = new Set(), outsideNames = new Set();
+
+        data.rows.forEach(r => {
+            const s = Math.max(r.start, W.start), e = Math.min(r.end, W.end);
+            const key = r.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+            if (e > s) {
+                rowsInside++; insideNames.add(key);
+                let g = gmap.get(key);
+                if (!g) { g = { key, raws: new Map(), iv: [], rows: 0, rowSecs: 0 }; gmap.set(key, g); }
+                g.iv.push([s, e]); g.rows++; g.rowSecs += (e - s) / 1000;
+                g.raws.set(r.name, (g.raws.get(r.name) || 0) + (e - s));
+            } else { rowsOutside++; outsideNames.add(key); }
+        });
+        const outsideOnly = [...outsideNames].filter(k => !insideNames.has(k)).length;
+
+        const groups = [...gmap.values()];
+        groups.forEach(g => {
+            g.display = [...g.raws.entries()].sort((a, b) => b[1] - a[1])[0][0];
+            let info = null;
+            [...g.raws.keys()].forEach(rw => { const i = extractTribe(rw); if (!info || (!info.num && i.num)) info = i; });
+            g.info = info;
+            g.tribe = ov.assign[g.key] ? tribeLabel(ov.assign[g.key]) : info.tribe;
+            g.tokens = nameTokens(g.display);
+            g.tkey = g.tokens.slice().sort().join(' ');
+            g.generic = g.tribe === KINSMEN && isGenericName(g.display, g.tokens);
+            g.secs = secsOf(g.iv);
+        });
+
+        const persons = [];
+        const events = [];
+
+        groups.filter(g => g.generic).forEach(g => {
+            const sorted = g.iv.slice().sort((a, b) => a[0] - b[0]);
+            const slots = [];
+            sorted.forEach(iv => {
+                const slot = slots.find(sl => sl.lastEnd <= iv[0]);
+                if (slot) { slot.iv.push(iv); slot.lastEnd = iv[1]; } else { slots.push({ iv: [iv], lastEnd: iv[1] }); }
+            });
+            slots.forEach((sl, n) => {
+                const merged = mergeIntervals(sl.iv);
+                const secs = merged.reduce((t, iv) => t + (iv[1] - iv[0]) / 1000, 0);
+                persons.push({
+                    name: g.display + (slots.length > 1 ? ' (device ' + (n + 1) + ' of ' + slots.length + ')' : ''),
+                    aliases: [], tribe: KINSMEN, secs, mins: Math.floor(secs / 60),
+                    qualified: secs >= CONFIG.QUALIFY_MINUTES * 60,
+                    first: merged[0][0], last: merged[merged.length - 1][1],
+                    rows: sl.iv.length, rowSecs: sl.iv.reduce((t, iv) => t + (iv[1] - iv[0]) / 1000, 0),
+                    keys: [g.key], generic: true, deviceSlots: slots.length
+                });
+            });
+        });
+
+        const normal = groups.filter(g => !g.generic);
+        normal.sort((a, b) => a.tokens.length - b.tokens.length || (a.key < b.key ? -1 : 1));
+        const idx = new Map(normal.map((g, i) => [g.key, i]));
+        const parent = normal.map((_, i) => i);
+        const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+        const pairId = (a, b) => a.key + '\u21E2' + b.key;
+        const tryUnion = (i, j, rule) => {
+            const id = pairId(normal[i], normal[j]);
+            if (rejected.has(id)) return false;
+            const ri = find(i), rj = find(j);
+            if (ri !== rj) { parent[ri] = rj; events.push({ id, a: normal[i].key, b: normal[j].key, rule }); }
+            return true;
+        };
+        const subset = (small, big) => small.tokens.every(t => big.tokens.includes(t));
+        const ambiguous = [];
+
+        const buckets = new Map();
+        normal.forEach((g, i) => {
+            if (g.tokens.length >= 2) {
+                const k = g.tribe + '|' + g.tkey;
+                if (!buckets.has(k)) buckets.set(k, []);
+                buckets.get(k).push(i);
+            }
+        });
+        buckets.forEach(list => {
+            if (list.length < 2) return;
+            list.sort((a, b) => normal[b].secs - normal[a].secs);
+            for (let n = 1; n < list.length; n++) tryUnion(list[n], list[0], 'A');
+        });
+
+        const glued = new Map();
+        normal.forEach((g, i) => {
+            if (g.tribe === KINSMEN) return;
+            const k = g.tribe + '|' + g.tokens.join('');
+            if (g.tokens.join('').length < 8) return;
+            if (!glued.has(k)) glued.set(k, []);
+            glued.get(k).push(i);
+        });
+        glued.forEach(list => { for (let n = 1; n < list.length; n++) tryUnion(list[n], list[0], 'E'); });
+
+        const bCands = (g, i) => {
+            const mine = find(i), out = [];
+            normal.forEach((h, j) => { if (h.tribe === g.tribe && h.tokens.length > g.tokens.length && subset(g, h) && find(j) !== mine) out.push(j); });
+            return out;
+        };
+        const cCands = (g, i) => {
+            const mine = find(i), out = [];
+            normal.forEach((h, j) => {
+                if (h.tribe !== KINSMEN && find(j) !== mine && (subset(g, h) || (h.tokens.length >= 2 && subset(h, g)))) out.push(j);
+            });
+            return out;
+        };
+        for (let pass = 0; pass < 3; pass++) {
+            let changed = false;
+            normal.forEach((g, i) => {
+                if (g.tokens.length < 2) return;
+                const before = find(i);
+                const cands = bCands(g, i);
+                if (new Set(cands.map(find)).size === 1) { tryUnion(i, cands[0], 'B'); }
+                if (g.tribe === KINSMEN) {
+                    const cc = cCands(g, i);
+                    const roots = new Set(cc.map(find)), tribes = new Set(cc.map(j => normal[j].tribe));
+                    if (roots.size === 1 && tribes.size === 1) { cc.sort((a, b) => normal[b].secs - normal[a].secs); tryUnion(i, cc[0], 'C'); }
+                }
+                if (find(i) !== before) changed = true;
+            });
+            if (!changed) break;
+        }
+
+        normal.forEach((g, i) => {
+            if (g.tokens.length !== 1 || g.tribe === KINSMEN || g.tokens[0].length < 4) return;
+            const mine = find(i), cands = [];
+            normal.forEach((h, j) => { if (h.tribe === g.tribe && h.tokens.length >= 2 && h.tokens.includes(g.tokens[0]) && find(j) !== mine) cands.push(j); });
+            if (new Set(cands.map(find)).size === 1) tryUnion(i, cands[0], 'D');
+        });
+
+        normal.forEach((g, i) => {
+            if (g.tribe === KINSMEN || !g.tokens.length) return;
+            normal.forEach((h, j) => {
+                if (j <= i || h.tribe !== g.tribe || !h.tokens.length || find(i) === find(j)) return;
+                if (!(subset(g, h) || subset(h, g))) return;
+                const near = g.iv.some(a => h.iv.some(c => (c[0] - a[1] >= 0 && c[0] - a[1] <= 5000) || (a[0] - c[1] >= 0 && a[0] - c[1] <= 5000)));
+                if (near) tryUnion(i, j, 'F');
+            });
+        });
+
+        normal.forEach((g, i) => {
+            if (g.tokens.length < 2) return;
+            const b = bCands(g, i);
+            if (new Set(b.map(find)).size > 1) ambiguous.push({ gi: i, cands: b });
+            if (g.tribe === KINSMEN) {
+                const cc = cCands(g, i);
+                if (cc.length && (new Set(cc.map(find)).size > 1 || new Set(cc.map(j => normal[j].tribe)).size > 1)) ambiguous.push({ gi: i, cands: cc });
+            }
+        });
+
+        const forced = [];
+        ov.merges.forEach((m, mi) => {
+            const i = idx.get(m.a), j = idx.get(m.b);
+            if (i === undefined || j === undefined) return;
+            const ri = find(i), rj = find(j);
+            if (ri !== rj) parent[ri] = rj;
+            events.push({ id: 'M' + mi, manual: mi, a: m.a, b: m.b, rule: 'M' });
+            if (m.tribe) forced.push({ i, tribe: m.tribe });
+        });
+
+        const clusters = new Map();
+        normal.forEach((g, i) => {
+            const r = find(i);
+            if (!clusters.has(r)) clusters.set(r, []);
+            clusters.get(r).push(g);
+        });
+
+        const clusterOf = new Map();
+        const clusterMeta = new Map();
+        clusters.forEach((members, root) => {
+            members.forEach(g => clusterOf.set(g.key, root));
+            const iv = members.flatMap(g => g.iv);
+            const merged = mergeIntervals(iv);
+            const secs = merged.reduce((t, x) => t + (x[1] - x[0]) / 1000, 0);
+            members.sort((a, b) => b.secs - a.secs);
+            const rep = members[0];
+            let tribe = KINSMEN;
+            const f = forced.filter(x => find(x.i) === root).pop();
+            if (f) tribe = f.tribe;
+            else { const tagged = members.find(g => g.tribe !== KINSMEN); if (tagged) tribe = tagged.tribe; }
+            const aliasSet = new Set();
+            members.forEach(g => g.raws.forEach((_, rw) => { if (rw !== rep.display) aliasSet.add(rw); }));
+            clusterMeta.set(root, { iv, merged, secs, tribe, rep, members });
+            persons.push({
+                name: rep.display, aliases: [...aliasSet], tribe, secs, mins: Math.floor(secs / 60),
+                qualified: secs >= CONFIG.QUALIFY_MINUTES * 60,
+                first: merged[0][0], last: merged[merged.length - 1][1],
+                rows: members.reduce((t, g) => t + g.rows, 0), rowSecs: members.reduce((t, g) => t + g.rowSecs, 0),
+                keys: members.map(g => g.key), generic: false, root
+            });
+        });
+
+        const personByKey = new Map();
+        persons.forEach(p => p.keys.forEach(k => { if (!personByKey.has(k) || !p.generic) personByKey.set(k, p); }));
+
+        const byTribe = new Map();
+        persons.forEach(p => {
+            if (!byTribe.has(p.tribe)) byTribe.set(p.tribe, { all: [], qualified: [] });
+            const b = byTribe.get(p.tribe);
+            b.all.push(p);
+            if (p.qualified) b.qualified.push(p);
+        });
+
+        const suggestions = { xtribe: [], ambiguous: [], short: [], tagnum: [], multi: [] };
+        const repKey = root => clusterMeta.get(root).rep.key;
+
+        const seenAmb = new Set();
+        ambiguous.forEach(a => {
+            const g = normal[a.gi];
+            if (seenAmb.has(g.key)) return;
+            seenAmb.add(g.key);
+            const root = clusterOf.get(g.key);
+            const myRoot = root;
+            const cands = [...new Set(a.cands.map(j => clusterOf.get(normal[j].key)))].filter(r => r !== myRoot);
+            if (cands.length < 1) return;
+            suggestions.ambiguous.push({ g, cands: cands.map(r => ({ rep: repKey(r), meta: clusterMeta.get(r) })), selfMeta: clusterMeta.get(myRoot) });
+        });
+
+        normal.forEach(g => {
+            if (g.tokens.length !== 1) return;
+            const myRoot = clusterOf.get(g.key);
+            const cands = new Set();
+            const myTribe = clusterMeta.get(myRoot).tribe;
+            normal.forEach(h => { if (h.tokens.length >= 2 && h.tokens.includes(g.tokens[0]) && clusterOf.get(h.key) !== myRoot) cands.add(clusterOf.get(h.key)); });
+            if (cands.size === 1) {
+                const r = [...cands][0];
+                const t2 = clusterMeta.get(r).tribe;
+                if (myTribe !== KINSMEN && t2 !== KINSMEN && myTribe !== t2) return;
+                suggestions.short.push({ g, myMeta: clusterMeta.get(myRoot), target: clusterMeta.get(r), combined: secsOf(clusterMeta.get(myRoot).iv.concat(clusterMeta.get(r).iv)) });
+            }
+        });
+
+        const byTkey = new Map();
+        normal.forEach(g => {
+            if (g.tokens.length >= 2 && g.tribe !== KINSMEN) {
+                if (!byTkey.has(g.tkey)) byTkey.set(g.tkey, new Set());
+                byTkey.get(g.tkey).add(clusterOf.get(g.key));
+            }
+        });
+        byTkey.forEach(roots => {
+            const list = [...roots].map(r => clusterMeta.get(r));
+            const tribes = [...new Set(list.map(m => m.tribe))];
+            if (list.length >= 2 && tribes.length >= 2) suggestions.xtribe.push({ list, tribes });
+        });
+
+        persons.filter(p => p.tribe === KINSMEN && !p.generic).forEach(p => {
+            const texts = [p.name].concat(p.aliases);
+            const hasInvalid = p.keys.some(k => { const g = gmap.get(k); return g && g.info.invalid.length; });
+            let numeric = null;
+            for (const t of texts) {
+                if (DEVICE_ANY.test(t) || /[\u2019']s\s+\S*\d\S*\s*$/i.test(t)) continue;
+                const cleaned = t.replace(/\(\s*\d+\s*\)/g, ' ').replace(/\b(19|20)\d{2}\b/g, ' ');
+                const nums = (cleaned.match(/\d{1,3}/g) || []).map(Number).filter(n => n >= 1 && n <= CONFIG.SUGGEST_MAX);
+                if (nums.length) { numeric = nums[0]; break; }
+            }
+            if (numeric !== null || hasInvalid) {
+                const badNums = [...new Set(p.keys.flatMap(k => (gmap.get(k) ? gmap.get(k).info.invalid : [])))];
+                suggestions.tagnum.push({ p, guess: numeric, badNums });
+            }
+        });
+
+        persons.filter(p => !p.generic).forEach(p => {
+            const nums = new Set(); let used = null;
+            p.keys.forEach(k => { const g = gmap.get(k); if (g && g.info.multi) { g.info.multi.forEach(n => nums.add(n)); if (g.tribe === p.tribe) used = p.tribe; } });
+            if (nums.size > 1) suggestions.multi.push({ p, nums: [...nums].sort((a, b) => a - b) });
+        });
+
+        const qualified = persons.filter(p => p.qualified);
+        const stats = {
+            raw: data.rawCount,
+            people: persons.length,
+            qualified: qualified.length,
+            notQualified: persons.length - qualified.length,
+            qualifiedNoTag: qualified.filter(p => p.tribe === KINSMEN).length
+        };
+        const dupSecs = persons.reduce((t, p) => t + Math.max(0, p.rowSecs - p.secs), 0);
+        const reconnected = persons.filter(p => !p.generic && p.rows > p.keys.length);
+
+        const dbx = db ? crossReference(persons, gmap, db, ov) : null;
+
+        const room = (function () {
+            const cap = CONFIG.ROOM_CAP || 1000, ev = [];
+            data.rows.forEach(r => { if (r.end > r.start) { ev.push([r.start, 1]); ev.push([r.end, -1]); } });
+            ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const dayStart = Date.UTC(...dayKey.split('-').map((v, i) => i === 1 ? v - 1 : +v)), dayEnd = dayStart + 86400000;
+            let cur = 0, max = 0, maxAt = null, first = null, full = 0, lastFull = null, wasFull = false;
+            const hms = t => new Date(t).toISOString().slice(11, 19);
+            ev.forEach(([t, d]) => {
+                cur += d;
+                if (t < dayStart || t >= dayEnd) return;
+                if (cur > max) { max = cur; maxAt = t; }
+                if (cur >= cap && first === null) first = t;
+                if (cur >= cap && !wasFull) { wasFull = true; full++; }
+                if (cur < cap && wasFull) { wasFull = false; lastFull = t; }
+            });
+            return { cap, max, maxAt: maxAt === null ? null : hms(maxAt), first: first === null ? null : hms(first), times: full };
+        })();
+
+        return {
+            dayKey, W, persons, byTribe, events, suggestions, stats, clusterMeta, personByKey, gmap, dbx, room, clanRep: null,
+            rowsInside, rowsOutside, outsideOnly, dupMinutes: Math.round(dupSecs / 60), reconnected
+        };
+    }
+
+    function tribeSortKey(t) { return t === KINSMEN ? 1e6 : parseInt(t.slice(1), 10); }
+    function sortedTribes(byTribe) { return [...byTribe.keys()].sort((a, b) => tribeSortKey(a) - tribeSortKey(b)); }
+
+    function pushAction(payload) { state.actions.push(payload); return state.actions.length - 1; }
+    const btn = (label, payload, cls) => '<button class="mini-btn' + (cls ? ' ' + cls : '') + '" data-act="' + pushAction(payload) + '">' + esc(label) + '</button>';
+    const mm = p => p.mins + 'm';
+    const metaMins = m => Math.floor(m.secs / 60) + 'm';
+    const tribeText = t => t === KINSMEN ? 'Kinsmen' : t;
+
+    function renderNotices(res) {
+        const out = [];
+        const d = state.data;
+        if (!res.persons.length) {
+            out.push('<div class="notice error"><strong>No attendance found.</strong> Nobody was connected between ' + windowText() + ' on ' + esc(prettyDay(res.dayKey)) + '. Pick another date above if the file covers more than one day.</div>');
+        }
+        const days = windowSecondsByDay(d.rows).filter(x => x.secs > 0);
+        if (days.length > 1) {
+            out.push('<div class="notice warn"><strong>This file covers ' + days.length + ' different dates.</strong> Only ' + esc(prettyDay(res.dayKey)) + ' is being counted. Use the date selector above to switch.</div>');
+        }
+        if (res.rowsOutside || res.outsideOnly) {
+            out.push('<div class="notice"><strong>Outside the window:</strong> ' + res.rowsOutside.toLocaleString() + ' rows have no time between ' + windowText() + ' on ' + esc(prettyDay(res.dayKey)) +
+                ' (overnight service, other dates, or after ' + CONFIG.WINDOW_END + '), and ' + res.outsideOnly.toLocaleString() + ' name(s) were present only outside it. Those are not counted. Time outside the window is also ignored for people who were inside it.</div>');
+        }
+        if (d.unreadable) {
+            out.push('<div class="notice warn"><strong>' + d.unreadable + ' row(s) skipped</strong> because their Join / Leave times could not be read.</div>');
+        }
+        if (!d.dateCertain) {
+            out.push('<div class="notice">Dates in this file were read as MM/DD/YYYY (the file does not contain a date that settles the format). If your Zoom exports use DD/MM/YYYY, tell the developer.</div>');
+        }
+        if (res.dbx && res.dbx.unplaced && res.dbx.unplaced.lagos.present) {
+            const lg = res.dbx.unplaced.lagos;
+            out.push('<div class="notice"><strong>Lagos:</strong> ' + lg.present.toLocaleString() + ' present (' + lg.qualified.toLocaleString() + ' qualified) are recorded as Lagos with no Mainland North, South or Central district, so they are left out of the district counts.</div>');
+        }
+        if (res.room && res.room.max) {
+            const r = res.room;
+            out.push('<div class="notice"><strong>Zoom room:</strong> ' + (r.first ? 'reached ' + r.cap.toLocaleString() + ' at once at <strong>' + r.first + '</strong>' + (r.times > 1 ? ' (full ' + r.times + ' times)' : '') + '. ' : 'never reached ' + r.cap.toLocaleString() + ' at once. ') + 'Busiest moment: ' + r.max.toLocaleString() + ' connected at ' + r.maxAt + '.</div>');
+        }
+        $('noticeArea').innerHTML = out.join('');
+    }
+
+    const RULE_TEXT = {
+        A: 'same name words (spelling, case, title or tag differs)',
+        B: 'shorter version of the same name',
+        C: 'no tag on this entry, matched to the tagged one',
+        D: 'first name only, the one match in the same tribe',
+        M: 'merged by you'
+    };
+
+    function renderMergeLog(res) {
+        const personEvents = new Map();
+        res.events.forEach(ev => {
+            const p = res.personByKey.get(ev.a);
+            if (!p) return;
+            if (!personEvents.has(p)) personEvents.set(p, []);
+            personEvents.get(p).push(ev);
+        });
+        let html = '';
+        personEvents.forEach((evs, p) => {
+            html += '<div class="merge-item"><strong>' + esc(p.name) + '</strong> &middot; ' + esc(tribeText(p.tribe)) + ' &middot; <span class="merge-highlight">' + mm(p) + ' in window</span>';
+            evs.forEach(ev => {
+                const gb = res.gmap.get(ev.b), ga = res.gmap.get(ev.a);
+                const undo = ev.rule === 'M' ? btn('Undo', { type: 'unmanual', i: ev.manual }, 'undo') : btn('Undo', { type: 'undo', id: ev.id }, 'undo');
+                html += '<div class="merge-sub">+ ' + esc(ga ? ga.display : ev.a) + ' &nbsp;=&nbsp; ' + esc(gb ? gb.display : ev.b) +
+                    ' <span class="rule-tag">' + esc(RULE_TEXT[ev.rule]) + '</span> ' + undo + '</div>';
+            });
+            html += '</div>';
+        });
+        const slotted = res.persons.filter(p => p.generic && p.deviceSlots > 1);
+        if (slotted.length) {
+            const names = [...new Set(slotted.map(p => p.name.replace(/ \(device \d+ of \d+\)$/, '')))];
+            html += '<div class="merge-item"><strong>Device-style names split into separate people:</strong> ' + names.slice(0, 12).map(esc).join(', ') + (names.length > 12 ? ', …' : '') +
+                ' <span class="muted">(entries such as "iPhone" that were connected at the same time cannot be one person, so each simultaneous connection counts as its own person)</span></div>';
+        }
+        const extraRows = res.reconnected.reduce((t, p) => t + (p.rows - p.keys.length), 0);
+        html += '<div class="merge-item"><strong>' + res.reconnected.length.toLocaleString() + ' people</strong> reconnected under the same name (' + extraRows.toLocaleString() +
+            ' extra rows combined). About <strong>' + res.dupMinutes.toLocaleString() + ' minutes</strong> of overlapping time (two devices, or quick rejoins) were counted only once.</div>';
+        if (res.reconnected.length) {
+            const rows = res.reconnected.slice().sort((a, b) => b.rows - a.rows).slice(0, 300);
+            html += '<details><summary>Show reconnections (top ' + rows.length + ')</summary>' +
+                rows.map(p => '<div class="merge-item">Merged <strong>' + esc(p.name) + '</strong> (<span class="merge-highlight">' + p.rows + ' rows</span> into 1 total of <strong>' + mm(p) + '</strong> in window)</div>').join('') + '</details>';
+        }
+        $('mergeList').innerHTML = html;
+    }
+
+    function renderReview(res) {
+        const S = res.suggestions;
+        const cap = 60;
+        const sections = [];
+
+        function section(title, items, render, bulk) {
+            if (!items.length) return;
+            const shown = items.slice(0, cap).map(render).join('');
+            const more = items.length > cap ? '<div class="review-item muted">…and ' + (items.length - cap) + ' more</div>' : '';
+            sections.push('<details><summary>' + esc(title) + ' (' + items.length + ')</summary>' + (bulk ? '<div class="review-item">' + bulk + '</div>' : '') + '<div class="review-list">' + shown + more + '</div></details>');
+        }
+
+        section('Same full name under different tribes', S.xtribe, x => {
+            const text = x.list.map(m => '<strong>' + esc(tribeText(m.tribe)) + '</strong> ' + esc(m.rep.display) + ' (' + metaMins(m) + ')').join(' &nbsp;|&nbsp; ');
+            const buttons = x.tribes.map(t => btn('Same person, count under ' + t, { type: 'mergeMany', keys: x.list.map(m => m.rep.key), tribe: t })).join('');
+            return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' + buttons + '</div></div>';
+        });
+
+        section('Possible same person: uncertain matches', S.ambiguous, a => {
+            const text = '<strong>' + esc(a.g.display) + '</strong> (' + esc(tribeText(a.selfMeta.tribe)) + ', ' + metaMins(a.selfMeta) + ') fits more than one name';
+            const buttons = a.cands.map(c => btn('Merge with ' + c.meta.rep.display + ' (' + tribeText(c.meta.tribe) + ')', { type: 'merge', a: a.g.key, b: c.rep, tribe: c.meta.tribe === KINSMEN ? null : c.meta.tribe })).join('');
+            return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' + buttons + '</div></div>';
+        });
+
+        section('Possible same person: first name only', S.short, s => {
+            const text = '<strong>' + esc(s.g.display) + '</strong> (' + esc(tribeText(s.myMeta.tribe)) + ', ' + metaMins(s.myMeta) + ') may be <strong>' + esc(s.target.rep.display) +
+                '</strong> (' + esc(tribeText(s.target.tribe)) + ', ' + metaMins(s.target) + '). Combined: ' + Math.floor(s.combined / 60) + 'm';
+            return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' +
+                btn('Merge', { type: 'merge', a: s.g.key, b: s.target.rep.key, tribe: s.target.tribe === KINSMEN ? null : s.target.tribe }) + '</div></div>';
+        });
+
+        section('Untagged names that contain a number, or a tribe number outside T01 to T' + pad2(CONFIG.MAX_TRIBE), S.tagnum, t => {
+            const why = t.badNums.length ? 'uses T' + t.badNums.join(', T') + ', which is not a valid tribe' : 'has no recognizable tribe tag';
+            const text = '<strong>' + esc(t.p.name) + '</strong> (' + mm(t.p) + ') ' + why + '. Counted under Kinsmen until you assign one.';
+            const inputId = 'assign_' + pushAction({ type: 'noop' });
+            const actionIdx = pushAction({ type: 'assign', keys: t.p.keys, inputId });
+            return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">T <input type="number" min="1" max="' + CONFIG.MAX_TRIBE +
+                '" id="' + inputId + '" value="' + (t.guess === null ? '' : t.guess) + '"> <button class="mini-btn" data-act="' + actionIdx + '">Assign tribe</button></div></div>';
+        });
+
+        section('Names that list more than one tribe', S.multi, m => {
+            const text = '<strong>' + esc(m.p.name) + '</strong> lists ' + m.nums.map(tribeLabel).join(' and ') + '. Currently counted under ' + esc(tribeText(m.p.tribe)) + '.';
+            const buttons = m.nums.filter(n => tribeLabel(n) !== m.p.tribe).map(n => btn('Count under ' + tribeLabel(n), { type: 'assignTo', keys: m.p.keys, num: n })).join('');
+            return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' + buttons + '</div></div>';
+        });
+
+        const D = res.dbx ? res.dbx.sug : null;
+        if (D) {
+            section('Tag differs from the member database', D.conflict, c => {
+                const text = '<strong>' + esc(c.p.name) + '</strong> is tagged ' + esc(c.p.tribe) + ' (' + c.p.mins + 'm), but the database lists <strong>' + esc(c.m.name) + '</strong> in ' + c.tribe + '.' + (c.score < 3 ? ' <span class="muted">(partial name match)</span>' : '');
+                return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' +
+                    btn('Count under ' + c.tribe, { type: 'assignTo', keys: c.p.keys, num: parseInt(c.tribe.slice(1), 10) }) +
+                    btn('Not the same person', { type: 'dbReject', keys: c.p.keys, m: c.m.id }, 'undo') + '</div></div>';
+            }, D.conflict.length > 1 ? btn('Use the database tribe for all ' + D.conflict.length, { type: 'assignMany', list: D.conflict.map(c => ({ keys: c.p.keys, num: parseInt(c.tribe.slice(1), 10) })) }) : '');
+            section('No tribe tag, but found in the member database', D.untagged, c => {
+                const text = '<strong>' + esc(c.p.name) + '</strong> (' + c.p.mins + 'm' + (c.p.qualified ? ', qualified' : '') + ') matches <strong>' + esc(c.m.name) + '</strong> (' + c.tribe + ').' + (c.score < 3 ? ' <span class="muted">(partial name match)</span>' : '');
+                return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' +
+                    btn('Count under ' + c.tribe, { type: 'assignTo', keys: c.p.keys, num: parseInt(c.tribe.slice(1), 10) }) +
+                    btn('Not the same person', { type: 'dbReject', keys: c.p.keys, m: c.m.id }, 'undo') + '</div></div>';
+            }, D.untagged.length > 1 ? btn('Assign all ' + D.untagged.length + ' to their database tribe', { type: 'assignMany', list: D.untagged.map(c => ({ keys: c.p.keys, num: parseInt(c.tribe.slice(1), 10) })) }) : '');
+            section('Matches several database members', D.ambiguous, a => {
+                const text = '<strong>' + esc(a.p.name) + '</strong> (' + esc(tribeText(a.p.tribe)) + ') fits: ' + a.strong.map(c => esc(c.m.name) + ' (' + c.m.tribe + ')').join(' ; ');
+                return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' +
+                    a.dbTribes.filter(t => t !== a.p.tribe).map(t => btn('Count under ' + t, { type: 'assignTo', keys: a.p.keys, num: parseInt(t.slice(1), 10) })).join('') + '</div></div>';
+            });
+            section('Possible database matches (please confirm)', D.possible, c => {
+                const text = '<strong>' + esc(c.p.name) + '</strong> (' + esc(tribeText(c.p.tribe)) + ', ' + c.p.mins + 'm) may be ' + c.cands.map(m => '<strong>' + esc(m.name) + '</strong> (' + m.tribe + ')').join(' or ');
+                return '<div class="review-item"><div class="review-text">' + text + '</div><div class="review-actions">' +
+                    c.cands.map(m => btn('Yes, ' + (c.cands.length > 1 ? m.name : 'same person'), { type: 'dbLink', keys: c.p.keys, m: m.id })).join('') + '</div></div>';
+            });
+            section('Tagged to a database tribe, but not found in the database', D.notfound, c => '<div class="review-item"><div class="review-text"><strong>' + esc(c.p.name) + '</strong> (' + esc(c.p.tribe) + ', ' + c.p.mins + 'm' +
+                (c.p.qualified ? ', qualified' : '') + ') <span class="muted">may be a guest, a new member not yet registered, or a different spelling.</span></div></div>');
+        }
+        const total = S.xtribe.length + S.ambiguous.length + S.short.length + S.tagnum.length + S.multi.length +
+            (D ? D.conflict.length + D.untagged.length + D.ambiguous.length + D.possible.length + D.notfound.length : 0);
+        const panel = $('reviewPanel');
+        if (!total) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+        panel.innerHTML = '<h4>🔎 Review (' + total + ' item' + (total === 1 ? '' : 's') + ')</h4>' +
+            '<p class="review-intro">These were not merged or re-tagged automatically because the match is uncertain. Use the buttons only when you know the answer; everything above is already counted without them.</p>' +
+            sections.join('');
+        panel.style.display = 'block';
+    }
+
+    function buildSummaryText(res, includeZero) {
+        const lines = [];
+        const present = new Set(res.byTribe.keys());
+        const labels = [];
+        if (includeZero) { for (let n = 1; n <= CONFIG.LISTED_TRIBES; n++) labels.push(tribeLabel(n)); present.forEach(t => { if (t !== KINSMEN && !labels.includes(t)) labels.push(t); }); }
+        else { sortedTribes(res.byTribe).filter(t => t !== KINSMEN).forEach(t => labels.push(t)); }
+        labels.sort((a, b) => tribeSortKey(a) - tribeSortKey(b));
+        labels.forEach(t => { const c = res.byTribe.has(t) ? res.byTribe.get(t).qualified.length : 0; lines.push(t + ' - ' + pad2(c)); });
+        if (res.byTribe.has(KINSMEN) || includeZero) lines.push('Kinsmen - ' + pad2(res.byTribe.has(KINSMEN) ? res.byTribe.get(KINSMEN).qualified.length : 0));
+        return lines.join('\n');
+    }
+
+    function renderReport(res) {
+        const out = $('reportOutput');
+        const tribes = sortedTribes(res.byTribe);
+        state.copyTexts = {};
+        let html = '';
+
+        tribes.forEach((tribe, index) => {
+            const td = res.byTribe.get(tribe);
+            td.all.sort((a, b) => b.secs - a.secs);
+            td.qualified.sort((a, b) => b.secs - a.secs);
+            const isKin = tribe === KINSMEN;
+            const lines = ['--- ' + tribe + ' Original List ---'];
+            let listHtml = '';
+            td.all.forEach(p => {
+                const badge = p.qualified ? '<span style="color:#27ae60; font-weight:bold;">(Qualified)</span>' : '<span style="color:#e74c3c;">(' + p.mins + 'm)</span>';
+                const rawBadge = p.qualified ? '(Qualified)' : '(' + p.mins + 'm)';
+                const j = fmtHM(p.first), l = fmtHM(p.last);
+                const alias = p.aliases.length ? ' <span class="rule-tag" title="' + esc('Also joined as: ' + p.aliases.join(' | ')) + '">+' + p.aliases.length + ' name' + (p.aliases.length > 1 ? 's' : '') + '</span>' : '';
+                listHtml += '<li><strong>' + esc(p.name) + '</strong> ' + badge + alias + dbBadge(res, p) +
+                    '<span class="time-badge">Joined: ' + j + ' &nbsp;|&nbsp; Left: ' + l + '</span></li>';
+                lines.push(p.name + ' ' + rawBadge + ' [Joined: ' + j + ' | Left: ' + l + ']');
+            });
+            const copyId = 'tribe_' + index;
+            state.copyTexts[copyId] = lines.join('\n');
+
+            let tableHtml = '';
+            td.qualified.forEach(p => {
+                tableHtml += '<tr><td style="font-weight: 500;">' + esc(p.name) + '</td><td class="duration">' + p.mins + 'm</td><td class="table-time">' + fmtHM(p.first) + '</td><td class="table-time">' + fmtHM(p.last) + '</td></tr>';
+            });
+            if (!td.qualified.length) tableHtml = '<tr><td colspan="4" style="text-align:center; color:#999;">No one qualified.</td></tr>';
+            const shortName = isKin ? 'KINSMEN' : tribe;
+
+            html += '<div class="tribe-card">' +
+                '<div class="tribe-header ' + (isKin ? 'no-tag-header' : '') + '">' + esc(tribe) + '</div>' +
+                '<div class="tribe-body">' +
+                '<div class="side-col original-col">' +
+                '<h4 style="display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 10px;"><span>Original Count (' + td.all.length + ')</span>' +
+                '<button class="copy-small-btn" data-copy="' + copyId + '">📋 COPY ORIGINAL ' + esc(shortName) + '</button></h4><ul>' + listHtml + '</ul></div>' +
+                '<div class="side-col qualified-col"><h4>Qualified (&gt;= ' + CONFIG.QUALIFY_MINUTES + ' mins in window)</h4><table><thead><tr>' +
+                '<th style="width: 40%">Name</th><th style="width: 20%">In window</th><th style="width: 20%">Joined</th><th style="width: 20%">Left</th></tr></thead><tbody>' + tableHtml + '</tbody></table></div>' +
+                '<div class="side-col summary-col ' + (isKin ? 'no-tag' : '') + '"><div class="big-tag"><div class="tribe-title">' + esc(tribe) + '</div>' +
+                '<div class="tribe-stat">' + td.qualified.length + ' people</div><span class="tribe-sub">at least ' + CONFIG.QUALIFY_MINUTES + ' mins in window</span></div></div>' +
+                '</div></div>';
+        });
+        out.innerHTML = html;
+    }
+
+    function dbBadge(res, p) {
+        if (!res.dbx) return '';
+        const r = res.dbx.byPerson.get(p);
+        if (!r) return '';
+        const names = esc(r.strong.map(c => c.m.name + ' (' + c.m.tribe + ')').join('; '));
+        if (r.status === 'confirmed') return ' <span class="db-badge ok" title="' + names + '">✓ DB</span>';
+        if (r.status === 'untagged') return ' <span class="db-badge warn" title="' + names + '">DB: ' + r.dbTribes[0] + '</span>';
+        if (r.status === 'conflict') return ' <span class="db-badge warn" title="' + names + '">DB says ' + r.dbTribes[0] + '</span>';
+        if (r.status === 'ambiguous') return ' <span class="db-badge warn" title="' + names + '">DB: several</span>';
+        if (r.status === 'notfound') return ' <span class="db-badge no" title="Tagged to a tribe in the database, but this name was not found there">not in DB</span>';
+        return '';
+    }
+
+    const KIND_TITLE = { ng: 'Nigerian states', abroad: 'Abroad (by country)', unknown: 'Other: place not recognised, please check' };
+
+    function placeRowsHtml(x, grpClass) {
+        let html = '', last = null;
+        x.stateRows.filter(r => r.registered || r.present).forEach(r => {
+            if (r.kind !== last) { html += '<tr class="' + grpClass + '"><td colspan="4">' + KIND_TITLE[r.kind] + '</td></tr>'; last = r.kind; }
+            html += '<tr><td>' + esc(r.state) + '</td><td>' + r.registered + '</td><td>' + r.present + '</td><td><strong>' + r.qualified + '</strong></td></tr>';
+        });
+        return html;
+    }
+
+    function notInDbRowsHtml(x, cls) {
+        const u = x.unplaced, np = x.notPlaced;
+        const sub = (label, v) => v.present ? '<tr class="' + cls + '"><td>' + label + '</td><td></td><td>' + v.present + '</td><td>' + v.qualified + '</td></tr>' : '';
+        return '<tr class="' + cls + '"><td><strong>Not in the database</strong></td><td></td><td><strong>' + np.present + '</strong></td><td><strong>' + np.qualified + '</strong></td></tr>' +
+            sub('&nbsp;&nbsp;tagged to a tribe in the database, name not found', u.loaded) +
+            sub('&nbsp;&nbsp;tagged to a tribe not loaded yet', u.notloaded) +
+            sub('&nbsp;&nbsp;no tribe tag, or a device name', u.untagged) +
+            sub('&nbsp;&nbsp;registered, but no state or country given', u.nostate);
+    }
+
+    function placeNote(x) {
+        return (x.twoStates ? ' ' + x.twoStates + ' member' + (x.twoStates === 1 ? ' lists' : 's list') + ' two places and ' + (x.twoStates === 1 ? 'is' : 'are') + ' counted under the first one.' : '') +
+            (x.noStateRegistered ? ' ' + x.noStateRegistered + ' registered member' + (x.noStateRegistered === 1 ? ' has' : 's have') + ' no state or country, so ' + (x.noStateRegistered === 1 ? 'they are' : 'they are') + ' counted under "Not in the database".' : '');
+    }
+
+    function stateTableHtml(res) {
+        const x = res.dbx;
+        if (x.noStateInfo) return '<h4 style="margin-top:20px">📍 Count by state of residence</h4><div class="notice warn">This database has no state information. Reload it from a CSV that has a "State of Residence" column, or use "Load from Google Sheet" (the sheet script must be the latest version).</div>';
+        const body = placeRowsHtml(x, 'grp') + notInDbRowsHtml(x, 'sub') +
+            '<tr class="total"><td>Total</td><td>' + state.db.members.length + '</td><td>' + res.stats.people + '</td><td>' + res.stats.qualified + '</td></tr>';
+        return '<h4 style="margin-top:20px">📍 Count by state of residence</h4>' +
+            '<p class="review-intro">Each person found in the database is counted under the Nigerian state, or the country if they live abroad, recorded for them there. <strong>Registered</strong> is the number of database members in that place; <strong>Present</strong> and <strong>Qualified</strong> are people in the Zoom file (a couple sharing one device counts once). Everyone who could not be placed is in "Not in the database", so the totals still agree with the main report.' + placeNote(x) + '</p>' +
+            '<table class="db-table"><thead><tr><th>State / country</th><th>Registered</th><th>Present</th><th>Qualified</th></tr></thead><tbody>' + body + '</tbody></table>' +
+            '<div class="bar" style="margin-top:10px"><button class="mini-btn" type="button" data-copy="db_states">📋 Copy state counts</button></div>';
+    }
+
+    function renderDbPanel(res) {
+        const panel = $('dbPanel');
+        if (!state.db || !res.dbx) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+        const x = res.dbx, st = x.stats;
+        const byT = new Map();
+        x.members.forEach(r => { if (r.m.distOnly) return; if (!byT.has(r.m.tribe)) byT.set(r.m.tribe, []); byT.get(r.m.tribe).push(r); });
+        const tribes = [...byT.keys()].sort((a, b) => tribeSortKey(a) - tribeSortKey(b));
+        let rowsHtml = '';
+        tribes.forEach(t => {
+            const recs = byT.get(t);
+            const present = recs.filter(r => r.present.length), absent = recs.filter(r => !r.present.length);
+            const q = recs.filter(r => r.qualified).length;
+            const presentHtml = present.map(r => '<div class="merge-sub">✓ <strong>' + esc(r.m.name) + '</strong> &larr; ' + r.present.map(pp => esc(pp.p.name) + ' (' + pp.p.mins + 'm' + (pp.p.qualified ? ', qualified' : '') + ')' +
+                (pp.score < 3 ? ' ' + btn('Not the same person', { type: 'dbReject', keys: pp.p.keys, m: r.m.id }, 'undo') : '')).join(' ; ') + '</div>').join('');
+            const absentHtml = absent.map(r => '<div class="merge-sub">✗ ' + esc(r.m.name) + (r.maybe.length ? ' <span class="muted">maybe: ' + r.maybe.map(mm2 => esc(mm2.p.name)).join(' ; ') + '</span>' : '') + '</div>').join('');
+            rowsHtml += '<tr><td><strong>' + t + '</strong></td><td>' + recs.length + '</td><td>' + present.length + '</td><td>' + q + '</td><td>' + (recs.length ? Math.round(100 * present.length / recs.length) : 0) + '%</td>' +
+                '<td><details><summary>Names</summary>' + (presentHtml || '') + (absentHtml ? '<div class="muted" style="margin-top:6px">Not found in the attendance file:</div>' + absentHtml : '') + '</details></td></tr>';
+        });
+        const chips = [
+            '<span class="chip">' + st.registered + ' registered in ' + st.tribes + ' tribe' + (st.tribes === 1 ? '' : 's') + '</span>',
+            '<span class="chip good">' + st.present + ' present in the window</span>',
+            '<span class="chip good">' + st.qualified + ' qualified</span>',
+            '<span class="chip warn">' + (st.registered - st.present) + ' not found</span>'
+        ];
+        if (st.review) chips.push('<span class="chip bad">' + st.review + ' to review below</span>');
+        panel.innerHTML = '<h4>🗂 Member database cross-reference</h4>' +
+            '<p class="review-intro">Attendees are matched to the database by name (titles and tribe tags ignored). Only tribes that are in the database can be checked: <strong>' + [...state.db.tribes].sort((a, b) => tribeSortKey(a) - tribeSortKey(b)).join(', ') + '</strong>. People tagged to other tribes are not judged.</p>' +
+            '<div class="summary">' + chips.join('') + '</div>' +
+            '<table class="db-table"><thead><tr><th>Tribe</th><th>Registered</th><th>Present</th><th>Qualified</th><th>Present %</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+            stateTableHtml(res);
+        panel.style.display = 'block';
+    }
+
+    function updateDbStatus() {
+        const s = $('dbStatus');
+        if (!state.db) { s.textContent = 'not loaded'; $('dbClearBtn').style.display = 'none'; return; }
+        const d = new Date(state.db.at);
+        s.textContent = state.db.members.length + ' members, ' + state.db.tribes.size + ' tribe' + (state.db.tribes.size === 1 ? '' : 's') + ' (' + (state.db.source || 'loaded') + ', ' + d.toLocaleDateString('en-GB') + ')';
+        $('dbClearBtn').style.display = 'inline-block';
+    }
+
+    function setDb(list, source, persist) {
+        state.db = buildDb(list, source);
+        if (persist) {
+            try { localStorage.setItem(DB_KEY, JSON.stringify({ at: state.db.at, source: state.db.source, m: state.db.members.map(m => ({ t: m.tribe, n: m.name, s: m.rawState, c: m.rawCity })) })); } catch (e) {   }
+        }
+        updateDbStatus();
+        if (state.data) renderAll();
+    }
+
+    function stateReportHtml(res) {
+        const x = res.dbx;
+        let lastKind = null;
+        const blocks = x.stateRows.filter(r => r.present).map(r => {
+            const q = r.people.filter(e => e.p.qualified).sort((a, b) => b.p.secs - a.p.secs || (a.p.name < b.p.name ? -1 : 1));
+            const nq = r.people.filter(e => !e.p.qualified).sort((a, b) => b.p.secs - a.p.secs || (a.p.name < b.p.name ? -1 : 1));
+            const body = q.length ? q.map((e, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(e.p.name) + '</td><td class="reg">' + esc(e.m.name) + '</td><td>' + esc(e.m.tribe) + '</td><td class="c">' + e.p.mins + 'm</td><td class="c">' + fmtHM(e.p.first) + '</td><td class="c">' + fmtHM(e.p.last) + '</td></tr>').join('')
+                : '<tr><td colspan="7" class="none">No one qualified.</td></tr>';
+            const under = nq.length ? '<div class="sr-under"><strong>Present for less than ' + CONFIG.QUALIFY_MINUTES + ' minutes (' + nq.length + '):</strong> ' + nq.map(e => esc(e.p.name) + ' (' + e.p.mins + 'm)').join(', ') + '</div>' : '';
+            let heading = '';
+            if (r.kind !== lastKind) { heading = '<div class="sr-group">' + KIND_TITLE[r.kind] + '</div>'; lastKind = r.kind; }
+            return heading + '<div class="sr-block"><div class="sr-head"><span>' + esc(r.state) + '</span><span>' + r.qualified + ' qualified &middot; ' + r.present + ' present &middot; ' + r.registered + ' registered</span></div>' +
+                '<table class="sr-table"><thead><tr><th class="n">#</th><th>Name on Zoom</th><th>Registered as</th><th>Tribe</th><th class="c">In window</th><th class="c">Joined</th><th class="c">Left</th></tr></thead><tbody>' + body + '</tbody></table>' + under + '</div>';
+        }).join('');
+
+        const dbInfo = state.db ? state.db.members.length + ' registered members in ' + state.db.tribes.size + ' tribe' + (state.db.tribes.size === 1 ? '' : 's') : '';
+        return '<div class="sr-title">BETHEL ATTENDANCE: COUNT BY STATE OF RESIDENCE</div>' +
+            '<div class="sr-sub-title">' + esc(prettyDay(res.dayKey)) + ' &nbsp;|&nbsp; Counting window ' + windowText() + ' &nbsp;|&nbsp; Qualified = at least ' + CONFIG.QUALIFY_MINUTES + ' minutes in the window &nbsp;|&nbsp; ' + esc(dbInfo) + '</div>' +
+            '<table class="sr-table sr-summary"><thead><tr><th>State / country</th><th class="c">Registered</th><th class="c">Present</th><th class="c">Qualified</th></tr></thead><tbody>' +
+            placeRowsHtml(x, 'sr-grp') + notInDbRowsHtml(x, 'sr-sub') +
+            '<tr class="sr-total"><td>Total</td><td>' + state.db.members.length + '</td><td>' + res.stats.people + '</td><td>' + res.stats.qualified + '</td></tr></tbody></table>' +
+            '<p class="sr-note">Each person is counted under the Nigerian state, or the country if they live abroad, recorded for the matching member in the database. <strong>Registered</strong> is the number of database members in that place; <strong>Present</strong> and <strong>Qualified</strong> count people in the Zoom file (a couple sharing one device counts once). People who could not be matched to the database are counted above but their names are not listed here.' + placeNote(x) + '</p>' +
+            (blocks || '<p class="sr-note">Nobody in the Zoom file could be matched to the database yet.</p>');
+    }
+
+    function clanReportHtml(res) {
+        const cr = clanReport(res), q = CONFIG.QUALIFY_MINUTES;
+        const totQ = cr.clans.reduce((t, c) => t + c.qualified, 0), totP = cr.clans.reduce((t, c) => t + c.present, 0);
+        const summary = cr.clans.map(c => '<tr><td>' + esc(c.label) + '</td><td class="c">' + c.present + '</td><td class="c"><strong>' + c.qualified + '</strong></td></tr>').join('');
+        const blocks = cr.clans.map(c => {
+            const body = c.people.map((p, i) => '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td>' + (p.tribe === KINSMEN ? '' : esc(p.tribe)) + '</td><td class="c">' + p.mins + 'm</td><td class="c">' + fmtHM(p.first) + '</td><td class="c">' + fmtHM(p.last) + '</td><td class="c">' + (p.qualified ? 'Qualified' : 'Under ' + q + 'm') + '</td></tr>').join('');
+            return '<div class="sr-block"><div class="sr-head"><span>' + esc(c.label) + '</span><span>' + c.qualified + ' qualified &middot; ' + c.present + ' present</span></div>' +
+                '<table class="sr-table"><thead><tr><th class="n">#</th><th>Name on Zoom</th><th>Tribe</th><th class="c">In window</th><th class="c">Joined</th><th class="c">Left</th><th class="c">Status</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+        }).join('');
+        const chk = cr.check.length ? '<div class="sr-under"><strong>Please check (' + cr.check.length + '):</strong> ' + cr.check.map(e => esc(e.p.name) + ' (' + esc(e.why) + ')').join('; ') + '</div>' : '';
+        return '<div class="sr-title">BETHEL ATTENDANCE: CLAN REPORT</div>' +
+            '<div class="sr-sub-title">' + esc(prettyDay(res.dayKey)) + ' &nbsp;|&nbsp; Counting window ' + windowText() + ' &nbsp;|&nbsp; Qualified = at least ' + q + ' minutes in the window</div>' +
+            '<table class="sr-table sr-summary"><thead><tr><th>Clan</th><th class="c">Present</th><th class="c">Qualified</th></tr></thead><tbody>' + summary +
+            '<tr class="sr-total"><td>Total</td><td>' + totP + '</td><td>' + totQ + '</td></tr></tbody></table>' +
+            '<p class="sr-note">A person is placed in a clan by the clan tag in their Zoom name (for example CL26, Cl 18 or Clan 28). Names with no clan tag are not listed. <strong>Joined</strong> and <strong>Left</strong> are the first join and last leave inside the counting window; <strong>In window</strong> is the time actually counted. Only people who reached ' + q + ' minutes count in the clan number.</p>' +
+            (blocks || '<p class="sr-note">No clan tags were found in this Zoom file.</p>') + chk;
+    }
+    function exportClans() {
+        const res = state.result;
+        if (!res || !res.persons.length) return;
+        $('stateReport').innerHTML = clanReportHtml(res);
+        document.body.classList.add('print-states');
+        const cleanup = () => { document.body.classList.remove('print-states'); $('stateReport').innerHTML = ''; };
+        const done = () => { window.removeEventListener('afterprint', done); cleanup(); };
+        window.addEventListener('afterprint', done);
+        window.print();
+    }
+
+    function exportStates() {
+        const res = state.result;
+        if (!res || !res.dbx || res.dbx.noStateInfo) return;
+        $('stateReport').innerHTML = stateReportHtml(res);
+        document.body.classList.add('print-states');
+        const cleanup = () => { document.body.classList.remove('print-states'); $('stateReport').innerHTML = ''; };
+        const done = () => { window.removeEventListener('afterprint', done); cleanup(); };
+        window.addEventListener('afterprint', done);
+        window.print();
+    }
+
+    function renderAll() {
+        state.actions = [];
+        const res = compute(state.data, state.dayKey, state.overrides, state.db);
+        state.result = res;
+
+        const d = state.data;
+
+        const days = windowSecondsByDay(d.rows).filter(x => x.secs > 0);
+        const sel = $('dateSelect');
+        const options = days.length ? days : [{ key: state.dayKey, secs: 0 }];
+        sel.innerHTML = options.map(x => '<option value="' + x.key + '"' + (x.key === state.dayKey ? ' selected' : '') + '>' + esc(prettyDay(x.key)) + '</option>').join('');
+        $('windowBadge').textContent = 'Counting window: ' + windowText();
+        $('windowBar').style.display = 'flex';
+        const ovn = state.overrides.merges.length + Object.keys(state.overrides.assign).length + state.overrides.rejected.length + state.overrides.dbLinks.length + state.overrides.dbRejected.length;
+        $('resetBtn').style.display = ovn ? 'inline-block' : 'none';
+        $('resetBtn').textContent = 'Reset my manual changes (' + ovn + ')';
+
+        renderNotices(res);
+        $('statRawRows').innerText = res.stats.raw;
+        $('statTotal').innerText = res.stats.people;
+        $('statQualified').innerText = res.stats.qualified;
+        $('statNotQualified').innerText = res.stats.notQualified;
+        $('statNoTag').innerText = res.stats.qualifiedNoTag;
+        $('summaryBanner').style.display = 'flex';
+        $('disclaimerNote').style.display = 'block';
+        $('mergeLog').style.display = 'block';
+
+        renderMergeLog(res);
+        renderDbPanel(res);
+        renderReview(res);
+        renderReport(res);
+        if (res.dbx) state.copyTexts.db_states = res.dbx.statesText;
+
+        $('loadingContainer').style.display = 'none';
+        $('copyListBtn').style.display = res.persons.length ? 'inline-block' : 'none';
+        $('exportPdfBtn').style.display = res.persons.length ? 'inline-block' : 'none';
+        $('exportStatesBtn').style.display = res.persons.length && res.dbx && !res.dbx.noStateInfo ? 'inline-block' : 'none';
+        res.clanRep = clanReport(res);
+        $('exportClansBtn').style.display = res.persons.length && res.clanRep.clans.length ? 'inline-block' : 'none';
+        window.dispatchEvent(new Event('lbd-rendered'));
+    }
+
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+    }
+    function copyText(text, button, doneLabel, restoreColor) {
+        const done = () => {
+            const original = button.innerHTML;
+            button.innerHTML = doneLabel;
+            button.style.backgroundColor = '#27ae60';
+            setTimeout(() => { button.innerHTML = original; button.style.backgroundColor = restoreColor; }, 2200);
+        };
+        const fail = () => alert('Please copy the text manually. Your browser blocked automatic copying.');
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done).catch(() => { if (fallbackCopy(text)) done(); else fail(); });
+        } else if (fallbackCopy(text)) { done(); } else { fail(); }
+    }
+
+    function showError(msg) {
+        $('loadingContainer').style.display = 'none';
+        $('noticeArea').innerHTML = '<div class="notice error"><strong>Could not process this file.</strong> ' + esc(msg) + '</div>';
+        ['summaryBanner', 'disclaimerNote', 'mergeLog', 'reviewPanel', 'windowBar'].forEach(id => { $(id).style.display = 'none'; });
+        $('reportOutput').innerHTML = '';
+        $('copyListBtn').style.display = 'none';
+        $('exportPdfBtn').style.display = 'none';
+        $('exportStatesBtn').style.display = 'none';
+        $('exportClansBtn').style.display = 'none';
+    }
+
+    function tzOffset() { const t = Number(state.tz); return isFinite(t) ? t : 0; }
+
+    function syncWindowText() {
+        document.querySelectorAll('[data-win]').forEach(el => {
+            const k = el.getAttribute('data-win');
+            el.textContent = k === 'start' ? CONFIG.WINDOW_START : k === 'end' ? CONFIG.WINDOW_END
+                : CONFIG.WINDOW_START + ' and ' + CONFIG.WINDOW_END + ' (Nigeria time, WAT)';
+        });
+        const q = CONFIG.QUALIFY_MINUTES;
+        document.querySelectorAll('[data-q]').forEach(el => {
+            const k = el.getAttribute('data-q');
+            el.textContent = k === 'n' ? q : k === 'label' ? (q === 60 ? '1-hour (60-minute)' : q + '-minute')
+                : k === 'hourword' ? (q === 60 ? '1 hour' : 'Qualifying') : q + ':00';
+        });
+        const t = tzOffset();
+        $('windowBadge').textContent = 'Counting window: ' + windowText();
+        $('tzBadge').textContent = 'UTC' + (t < 0 ? '-' : '+') + Math.abs(t);
+    }
+    function applyConfig(cfg) {
+        cfg = cfg || {};
+        const normTime = v => { const m = /^\s*([01]?\d|2[0-3]):([0-5]\d)\s*$/.exec(String(v == null ? '' : v)); return m ? pad2(+m[1]) + ':' + m[2] : null; };
+        const mins = t => { const p = t.split(':').map(Number); return p[0] * 60 + p[1]; };
+        let changed = false;
+        const ns = normTime(cfg.windowStart) || CONFIG.WINDOW_START, ne = normTime(cfg.windowEnd) || CONFIG.WINDOW_END;
+        if (mins(ne) > mins(ns) && (ns !== CONFIG.WINDOW_START || ne !== CONFIG.WINDOW_END)) { CONFIG.WINDOW_START = ns; CONFIG.WINDOW_END = ne; changed = true; }
+        if (cfg.tz !== undefined && cfg.tz !== null && cfg.tz !== '') {
+            const tz = Number(cfg.tz);
+            if (isFinite(tz) && tz >= -12 && tz <= 14 && tz !== Number(state.tz)) { state.tz = tz; changed = true; }
+        }
+        if (cfg.qualifyMinutes !== undefined && cfg.qualifyMinutes !== null && cfg.qualifyMinutes !== '') {
+            const q = Number(cfg.qualifyMinutes);
+            if (Number.isInteger(q) && q >= 1 && q <= 1440 && q !== CONFIG.QUALIFY_MINUTES) { CONFIG.QUALIFY_MINUTES = q; changed = true; }
+        }
+        [['maxClan', 'MAX_CLAN'], ['listedTribes', 'LISTED_TRIBES'], ['roomCap', 'ROOM_CAP']].forEach(([k, K]) => {
+            const v = Number(cfg[k]);
+            if (Number.isInteger(v) && v > 0 && v !== CONFIG[K]) { CONFIG[K] = v; changed = true; }
+        });
+        syncWindowText();
+        if (changed && state.rawText) loadText(state.rawText);
+        return changed;
+    }
+
+    function loadText(text) {
+        try {
+            state.rawText = text;
+            const data = extractRows(text, tzOffset());
+            const byDay = windowSecondsByDay(data.rows);
+            const best = byDay.slice().sort((a, b) => b.secs - a.secs)[0];
+            state.data = data;
+            state.dayKey = best && best.secs > 0 ? best.key : byDay[0].key;
+            state.overrides = freshOverrides();
+            renderAll();
+        } catch (err) {
+            showError(err && err.message ? err.message : String(err));
+        }
+    }
+
+    function applyAction(a) {
+        const o = state.overrides;
+        if (a.type === 'undo') { if (!o.rejected.includes(a.id)) o.rejected.push(a.id); }
+        else if (a.type === 'unmanual') { o.merges.splice(a.i, 1); }
+        else if (a.type === 'merge') { o.merges.push({ a: a.a, b: a.b, tribe: a.tribe || null }); }
+        else if (a.type === 'mergeMany') { for (let k = 1; k < a.keys.length; k++) o.merges.push({ a: a.keys[0], b: a.keys[k], tribe: a.tribe }); }
+        else if (a.type === 'assign') {
+            const el = document.getElementById(a.inputId);
+            const n = el ? parseInt(el.value, 10) : NaN;
+            if (!(n >= 1 && n <= CONFIG.MAX_TRIBE)) { alert('Enter a tribe number from 1 to ' + CONFIG.MAX_TRIBE + '.'); return false; }
+            a.keys.forEach(k => { o.assign[k] = n; });
+        }
+        else if (a.type === 'assignTo') { a.keys.forEach(k => { o.assign[k] = a.num; }); }
+        else if (a.type === 'assignMany') { a.list.forEach(it => it.keys.forEach(k => { o.assign[k] = it.num; })); }
+        else if (a.type === 'dbLink') { o.dbLinks.push({ k: a.keys[0], m: a.m }); }
+        else if (a.type === 'dbReject') { o.dbRejected.push({ k: a.keys[0], m: a.m }); }
+        else { return false; }
+        return true;
+    }
+
+    document.addEventListener('click', function (e) {
+        const t = e.target.closest ? e.target.closest('[data-act],[data-copy]') : null;
+        if (!t) return;
+        if (t.hasAttribute('data-copy')) {
+            copyText(state.copyTexts[t.getAttribute('data-copy')] || '', t, '✅ Copied!', '#6c757d');
+            return;
+        }
+        const action = state.actions[parseInt(t.getAttribute('data-act'), 10)];
+        if (action && applyAction(action)) renderAll();
+    });
+
+    $('csvFileInput').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        $('loadingContainer').style.display = 'flex';
+        $('reportOutput').innerHTML = '';
+        $('noticeArea').innerHTML = '';
+        ['summaryBanner', 'disclaimerNote', 'mergeLog', 'reviewPanel'].forEach(id => { $(id).style.display = 'none'; });
+        const reader = new FileReader();
+        reader.onload = ev => { setTimeout(() => loadText(ev.target.result), 100); };
+        reader.onerror = () => showError('The file could not be read.');
+        reader.readAsText(file);
+        e.target.value = '';
+    });
+
+    $('dateSelect').addEventListener('change', function () {
+        state.dayKey = this.value;
+        state.overrides = freshOverrides();
+        renderAll();
+    });
+
+    $('exportStatesBtn').addEventListener('click', exportStates);
+    $('exportClansBtn').addEventListener('click', exportClans);
+    $('zeroTribes').addEventListener('change', function () {   });
+
+    $('copyListBtn').addEventListener('click', function () {
+        if (!state.result) return;
+        copyText(buildSummaryText(state.result, $('zeroTribes').checked), this, '✅ Copied to Clipboard!', '#3498db');
+    });
+
+    const DB_KEY = 'lbd_member_db_v1', CONN_KEY = 'lbd_member_intake_v1';
+
+    $('dbFileInput').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            try {
+                const list = parseDbCsv(ev.target.result);
+                setDb(list, file.name, true);
+                if (!state.db.members.length) { $('dbMsg').textContent = 'No valid members were found in that file.'; }
+            } catch (err) { alert(err.message || String(err)); }
+        };
+        reader.onerror = () => alert('The database file could not be read.');
+        reader.readAsText(file);
+        e.target.value = '';
+    });
+
+    function connSettings() { try { return JSON.parse(localStorage.getItem(CONN_KEY) || '{}'); } catch (e) { return {}; } }
+    ['dbUrl', 'dbKey'].forEach(id => $(id).addEventListener('input', function () {
+        const s = connSettings(); s.url = $('dbUrl').value.trim(); s.key = $('dbKey').value;
+        try { localStorage.setItem(CONN_KEY, JSON.stringify(s)); } catch (e) {   }
+    }));
+
+    $('dbLiveBtn').addEventListener('click', async function () {
+        const url = $('dbUrl').value.trim(), key = $('dbKey').value, msg = $('dbMsg');
+        const box = document.querySelector('.db-conn');
+        if (!url || !key) { box.open = true; msg.textContent = 'Enter the Web app link and the access key first.'; return; }
+        msg.textContent = 'Loading…'; box.open = true;
+        try {
+            const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=roster&key=' + encodeURIComponent(key));
+            const j = await r.json();
+            if (!j.ok) throw new Error(j.error || 'Not accepted');
+            if (!Array.isArray(j.members)) throw new Error('The sheet script is an older version that cannot send the member list. Paste the new script, then Deploy > Manage deployments > Edit > New version.');
+            setDb(j.members.map(m => ({ tribe: m.tribe, name: m.name, state: m.state, city: m.city })), 'Google Sheet', true);
+            msg.textContent = '✓ Loaded ' + state.db.members.length + ' members.';
+        } catch (err) {
+            msg.textContent = '✗ ' + (err && err.name === 'TypeError' ? 'Could not reach the sheet. Check the link and your internet.' : (err.message || 'Failed'));
+        }
+    });
+
+    $('dbClearBtn').addEventListener('click', function () {
+        state.db = null;
+        try { localStorage.removeItem(DB_KEY); } catch (e) {   }
+        updateDbStatus();
+        if (state.data) renderAll();
+    });
+
+    $('resetBtn').addEventListener('click', function () { state.overrides = freshOverrides(); if (state.data) renderAll(); });
+
+    (function initDb() {
+        const c = connSettings(); $('dbUrl').value = c.url || ''; $('dbKey').value = c.key || '';
+        try {
+            const saved = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
+            if (saved && saved.m && saved.m.length) { state.db = buildDb(saved.m.map(x => ({ tribe: x.t, name: x.n, state: x.s, city: x.c })), saved.source); state.db.at = saved.at || state.db.at; }
+        } catch (e) {   }
+        updateDbStatus();
+    })();
+
+    window.BethelCompiler = { clanNumbers, clanReport, clanReportHtml, applyConfig, stateReportHtml, exportStates, parseDbCsv, buildDb, relate, crossReference, setDb, CONFIG, state, extractRows, compute, loadText, findTags, extractTribe, nameTokens, isGenericName, buildSummaryText, windowSecondsByDay };
+})();
+</script>
+
+<style>
+.header-panel h1, .author-subtitle, .instructions, .upload-btn, #csvFileInput, #dbBar, .watermark { display: none !important; }
+body { background: #fff !important; } .container { padding-top: 8px !important; }
+</style>
+<script>
+(function () {
+  const B = () => window.BethelCompiler;
+  function payload() {
+    const s = B().state, res = s.result;
+    if (!res) return null;
+    const tribes = {}; let kins = 0;
+    res.byTribe.forEach((v, k) => { const c = v.qualified.length, m = /^T(\d+)$/.exec(k); if (m) tribes[parseInt(m[1], 10)] = c; else kins += c; });
+    const x = res.dbx;
+    return {
+      type: 'lbd-result', dayKey: res.dayKey, stats: res.stats, room: res.room, tribes: tribes, kinsmen: kins,
+      places: x ? x.stateRows.map(r => ({ state: r.state, kind: r.kind, qualified: r.qualified, present: r.present, registered: r.registered })) : null,
+      clans: res.clanRep ? res.clanRep.clans.map(c => ({ n: c.n, qualified: c.qualified, present: c.present })) : [], clanCheck: res.clanRep ? res.clanRep.check.length : 0,
+      notPlaced: x ? x.notPlaced : null, noStateInfo: x ? !!x.noStateInfo : false,
+      db: s.db ? { members: s.db.members.length, tribes: s.db.tribes.size } : null
+    };
+  }
+  function height() { parent.postMessage({ type: 'lbd-height', h: document.documentElement.scrollHeight }, '*'); }
+  window.addEventListener('lbd-rendered', function () { const p = payload(); if (p) parent.postMessage(p, '*'); setTimeout(height, 50); });
+  window.addEventListener('message', function (e) {
+    const d = e.data || {};
+    if (d.type === 'lbd-load-csv') B().loadText(d.text);
+    else if (d.type === 'lbd-set-db') B().setDb(d.members, 'Member database', false);
+    else if (d.type === 'lbd-set-config') B().applyConfig(d);
+  });
+  if (window.ResizeObserver) new ResizeObserver(height).observe(document.body);
+  parent.postMessage({ type: 'lbd-ready' }, '*'); height();
+})();
+</script>
+</body>
+</html>
