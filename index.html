@@ -105,7 +105,6 @@ iframe#compiler { width: 100%; border: 0; min-height: 300px; display: block; bac
 code.k { background: #eef1f6; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
 #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #14233b; color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 80; display: none; box-shadow: 0 6px 24px rgba(0,0,0,.3); }
 
-/* ---- printing: only the selected report is shown ---- */
 #printRoot { display: none; }
 @media print {
   body > *:not(#printRoot) { display: none !important; }
@@ -114,10 +113,9 @@ code.k { background: #eef1f6; padding: 1px 6px; border-radius: 5px; font-size: 1
   #printRoot .rp { width: auto !important; }
 }
 
-/* ===== Report design system (scoped to .rp so it never touches the app) ===== */
 .rp-clanadm { margin-top: 8px !important; } .rp-clanadm .rp-sec { margin: 4px 0 3px; } .rp-clanadm .rp-t th, .rp-clanadm .rp-t td { padding-top: 2px; padding-bottom: 2px; line-height: 1.2; } .rp-clanadm .rp-t td.sub { font-size: 9px; }
-/* LBD logo watermark on every report: once per sheet on screen, on every printed page when saving */
-.rp::before { content: ""; position: absolute; left: 50%; top: 46%; width: 92mm; height: 92mm; transform: translate(-50%, -50%); background: url("logo.png") center / contain no-repeat; opacity: .08; pointer-events: none; z-index: 5; mix-blend-mode: multiply; }
+
+.rp::before { content: ""; position: absolute; left: 50%; top: 46%; width: 92mm; height: 92mm; transform: translate(-50%, -50%); background: url("icons/logo.png") center / contain no-repeat; opacity: .08; pointer-events: none; z-index: 5; mix-blend-mode: multiply; }
 .print-wm { display: none; }
 @media print {
   #printRoot .rp::before { display: none; }
@@ -195,7 +193,6 @@ table.rp-t { width: 100%; border-collapse: collapse; font-size: 10px; }
 .rp-note.warn { border-left-color: var(--loss); background: #fdf3f1; }
 .rp-foot { margin-top: 16px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: var(--mute); font-size: 8.5px; letter-spacing: .03em; }
 
-/* Daily Brief extras */
 .rp-headline { font-size: 14px; line-height: 1.4; font-weight: 600; margin: 0 0 12px; padding: 10px 14px; background: var(--accent-soft); border-radius: 5px; border-left: 4px solid var(--accent); color: var(--accent-ink); }
 .rp-headline b { color: var(--ink); }
 .rp-chart { border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px 6px; break-inside: avoid; }
@@ -209,7 +206,6 @@ table.rp-t { width: 100%; border-collapse: collapse; font-size: 10px; }
 .rp-box.up h3 { color: var(--gain); } .rp-box.down h3 { color: var(--loss); }
 .rp-empty { color: var(--mute); font-style: italic; padding: 6px 0; }
 
-/* ---- centred theme: every daily export has its text centred ---- */
 .rp { text-align: center; }
 .rp-head { flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; }
 .rp-brand { justify-content: center; }
@@ -224,9 +220,6 @@ table.rp-t { width: 100%; border-collapse: collapse; font-size: 10px; }
 .rp-list li { justify-content: center; gap: 14px; text-align: center; }
 .sbar { justify-content: center; }
 
-
-
-/* ---- backend data page ---- */
 .be-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
 .be-bar input[type=search] { width: 240px; border: 1px solid #cfd6e2; border-radius: 8px; padding: 8px 10px; }
 .be-wrap { overflow: auto; max-height: calc(100vh - 290px); min-height: 240px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
@@ -248,7 +241,6 @@ table.be { border-collapse: separate; border-spacing: 0; font-size: 12.5px; widt
 .sal-in { width: 130px; text-align: right; }
 .sal-pos { width: 60px; text-align: center; font-weight: 800; }
 
-/* ---- search ---- */
 .tsearch { display: flex; margin-left: 14px; }
 .tsearch input { width: 210px; border: 0; border-radius: 8px 0 0 8px; padding: 7px 10px; font-size: 13px; min-width: 0; }
 .tsearch button { border: 0; background: var(--gold); color: #2b2100; border-radius: 0 8px 8px 0; padding: 0 11px; cursor: pointer; font-weight: 700; }
@@ -277,7 +269,6 @@ table.be { border-collapse: separate; border-spacing: 0; font-size: 12.5px; widt
 .sr-card details summary { cursor: pointer; font-size: 12.5px; color: var(--navy2); font-weight: 600; }
 mark { background: #fff1b8; border-radius: 3px; padding: 0 1px; color: inherit; }
 
-/* ================= MOBILE RESPONSIVE ================= */
 html { -webkit-text-size-adjust: 100%; }
 body { overflow-x: hidden; }
 .nav { scrollbar-width: none; }
@@ -286,14 +277,13 @@ body { overflow-x: hidden; }
 .ck-t { display: block; overflow-x: auto; white-space: nowrap; }
 input[style*="width"], select[style*="width"] { max-width: 100%; }
 
-
 @media (max-width: 700px) {
   body { font-size: 15px; }
   main { padding: 14px 12px 90px; }
   h2.pt { font-size: 19px; }
   .card { padding: 14px 14px; border-radius: 10px; }
 
-  /* touch-friendly controls; 16px stops iOS zooming into inputs */
+  
   input[type=text], input[type=url], input[type=password], input[type=date], input[type=time],
   input[type=number], input[type=search], select, textarea { font-size: 16px; min-height: 40px; }
   .btn { padding: 11px 16px; min-height: 40px; }
@@ -301,7 +291,7 @@ input[style*="width"], select[style*="width"] { max-width: 100%; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
   .tabs button { white-space: nowrap; flex: none; }
 
-  /* rows stack so selects, inputs and buttons use the full width */
+  
   .row { gap: 8px; }
   .row > select, .row > input[type=text], .row > input[type=url], .row > input[type=password],
   .row > input[type=date], .row > .btn:not(.small) { flex: 1 1 100%; width: 100%; }
@@ -314,29 +304,29 @@ input[style*="width"], select[style*="width"] { max-width: 100%; }
   .stat b { font-size: 19px; }
   .docgrid { grid-template-columns: 1fr; }
 
-  /* tables scroll sideways inside their card instead of squashing */
+  
   .card table.dt, .modal table.dt { min-width: 560px; }
   .dt td, .dt th { padding: 6px 8px; }
   .dt input[type=text] { min-width: 120px; }
   .sal-in { width: 110px; }
 
-  /* backend data */
+  
   .be-bar input[type=search] { width: 100%; }
   .be-wrap { max-height: 68vh; }
   .be-stats .stat { min-width: 0; flex: 1 1 42%; }
 
-  /* search page */
+  
   .sr-bar { flex-wrap: wrap; }
   .sr-bar input { flex: 1 1 100%; }
   .sr-bar .btn { flex: 1; }
   .sr-role { min-width: 0; flex: 1 1 100%; }
   .sr-line { font-size: 14px; }
 
-  /* attendance checker */
+  
   .ck-s { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
   .ck-t th, .ck-t td { padding: 8px 8px; }
 
-  /* modals become near full-screen sheets */
+  
   .modalback { padding: 0; align-items: stretch; }
   .modal, .modal.wide { max-width: 100%; border-radius: 0; min-height: 100%; padding: 16px 14px 20px; }
   .modal .foot { position: sticky; bottom: 0; background: #fff; padding: 10px 0 2px; border-top: 1px solid var(--line); }
@@ -358,7 +348,6 @@ input[style*="width"], select[style*="width"] { max-width: 100%; }
   .card table.dt, .modal table.dt { min-width: 500px; }
 }
 
-/* ================= HEADER REDESIGN + DRAWER MENU ================= */
 .topbar { background: radial-gradient(900px 140px at 0% 0%, rgba(193,154,61,.16), transparent 60%), linear-gradient(105deg, #0d1829 0%, #14233b 55%, #1b3354 100%);
   padding: 0 18px; min-height: 60px; gap: 14px; border-bottom: 1px solid rgba(193,154,61,.45);
   box-shadow: 0 6px 22px rgba(8,16,32,.28); position: sticky; top: 0; z-index: 40;
@@ -393,7 +382,6 @@ input[style*="width"], select[style*="width"] { max-width: 100%; }
 .chip { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #dbe5f5; font-size: 11.5px; letter-spacing: .02em; padding: 4px 11px; white-space: nowrap; }
 .chip.practice { background: linear-gradient(90deg, #ffc24d, #f5a623); color: #3d2900; border-color: transparent; font-weight: 800; letter-spacing: .1em; box-shadow: 0 2px 10px rgba(245,166,35,.4); }
 
-/* drawer */
 .drawer-back { position: fixed; inset: 0; background: rgba(6,12,24,.58); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); z-index: 70; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .drawer-back.open { opacity: 1; pointer-events: auto; }
 .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(86vw, 320px); z-index: 71; display: flex; flex-direction: column; color: #fff;
@@ -445,13 +433,11 @@ body.drawer-open { overflow: hidden; }
 @media (max-width: 380px) { .topbar .ttl b em { display: none; } .crumb { max-width: 110px; } }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-back, .menu-fab, .menu-fab span { transition: none; } }
 
-/* ================= APP SHELL (installed / mobile) ================= */
 html { overscroll-behavior-y: none; }
 body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 button, .btn, .nav button, .tabs button, .dropzone, summary, label { touch-action: manipulation; }
 button, .btn, .tabbar a { -webkit-user-select: none; user-select: none; }
 
-/* splash */
 #splash { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: radial-gradient(600px 300px at 50% 30%, rgba(193,154,61,.22), transparent 65%), linear-gradient(160deg, #0d1829, #1b3354);
   color: #fff; transition: opacity .35s ease, visibility .35s; }
@@ -465,13 +451,11 @@ button, .btn, .tabbar a { -webkit-user-select: none; user-select: none; }
 @keyframes splashIn { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes splashBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 
-/* offline bar */
 #offlineBar { position: fixed; left: 0; right: 0; z-index: 39; top: 0; transform: translateY(-110%); transition: transform .25s;
   background: #7a4a06; color: #ffe9c2; font-size: 12.5px; font-weight: 600; text-align: center; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
 #offlineBar.on { transform: none; }
 #offlineBar.on ~ main { }
 
-/* bottom tab bar (phones) */
 .tabbar { display: none; }
 .dr-install { display: none; margin: 0 12px 10px; }
 .dr-install.on { display: block; }
@@ -495,7 +479,6 @@ button, .btn, .tabbar a { -webkit-user-select: none; user-select: none; }
 @media (display-mode: standalone) { body { user-select: none; -webkit-user-select: none; } input, textarea, select, td, .hint, .sr-card, .ck-t, .be, code { -webkit-user-select: text; user-select: text; } }
 @media print { #splash, .tabbar, #offlineBar, .dr-install { display: none !important; } }
 
-/* ================= APP LOCK ================= */
 #lockscreen, #privacyCover { position: fixed; inset: 0; z-index: 300; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; color: #fff; padding: 24px;
   padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom));
   background: radial-gradient(700px 360px at 50% 18%, rgba(193,154,61,.22), transparent 65%), linear-gradient(165deg, #0a1322, #14233b 60%, #1b3354); }
@@ -522,9 +505,6 @@ html.locked body { overflow: hidden; }
 .dr-lock button { width: 100%; padding: 12px 14px; border-radius: 11px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #fff; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; justify-content: center; min-height: 46px; }
 @media print { #lockscreen, #privacyCover, .dr-lock { display: none !important; } }
 
-/* =====================================================================
-   V2 THEME: light, airy dashboard look (floating sidebar, soft cards)
-   ===================================================================== */
 :root {
   --bg: #eef0f7; --panel: #fff; --ink: #121a2c; --mute: #69738a; --line: #e4e7f0;
   --accent: #4f5bd5; --accent-soft: #eceefd; --accent-ink: #2f3bb0;
@@ -542,7 +522,6 @@ h1, h2, h3, h4 { letter-spacing: -.02em; }
 h2.pt { font-size: 28px; font-weight: 750; margin: 2px 0 6px; letter-spacing: -.03em; }
 .lead { color: var(--mute); max-width: 70ch; }
 
-/* ---- cards, buttons, inputs ---- */
 .card { background: var(--panel); border: 1px solid rgba(24,34,70,.06); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-2); margin-bottom: 18px; }
 .card h3 { font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
 .btn { border-radius: 12px; padding: 10px 18px; font-weight: 650; background: #161d33; color: #fff; box-shadow: 0 1px 2px rgba(10,15,40,.18); transition: transform .12s, box-shadow .12s, filter .12s, background .12s; }
@@ -584,7 +563,6 @@ details.fold { border-radius: 16px; border-color: #e6e9f3; box-shadow: var(--sha
 .modal { border-radius: 22px; box-shadow: 0 30px 80px -20px rgba(15,20,60,.5); padding: 22px 24px; }
 .previewwrap { border-radius: 16px; background: #8890a4; }
 
-/* ---- layout shell ---- */
 main { max-width: none; margin: 0; padding: 18px 20px 110px; }
 main > section { max-width: 1240px; margin: 0 auto; }
 .topbar { position: sticky; top: 0; z-index: 40; background: rgba(238,240,247,.78); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
@@ -605,7 +583,6 @@ main > section { max-width: 1240px; margin: 0 auto; }
 .chip.role.sw { cursor: pointer; }
 .chip i { background: #aab1c5; } .chip.ok i { background: #22b573; } .chip.bad i { background: #e5534b; } .chip.warn i { background: #f0a62a; }
 
-/* ---- sidebar (floating panel) ---- */
 .drawer-back { background: rgba(14,20,45,.4); }
 .drawer { color: var(--ink); background: #fff; border: 1px solid rgba(24,34,70,.07); border-right: 1px solid rgba(24,34,70,.07);
   box-shadow: 0 30px 80px -20px rgba(20,30,90,.35); width: min(88vw, 330px); gap: 0; }
@@ -671,7 +648,6 @@ main > section { max-width: 1240px; margin: 0 auto; }
 .dr-user .who span { display: block; font-size: 12px; color: var(--mute); }
 .sb-resize { display: none; }
 
-/* ---- bottom tab bar (phones) ---- */
 .tabbar { background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); border-top: 1px solid rgba(24,34,70,.07); box-shadow: 0 -10px 30px -14px rgba(30,40,100,.18); }
 .tabbar button { color: #7b849a; }
 .tabbar button.on { color: var(--ink); }
@@ -685,7 +661,6 @@ body.role-admin .tabbar .only-central, body:not(.role-admin) .tabbar .only-admin
 body.role-admin .only-central { display: none !important; }
 body.role-admin .nav .only-central { display: none !important; }
 
-/* ---- DASHBOARD ---- */
 .dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 18px; }
 .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; color: #7b849a; text-transform: uppercase; }
 .dash-h { margin: 4px 0 0; font-size: clamp(28px, 4.4vw, 40px); font-weight: 760; letter-spacing: -.035em; line-height: 1.05; }
@@ -736,7 +711,6 @@ body.role-admin .nav .only-central { display: none !important; }
 .fade-in { animation: fadeIn .35s ease both; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* ---- DESKTOP: persistent floating sidebar ---- */
 @media (min-width: 1000px) {
   .drawer-back { display: none !important; }
   .menu-fab, .dr-close, .topbar img, .topbar .ttl, .tabbar, #drLock .x { display: none !important; }
@@ -754,7 +728,7 @@ body.role-admin .nav .only-central { display: none !important; }
   .sb-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 2px; border-radius: 2px; background: transparent; transition: background .15s; }
   .sb-resize:hover::after, body.resizing .sb-resize::after { background: var(--accent); }
   .tb-cnt { display: none; }
-  /* collapsed rail */
+  
   body.sb-collapsed .dr-head { flex-direction: column; padding: 14px 0 6px; gap: 10px; }
   body.sb-collapsed .dr-name, body.sb-collapsed .nav-sec, body.sb-collapsed .nav-sub, body.sb-collapsed .nav-grp > .chev,
   body.sb-collapsed .sb-search input, body.sb-collapsed .sb-search kbd, body.sb-collapsed .nav button .lbl, body.sb-collapsed .dr-user .who,
@@ -772,7 +746,7 @@ body.role-admin .nav .only-central { display: none !important; }
   body.sb-collapsed .dr-lock button::before { content: "🔒"; font-size: 15px; } body.sb-collapsed .dr-install button::before { content: "⤓"; font-size: 17px; }
   body.sb-collapsed .dr-mode { margin: 2px 14px 8px; padding: 8px; justify-content: center; }
 }
-/* ---- TABLET / PHONE ---- */
+
 @media (max-width: 999px) {
   .topbar { flex-wrap: wrap; }
   .crumb { margin-left: auto; font-size: 13px; }
@@ -804,7 +778,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 .dr-tile { min-width: 42px; min-height: 42px; }
 @media (min-width: 1000px) { body.sb-collapsed .dr-brand { justify-content: center; } }
 
-/* ===================== AUTH (sign in / sign up) ===================== */
 #authScreen { position: fixed; inset: 0; z-index: 250; display: none; align-items: center; justify-content: center; overflow: auto; padding: 24px 16px;
   padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom));
   background: radial-gradient(900px 520px at 12% -8%, #f9f6ff 0, transparent 62%), radial-gradient(800px 480px at 100% 0, #eaf1ff 0, transparent 60%), linear-gradient(180deg, #eef0f7, #e9ecf5); }
@@ -878,12 +851,12 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   .auth-grid { grid-template-columns: 1fr; }
 }
 @media print { #authScreen { display: none !important; } }
-/* ================= 2027 dashboard look (screen only: exports and print are untouched) ================= */
+
 @media screen {
   body.m3 main, body.m3 .page#page-dashboard { position: relative; }
   body.m3 #page-dashboard::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: radial-gradient(900px 520px at 88% -8%, rgba(245,150,60,.16), transparent 60%), radial-gradient(800px 560px at -6% 38%, rgba(86,100,220,.12), transparent 62%), radial-gradient(700px 420px at 70% 108%, rgba(200,40,30,.07), transparent 60%); }
-  /* heading */
+  
   body.m3 .dash-head { margin: 6px 0 22px; align-items: center; }
   body.m3 .dash-head .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: #a85a1a; background: rgba(245,160,60,.14); padding: 6px 12px; border-radius: 999px; }
   body.m3 .dash-head .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e8761a; box-shadow: 0 0 0 4px rgba(232,118,26,.2); }
@@ -893,7 +866,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   body.m3 .dash-actions .btn.accent { color: #fff; border: 0; background: linear-gradient(120deg, #e8761a, #c8281e); box-shadow: 0 14px 26px -12px rgba(200,40,30,.7); }
   body.m3 .dash-actions .btn.accent:hover { box-shadow: 0 18px 32px -12px rgba(200,40,30,.8); background: linear-gradient(120deg, #f08225, #d12f23); }
 
-  /* stat cards: a 4 + 3 rhythm, tinted by meaning */
+  
   #dashBody .kpis { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
   #dashBody .kpis .kpi { grid-column: span 3; }
   #dashBody .kpis .kpi:nth-child(n+5) { grid-column: span 4; }
@@ -910,7 +883,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   #dashBody .kpi::after { left: 22px; right: 22px; height: 4px; border-radius: 4px 4px 0 0; }
   #dashBody .pill { border-radius: 999px; padding: 4px 10px; }
 
-  /* hero */
+  
   #dashBody .hero.live { border-radius: 32px; box-shadow: 0 40px 70px -36px rgba(160,50,10,.7), 0 2px 0 rgba(255,255,255,.08) inset; min-height: 0; }
   #dashBody .hero.live .hero-in { padding: 32px 34px 30px; }
   #dashBody .hero.live .chart { max-width: none; margin: 16px 0 18px; border-radius: 22px; padding: 12px 12px 2px; background: linear-gradient(180deg, rgba(28,7,4,.5), rgba(28,7,4,.32)); }
@@ -919,7 +892,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   #dashBody .hero.live .callout .cv { font-size: 22px; font-weight: 780; letter-spacing: -.03em; }
   #dashBody .hero-chips span { padding: 7px 14px; }
 
-  /* cards below */
+  
   #dashBody > .card, #dashBody .dash-two > .card { border: 0; border-radius: 28px; padding: 24px 26px; background: #fff; box-shadow: 0 1px 2px rgba(20,30,70,.05), 0 24px 44px -30px rgba(40,50,120,.4); }
   #dashBody .card h3 { font-size: 18px; font-weight: 780; letter-spacing: -.03em; display: flex; align-items: center; gap: 10px; }
   #dashBody .card h3::before { content: ""; width: 5px; height: 20px; border-radius: 4px; background: linear-gradient(180deg, #f5b82e, #c8281e); }
@@ -960,7 +933,8 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 }
 @media screen { #dashBody .dash-two > .card div[style*="4f5bd5"] { background: linear-gradient(90deg, #f5b82e, #e8761a 60%, #c8281e) !important; height: 100% !important; box-shadow: 0 6px 14px -6px rgba(232,118,26,.7); } }
 </style>
-<style>/* practice mode removed */ #authPreview, .card:has(#setPractice) { display: none !important; }</style>
+<style> #authPreview, .card:has(#setPractice) { display: none !important; }</style>
+<style>.dr-tile{overflow:hidden}.dr-tile img{width:100%;height:100%;object-fit:cover;transform:scale(1.6)}</style>
 </head>
 <body>
 <script>try{var __L=JSON.parse(localStorage.getItem('lbd_lock_v1')||'null');if(__L&&__L.on)document.documentElement.classList.add('locked');}catch(e){}</script>
@@ -1031,7 +1005,7 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 
 <header class="topbar">
   <button class="menu-fab" id="menuBtn" type="button" aria-label="Open menu" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
-  <img src="logo.png" alt="Living by Design">
+  <img src="icons/icon-192.png" alt="Living by Design">
   <div class="ttl"><b>LBD <em>Daily Report</em></b></div>
   <div class="crumb" id="crumb"><span class="c1">LBD</span><span class="sep">/</span><span id="crumbTxt">Dashboard</span></div>
   <div class="status" id="statusChips"></div>
@@ -1074,21 +1048,17 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 <main>
 <div id="histBar" hidden></div>
 
-<!-- =========================== PROCESS =========================== -->
-<!-- =========================== DASHBOARD =========================== -->
 <section class="page on" id="page-dashboard">
   <div class="dash-head"><div><div class="eyebrow" id="dashDate"></div><h1 class="dash-h" id="dashHello">Hello</h1></div><div class="dash-actions" id="dashActions"></div></div>
   <div id="dashBody"><div class="card"><span class="spin"></span> Loading…</div></div>
 </section>
 
-<!-- =========================== PAST MONTHS =========================== -->
 <section class="page" id="page-history">
   <h2 class="pt">Past months</h2>
   <p class="lead">Open any earlier month from the Year Master. Past months are read-only: you can look at the numbers and reports, but nothing can be changed.</p>
   <div id="histBody"><div class="card"><span class="spin"></span> Loading…</div></div>
 </section>
 
-<!-- =========================== PROCESS =========================== -->
 <section class="page" id="page-process">
   <h2 class="pt">Process today's Zoom file</h2>
   <p class="lead">Add the Zoom participants .csv. The tool counts Bethel attendance, checks it against the workbook, and sends it in only after you approve.</p>
@@ -1123,7 +1093,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   <iframe id="compilerBoot" style="display:none"></iframe>
 </section>
 
-<!-- =========================== EDIT =========================== -->
 <section class="page" id="page-edit">
   <h2 class="pt">Edit names &amp; mapping</h2>
   <p class="lead">Change a name here and the tool updates every sheet that holds it. You review each change before it is written, and every change can be undone.</p>
@@ -1136,7 +1105,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   </div>
 </section>
 
-<!-- =========================== REQUESTS =========================== -->
 <section class="page" id="page-requests">
   <h2 class="pt" id="rqTitle">Requests</h2>
   <p class="lead" id="rqLead"></p>
@@ -1144,7 +1112,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   <div id="rqBody"></div>
 </section>
 
-<!-- =========================== EXPORTS =========================== -->
 <section class="page" id="page-exports">
   <h2 class="pt">Exports</h2>
   <p class="lead">Every report in one premium design. Pick the day, preview, then save the report as PDF. The file is named for you (for example <code class="k">OCTOBER 19 DAILY TRIBE REPORT</code>).</p>
@@ -1162,8 +1129,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   <div class="docgrid" id="docGrid"></div>
 </section>
 
-<!-- =========================== SETTINGS =========================== -->
-<!-- =========================== BACKEND DATA =========================== -->
 <section class="page" id="page-backend">
   <h2 class="pt">Backend data</h2>
   <p class="lead">The numbers behind the reports, straight from the workbook. This is a view only: change names on the Edit page and attendance on the Process page.</p>
@@ -1173,7 +1138,6 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
   <div id="beBody"></div>
 </section>
 
-<!-- =========================== SEARCH =========================== -->
 <section class="page" id="page-checker">
   <div class="card">
     <h3>Attendance checker <small>(look up one person in a Zoom attendance file)</small></h3>
@@ -1332,15 +1296,13 @@ body.sb-collapsed .nav-grp .nav-sub { display: none !important; }
 <div id="printRoot"></div>
 <style id="pageStyle"></style>
 <script>
-const LOGO = "logo.png";
+const LOGO = "icons/icon-192.png";
 'use strict';
-/* =====================================================================
-   LBD DAILY REPORT TOOL — core: helpers, settings, passcodes, engine client
-   ===================================================================== */
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-let HUB_TARGET = 34;                // "hubs above 34 kinsmen" (from the workbook's Hub_DB sheet)
+let HUB_TARGET = 34;
 const NOT_IN_DB = 'Not in the database';
 
 const parseIso = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -1361,14 +1323,13 @@ function toast(msg, ms) {
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, ms || 2600);
 }
 
-/* ---------------------------------------------------------------- modal */
 function openModal(html, wide) {
   $('modal').className = 'modal' + (wide ? ' wide' : '');
   $('modal').innerHTML = html;
   $('modalBack').classList.add('on');
 }
 function closeModal() { $('modalBack').classList.remove('on'); $('modal').innerHTML = ''; }
-/** Simple promise dialog. opts: {title, body(html), ok, cancel, input:'password'|'text'|null, danger} */
+
 function ask(opts) {
   return new Promise(resolve => {
     openModal('<h3>' + esc(opts.title || '') + '</h3><div>' + (opts.body || '') + '</div>' +
@@ -1382,7 +1343,6 @@ function ask(opts) {
   });
 }
 
-/* ---------------------------------------------------------------- settings */
 const SKEY = 'lbd_tool_settings_v1', KKEY = 'lbd_tool_keys_v1';
 const defaultSettings = () => ({ dbUrl: '', profiles: [], active: '', practice: false, remember: false, prepared: 'Data & HR Desk', unrec: false, mapsAdmin: true, mapsSalary: true, altBase: '', salaryScale: null, adminSalary: {}, tz: 1, winStart: '03:30', winEnd: '06:15', qmin: 60, hubDeputies: {} });
 function loadSettings() {
@@ -1397,11 +1357,11 @@ function readKeys() { try { return JSON.parse(keyStore().getItem(KKEY) || '{}');
 function getKey(slot) { return keyMem[slot] || readKeys()[slot] || ''; }
 function setKey(slot, val) {
   keyMem[slot] = val;
-  try { const k = readKeys(); k[slot] = val; keyStore().setItem(KKEY, JSON.stringify(k)); } catch (e) { /* memory only */ }
+  try { const k = readKeys(); k[slot] = val; keyStore().setItem(KKEY, JSON.stringify(k)); } catch (e) {   }
 }
 function forgetKey(slot) {
   delete keyMem[slot];
-  try { const k = readKeys(); delete k[slot]; keyStore().setItem(KKEY, JSON.stringify(k)); } catch (e) { /* ignore */ }
+  try { const k = readKeys(); delete k[slot]; keyStore().setItem(KKEY, JSON.stringify(k)); } catch (e) {   }
 }
 async function ensureKey(slot, label) {
   let k = getKey(slot);
@@ -1412,7 +1372,6 @@ async function ensureKey(slot, label) {
   return k;
 }
 
-/* ---------------------------------------------------------------- engine client */
 const Engine = {
   async call(action, body) {
     body = body || {};
@@ -1435,40 +1394,14 @@ const Engine = {
   }
 };
 
-const Mock = {};   // inert: practice mode was removed
-
-
+const Mock = {};
 
 const colLetter = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 const AVG_TARGETS = [['tribes', 'Tribes (MAINDASH)', 'MAINDASH'], ['hubs', 'Hubs (HUB DB)', 'HUB DB'], ['colonies', 'Colonies (COLONY DASH)', 'COLONY DASH'], ['tribeDb', 'Tribes (TRIBE DB)', 'TRIBE DB']];
 
-
-
-
-
-
-
-
 const stripPre = (s, re) => String(s || '').replace(re, '').trim();
 
-
-
-
-
-
-
-
-
 const MONTH_NAMES = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-
-
-
-/* =====================================================================
-   REPORTS — numbers (computeDay) and the premium designs (renderers)
-   Rules copied from the workbook: score = today − yesterday; baseline and
-   cumulative come from the COLONY DASH sheet; cumulative = average of the
-   days entered so far this month.
-   ===================================================================== */
 
 const avgUpTo = (vals, di) => { const s = vals.slice(0, di + 1).filter(v => v !== null && v !== undefined); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
 
@@ -1476,7 +1409,7 @@ function computeDay(book, iso) {
   const di = book.dates.indexOf(iso);
   if (di < 0) return null;
   const pi = book.dates.indexOf(prevIso(iso));
-  const vsBase = pi < 0;      // first day of the month: there is no day before it in this book, so it is measured against the baseline
+  const vsBase = pi < 0;
   const get = (vals, i) => (i >= 0 && vals[i] !== undefined ? vals[i] : null);
   const rank = (a, b) => (b.score - a.score) || (nz(b.t) - nz(a.t)) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
 
@@ -1512,16 +1445,15 @@ function computeDay(book, iso) {
   tribes.sort(rank); hubs.sort(rank); districts.sort(rank); clans.sort((a, b) => a.n - b.n);
   const col = colonies.filter(c => c.has);
   let total = { t: col.reduce((a, c) => a + c.t, 0), y: col.reduce((a, c) => a + c.y, 0), base: colonies.reduce((a, c) => a + c.baseline, 0), cum: colonies.reduce((a, c) => a + c.cum, 0) };
-  if (book.totalsFromTribes) {      // a past month with no usable colony numbers or baselines: the totals are added up from the tribes instead
+  if (book.totalsFromTribes) {
     total = { t: tribes.reduce((a, t) => a + t.t, 0), y: tribes.reduce((a, t) => a + t.y, 0), base: book.tribes.reduce((a, t) => a + nz(t.baseline), 0), cum: book.tribes.reduce((a, t) => a + nz(avgUpTo(t.vals, di)), 0) };
   }
-  // daily trend (colony totals per day, up to and including this day)
+
   const trend = [];
   book.dates.forEach((d, i) => { if (i > di) return; const vals = (book.totalsFromTribes ? book.tribes : book.colonies).map(c => c.vals[i]); if (vals.every(v => v === null || v === undefined)) return; trend.push({ iso: d, total: vals.reduce((a, v) => a + nz(v), 0) }); });
   return { iso, prev: prevIso(iso), vsBase, hasYesterday: vsBase || (pi >= 0 && trend.some(x => x.iso === prevIso(iso))), tribes, hubs, colonies, districts, clans, notIn, total, trend };
 }
 
-/* On the 1st of a month the "yesterday" numbers are the baseline, so the wording in a report follows. */
 function docBuild(doc, D) {
   let h = doc.build(D);
   if (!D.vsBase) return h;
@@ -1531,7 +1463,6 @@ function docBuild(doc, D) {
     .replace(/\) on yesterday/g, ') on baseline').replace(/\(yesterday [\d,.]+\)/g, '(no day-to-day comparison on day 1)');
 }
 
-/* ------------------------------------------------------------------ shared pieces */
 function pill(score) {
   const c = score > 0 ? 'gain' : score < 0 ? 'loss' : 'flat';
   return '<span class="pill ' + c + '">' + (score > 0 ? '▲ ' : score < 0 ? '▼ ' : '') + (score > 0 ? '+' : score < 0 ? '−' : '') + fmt(Math.abs(score), Number.isInteger(score) ? 0 : 2) + '</span>';
@@ -1560,7 +1491,6 @@ function table(cols, rows, totalRow) {
 const maxAbs = rows => Math.max(1, ...rows.map(r => Math.abs(r.score)));
 const noData = msg => '<div class="rp-empty">' + esc(msg) + '</div>';
 
-/* ------------------------------------------------------------------ the standard "yesterday / today / score" table */
 function ystTable(rows, nameHead, subHead, labelOf, subOf, accentless) {
   if (!rows.length) return noData('Nothing to show here.');
   const m = maxAbs(rows);
@@ -1572,7 +1502,6 @@ function ystTable(rows, nameHead, subHead, labelOf, subOf, accentless) {
 function splitGroups(rows) { return { gain: rows.filter(r => r.score > 0), flat: rows.filter(r => r.score === 0), loss: rows.filter(r => r.score < 0) }; }
 const sum = (rows, k) => rows.reduce((a, r) => a + nz(r[k]), 0);
 
-/* ------------------------------------------------------------------ cumulative average minus baseline (highest to lowest) */
 const r2 = v => +Number(v).toFixed(2);
 const rankOv = (a, b) => (r2(b.overall) - r2(a.overall)) || (b.avg - a.avg) || String(a.label || a.name).localeCompare(String(b.label || b.name), undefined, { numeric: true });
 const ovMax = rows => Math.max(1, ...rows.map(r => Math.abs(r.overall)));
@@ -1587,11 +1516,9 @@ function ovTable(rows, nameHead, subHead, labelOf, subOf) {
 }
 function splitOv(rows) { return { gain: rows.filter(r => r2(r.overall) > 0), flat: rows.filter(r => r2(r.overall) === 0), loss: rows.filter(r => r2(r.overall) < 0) }; }
 
-/* tribe leadership line for the daily output: chief and associate (the associate is the second-row name on the tribe dashboard) */
 const assocName = r => String(r.deputy || '').replace(/^DPT\.?\s+/i, '').trim();
 const tribeWho = r => (r.chief || '') + (assocName(r) ? ' & ASSOCIATE ' + assocName(r) : '');
 
-/* ------------------------------------------------------------------ TRIBE */
 function reportTribe(D) {
   const rows = D.tribes.slice().sort(rankOv), g = splitOv(rows), t = sum(rows, 't');
   const inner = '<div class="rp-kpis">' + rkpi(fmt(rows.length), 'Tribes reporting') + rkpi(fmt(t), 'Kinsmen in tribes today') + rkpi(fmt(sum(rows, 'avg'), 1), 'Combined cumulative average') +
@@ -1603,7 +1530,6 @@ function reportTribe(D) {
   return wrap('tribe', 'portrait', D.iso, 'Daily Tribe Report', 'Cumulative average vs baseline · tribe by tribe', inner);
 }
 
-/* ------------------------------------------------------------------ HUB */
 function reportHub(D) {
   const rows = D.hubs.slice().sort(rankOv), t = sum(rows, 't'), g = splitOv(rows), above = rows.filter(h => h.t >= HUB_TARGET).length;
   const inner = '<div class="rp-kpis">' + rkpi(fmt(rows.length), 'Hubs reporting') + rkpi(fmt(t), 'Kinsmen in hubs today') + rkpi(fmt(sum(rows, 'avg'), 1), 'Combined cumulative average') +
@@ -1612,7 +1538,6 @@ function reportHub(D) {
   return wrap('hub', 'portrait', D.iso, 'Daily Hub Report', 'Cumulative average vs baseline · hub by hub', inner);
 }
 
-/* ------------------------------------------------------------------ CLANS */
 function reportClan(D) {
   const rows = D.clans || [], t = sum(rows, 't'), y = sum(rows, 'y'), g = splitGroups(rows);
   const inner = '<div class="rp-kpis">' + rkpi(fmt(rows.length), 'Clans listed') + rkpi(fmt(t), 'Qualified in a clan today') + rkpi(sgn(t - y), D.vsBase ? 'Change vs baseline' : 'Change vs yesterday', t - y >= 0 ? 'gain' : 'loss') +
@@ -1622,7 +1547,7 @@ function reportClan(D) {
     '<div class="rp-note">A person counts in a clan when the clan tag is in their Zoom name (for example CL26 or Clan 28) and they stayed for the qualifying minutes. Clans have no baseline yet, so this report compares today with yesterday.</div>';
   return wrap('clan', 'portrait', D.iso, 'Daily Clan Report', 'Bethel attendance · by clan', inner);
 }
-/* ------------------------------------------------------------------ DISTRICT */
+
 function reportDistrict(D) {
   const t = sum(D.districts, 't'), y = sum(D.districts, 'y'), g = splitGroups(D.districts);
   const inner = '<div class="rp-kpis">' + rkpi(fmt(D.districts.length), 'Districts listed') + rkpi(fmt(t), 'Kinsmen placed in a district') + rkpi(sgn(t - y), 'Change vs yesterday', t - y >= 0 ? 'gain' : 'loss') +
@@ -1632,7 +1557,6 @@ function reportDistrict(D) {
   return wrap('district', 'portrait', D.iso, 'Daily District Report', 'Bethel attendance · by state and country', inner);
 }
 
-/* ------------------------------------------------------------------ COLONY */
 function reportColony(D) {
   const cols = D.colonies.filter(c => c.has).sort(rankOv), m = ovMax(cols);
   const tb = sum(cols, 'baseline'), tc = sum(cols, 'cum'), to = tc - tb;
@@ -1644,8 +1568,7 @@ function reportColony(D) {
   return wrap('colony', 'portrait', D.iso, 'Daily Colony Report', 'Cumulative average vs baseline · seven colonies', inner);
 }
 
-/* ------------------------------------------------------------------ LEAGUE */
-function clanFive(D) {        // League report: five best and five least clans, right after the districts
+function clanFive(D) {
   const rows = (D.clans || []).slice().sort((a, b) => (b.score - a.score) || (b.t - a.t) || (a.n - b.n));
   if (!rows.length) return '';
   const who = r => r.lead ? (/^STEWARD/i.test(r.lead) ? r.lead : 'STEWARD ' + r.lead) : 'no steward yet';
@@ -1668,7 +1591,6 @@ function reportLeague(D) {
   return wrap('league', 'portrait', D.iso, 'Daily League Report', 'Comparative analysis · cumulative average vs baseline', inner);
 }
 
-/* ------------------------------------------------------------------ CHIEF NNEOMA */
 function adminTable(rows) {
   const cols = [{ h: 'Admin team', td: 'name' }, { h: 'Colony', td: 'sub' }, { h: 'Baseline', cls: 'c', td: 'num' }, { h: 'Cumulative avg', cls: 'c', td: 'num' }, { h: 'Today', cls: 'c', td: 'num' }, { h: 'Cumulative − baseline', cls: 'c', td: 'scorecell', w: '170px' }];
   const mO = ovMax(rows);
@@ -1683,8 +1605,7 @@ function reportNneoma(D) {
   return wrap('nneoma', 'landscape', D.iso, DOCS.find(d => d.id === 'nneoma').name, 'Cumulative average vs baseline · colonies', inner);
 }
 
-/* ------------------------------------------------------------------ MAPS */
-const SALARY_DEFAULT = [250000, 230000, 215000, 195000, 180000, 165000, 150000];   // pay by position: 1st place earns the most
+const SALARY_DEFAULT = [250000, 230000, 215000, 195000, 180000, 165000, 150000];
 const salaryScale = () => { const s = S.settings.salaryScale; return Array.isArray(s) && s.length === 7 && s.every(v => isFinite(v) && v >= 0) ? s.map(Number) : SALARY_DEFAULT.slice(); };
 function salaryFor(admin, i) { const sc = salaryScale(); return i < sc.length ? { amt: sc[i], own: false } : null; }
 function reportMaps2(D) {
@@ -1699,7 +1620,7 @@ function reportMaps2(D) {
   return reportMaps(Object.assign({}, D, { colonies, _alt: base }));
 }
 const rrCell = (c, iso) => { const x = window.runRateFor(c, iso); return '<b>' + (x.met ? 'Met' : fmt(x.lastDay ? x.need : x.rate, 1)) + '</b>'; };
-function clanByAdmin(rows) {      // clans grouped under the admin in charge of them (Map's Copy, below the report)
+function clanByAdmin(rows) {
   if (!rows || !rows.some(r => r.admin)) return '';
   const g = {}; rows.forEach(r => { const k = (r.admin || '').replace(/^ADMIN\s+/i, '').trim() || 'No admin in charge yet'; (g[k] = g[k] || { k, clans: [], t: 0, y: 0 }); g[k].clans.push(r.n); g[k].t += r.t; g[k].y += r.y; });
   const list = Object.values(g).sort((a, b) => (b.t - b.y) - (a.t - a.y) || b.t - a.t);
@@ -1710,7 +1631,7 @@ function clanByAdmin(rows) {      // clans grouped under the admin in charge of 
 function reportMaps(D) {
   const cols = D.colonies.filter(c => c.has).sort((a, b) => b.overall - a.overall);
   const mO = Math.max(1, ...cols.map(r => Math.abs(r.overall))), mB = Math.max(1, ...cols.map(r => Math.abs(r.vsBase))), mY = maxAbs(cols);
-  // S/N is the rank, and the salary follows the position (set on the Edit page > Admin salary); every other column follows the day's calculations
+
   const pay = (r, i) => { const s = salaryFor(r.admin, i); return s ? fmt(s.amt) : '—'; };
   const showAdm = S.settings.mapsAdmin !== false, showSal = S.settings.mapsSalary !== false, dropAdm = a => a.filter((_, k) => (showAdm || k !== 2) && (showSal || k !== 1));
   const rows = cols.map((r, i) => dropAdm([i + 1, pay(r, i), esc(r.admin || '—'), esc(r.name), fmt(r.baseline, 1), fmt(r.cum, 1), fmt(r.y), '<b>' + fmt(r.t) + '</b>', sbar(+r.vsBase.toFixed(1), mB), sbar(r.score, mY), sbar(+r.overall.toFixed(2), mO), rrCell(r, D.iso)]));
@@ -1723,7 +1644,6 @@ function reportMaps(D) {
   return wrap('maps', 'landscape', D.iso, "Map's Copy" + (D._alt ? ' · from ' + shortDate(D._alt) : ''), 'Performance baselines vs daily Bethel attendance · colonies', inner);
 }
 
-/* ------------------------------------------------------------------ DAILY BRIEF (new one-page summary) */
 function svgColonyBars(cols) {
   const W = 560, rowH = 26, H = cols.length * rowH + 18, left = 112, right = 70, max = Math.max(1, ...cols.map(c => Math.max(c.t, c.baseline))) * 1.08, sx = v => left + (W - left - right) * (v / max);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Colony attendance today against baseline">';
@@ -1778,8 +1698,6 @@ function reportBrief(D) {
   return wrap('brief', 'portrait', D.iso, 'Daily Brief', 'One-page summary for leadership', inner);
 }
 
-/* ------------------------------------------------------------------ catalogue */
-/* ------------------------------------------------------------------ MONTHLY (month to date, as of the report day) */
 function monthlyData(iso) {
   const b = S.book, di = b.dates.indexOf(iso); if (di < 0) return null;
   const assoc = s => String(s || '').replace(/^DPT\.?\s+/i, '').trim();
@@ -1791,7 +1709,7 @@ function monthlyData(iso) {
   const hubs = b.hubs.map(h => row(h.label, (h.veteran || '') + (hubDeputyGet(h.n) ? ' & ASSOCIATE ' + hubDeputyGet(h.n) : ''), h.baseline, h.vals, true)).filter(r => r.avg !== null);
   const colonies = b.colonies.map(c => row(c.name, c.regent || '', c.baseline, c.vals, true)).filter(r => r.avg !== null);
   const districts = (isAdminRole() && S.area) ? [] : b.districts.filter(d => normName(d.name) !== normName(NOT_IN_DB)).map(d => row(d.name, d.mayor || '', null, d.vals, false)).filter(r => r.avg !== null);
-  // highest to lowest by score (cumulative avg − baseline); no score (districts) falls back to cumulative avg; ties by avg, then name
+
   const byScore = (a, b) => ((b.score === null ? -Infinity : b.score) - (a.score === null ? -Infinity : a.score) || 0) || (b.avg - a.avg) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
   [tribes, hubs, colonies, districts].forEach(list => list.sort(byScore));
   return { iso, days: b.dates.slice(0, di + 1).filter((d, i) => b.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined)).length,
@@ -1854,18 +1772,12 @@ const DOCS = [
   { id: 'maps2', name: "Map's Copy · picked baseline", file: 'MAPS COPY FROM BASELINE', color: '#8a5a1c', orient: 'landscape', desc: 'Same layout, but you pick the baseline day: baseline is that day\'s attendance and the average is counted from that day.', central: true, build: reportMaps2 }
 ];
 
-/* =====================================================================
-   PAGES — Process, Edit, Exports, Settings, start-up
-   ===================================================================== */
 const S = { settings: null, book: null, bookErr: '', roster: null, res: null, sub: null, dry: null, dryErr: '', busy: false, fileName: '', page: 'dashboard', role: 'central', who: '', reqs: null, editTab: 'tribes', pend: {}, expDate: '', compilerReady: false, lastPush: null };
 S.settings = loadSettings();
 
-/* ---------------------------------------------------------------- past months (Year Master) ---------------------------------------------------------------
-   S.hist = null while the live workbook is showing; { year, month, name, notes } while a past month is open.
-   A past month replaces S.book (same shape, so every dashboard, report and search works unchanged); S.live remembers the live book. */
-const HIST_BLOCKED = ['process', 'edit', 'backend'];       // pages that change data
+const HIST_BLOCKED = ['process', 'edit', 'backend'];
 const _histCreateURL = URL.createObjectURL.bind(URL), _histPrint = window.print.bind(window);
-function histLockDownloads(on) {                             // colony admins may preview past months but not take them away
+function histLockDownloads(on) {
   URL.createObjectURL = on ? function () { toast('Downloads are turned off for past months.'); throw new Error('Downloads are turned off for past months.'); } : _histCreateURL;
   window.print = on ? function () { toast('Printing is turned off for past months.'); } : _histPrint;
 }
@@ -1881,7 +1793,7 @@ async function histOpen(year, month) {
   const b = await Engine.call('getMonth', { year: year, month: month });
   if (S.role === 'admin' && !(b.tribes || []).length) throw new Error(histMonthName(year, month) + ' has no hub or tribe grouping on record, so there is nothing to show for your colony in that month.');
   const colNums = (b.colonies || []).some(c => (c.vals || []).some(v => v !== null && v !== undefined)), colBase = (b.colonies || []).some(c => c.baseline);
-  b.totalsFromTribes = !colNums || !colBase;         // colony numbers or baselines were not recorded that month
+  b.totalsFromTribes = !colNums || !colBase;
   const live = S.hist ? S.live : S.book;
   S.live = live; S.book = b; S.hist = { year: year, month: month, notes: b.notes || '' };
   srModel._b = null; histLockDownloads(S.role === 'admin'); histBarRender(); renderStatus();
@@ -1935,7 +1847,6 @@ async function renderPastMonths(year) {
   });
 }
 
-/* ---------------------------------------------------------------- navigation + status */
 const ADMIN_PAGES = ['dashboard', 'history', 'edit', 'requests', 'exports', 'search', 'checker', 'settings'];
 function go(page) {
   if (S.role === 'admin' && ADMIN_PAGES.indexOf(page) < 0) page = 'dashboard';
@@ -1958,7 +1869,6 @@ function renderStatus() {
   if (typeof afterStatus === 'function') afterStatus();
 }
 
-/* ---------------------------------------------------------------- hub deputy / associate (kept in this tool, per workbook) */
 const hdBook = () => String((S.book && S.book.workbook) || '');
 function hubDeputyGet(n) { const m = (S.settings.hubDeputies || {})[hdBook()]; return (m && m[n]) || ''; }
 function hubDeputySet(n, v) {
@@ -1968,7 +1878,6 @@ function hubDeputySet(n, v) {
   saveSettings(); srModel._b = null;
 }
 
-/* ---------------------------------------------------------------- search: chiefs, veterans, regents, tribes, hubs, colonies */
 const SR_ROLES = { chief: 'chief', deputy: 'deputy', dpt: 'deputy', veteran: 'veteran', vet: 'veteran', regent: 'regent', rgt: 'regent', associate: 'associate', assoc: 'associate', admin: 'admin' };
 const SR_LABEL = { chief: 'Chief', deputy: 'Deputy', veteran: 'Veteran', regent: 'Regent', associate: 'Associate', admin: 'Admin' };
 const SR_LIMIT = 60;
@@ -1981,7 +1890,7 @@ function srHl(text, toks) {
   while ((m = re.exec(text))) { if (!m[0]) { re.lastIndex++; continue; } out += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>'; last = m.index + m[0].length; }
   return out + esc(text.slice(last));
 }
-/* Joins tribe -> hub -> colony and attaches the people at each level. */
+
 function srModel(b) {
   if (srModel._b === b) return srModel._m;
   const hubOf = {}, colOfHub = {}, hubVet = {}, colReg = {}, colBy = {}, hubBy = {};
@@ -2005,13 +1914,13 @@ function srScore(name, toks) {
   const words = fn.split(' ');
   return toks.every(t => words.some(w => w.startsWith(t))) ? 70 : 40;
 }
-/* Returns null for an empty query, otherwise { items:[{e,score,why:[{role,name}]}], toks:[] } */
+
 function srSearch(q, M) {
   const f = srFold(q); if (!f) return null;
   const found = new Map(), key = e => e.kind + ':' + (e.kind === 'colony' ? normName(e.name) : e.n);
   const add = (e, score, why) => { const k = key(e), r = found.get(k) || { e, score: 0, why: [] }; r.score = Math.max(r.score, score); if (why) r.why.push(why); found.set(k, r); };
   const done = toks => ({ items: [...found.values()].sort((a, b) => b.score - a.score || ['tribe', 'hub', 'colony'].indexOf(a.e.kind) - ['tribe', 'hub', 'colony'].indexOf(b.e.kind) || (a.e.n || 0) - (b.e.n || 0) || String(a.e.name || '').localeCompare(String(b.e.name || ''))), toks });
-  /* tribe / hub numbers: 12, t12, tribe 12, h5, hub 5 */
+
   const im = /^(tribe|hub|t|h)\s*0*(\d{1,3})$/.exec(f), bare = /^0*(\d{1,3})$/.exec(f);
   if (im || bare) {
     const n = +(im ? im[2] : bare[1]), wantT = !im || im[1][0] === 't', wantH = !im || im[1][0] === 'h';
@@ -2020,7 +1929,7 @@ function srSearch(q, M) {
     return done([]);
   }
   let toks = f.split(' ');
-  /* whole-level lists and colony lookups */
+
   if (toks[0] === 'colony' || toks[0] === 'colonies') {
     const rest = toks.slice(1), ft = rest.join(' ');
     let m = ft ? M.colonies.filter(c => srFold(c.name) === ft) : M.colonies.slice();
@@ -2032,7 +1941,7 @@ function srSearch(q, M) {
   let role = null;
   if (SR_ROLES[toks[0]]) { role = SR_ROLES[toks[0]]; toks = toks.slice(1); }
   [].concat(M.tribes, M.hubs, M.colonies).forEach(e => srPeople(e).forEach(p => {
-    const fam = r => r === 'associate' ? 'deputy' : r;   // deputy and associate are the same level
+    const fam = r => r === 'associate' ? 'deputy' : r;
     if (!p[1] || (role && fam(p[0]) !== fam(role))) return;
     const sc = srScore(p[1], toks); if (sc) add(e, sc, { role: p[0], name: p[1] });
   }));
@@ -2079,9 +1988,6 @@ function renderSearch() {
   box.innerHTML = '<div class="sr-meta">' + r.items.length + ' result' + (r.items.length === 1 ? '' : 's') + ' for “' + esc(q.trim()) + '”' + (r.items.length > SR_LIMIT ? ' · showing the first ' + SR_LIMIT + ', type more of the name to narrow it down' : '') + '</div>' + shown.map(x => srCard(x, r.toks)).join('');
 }
 
-/* ---------------------------------------------------------------- loading the workbook + roster */
-/* The engine holds the member-database secrets and sends each signed-in person only the members they may see
-   (everyone for the central admin, just their own colony's tribes for a colony admin). Nothing secret lives in this page. */
 async function loadPeople(quiet) {
   if (quiet && S.people) return;
   try { const r = await Engine.call('getMembers'); S.people = Array.isArray(r.members) ? r.members.map(m => Object.assign({}, m)) : null; S.peopleNote = r.note || ''; }
@@ -2090,11 +1996,11 @@ async function loadPeople(quiet) {
   if (S.page === 'search' && typeof renderSearch === 'function') renderSearch();
 }
 async function refreshBook(quiet) {
-  if (S.hist) histExit(false);          // any refresh means: go back to the live workbook
+  if (S.hist) histExit(false);
   try {
     S.bookErr = ''; if (!quiet) { S.book = null; renderStatus(); }
     await loadWho(); if (!quiet) { S.people = null; S.peopleNote = ''; }
-    const got = await Promise.all([Engine.call('getBook'), loadPeople(quiet)]); S.book = got[0];      // workbook + members at the same moment
+    const got = await Promise.all([Engine.call('getBook'), loadPeople(quiet)]); S.book = got[0];
   } catch (e) { S.book = null; S.bookErr = e.message || String(e); }
   renderStatus(); if (S.page === 'search') renderSearch(); if (S.page === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
   if (S.page === 'process') renderCheck(); if (S.page === 'edit') renderEdit(); if (S.page === 'exports') renderExports();
@@ -2113,11 +2019,11 @@ async function loadRoster() {
     S.roster = { members: j.members.map(m => Object.assign({}, m)), at: new Date() };
     pushRosterToCompiler(); renderStatus();
     S.people = null; let extra = '';
-    try {   // optional: the member details (phone, occupation, residence). Older database scripts simply do not have this action.
+    try {
       const r2 = await fetch(s.dbUrl + (s.dbUrl.includes('?') ? '&' : '?') + 'action=members&key=' + encodeURIComponent(key)), j2 = await r2.json();
       if (j2 && j2.ok && Array.isArray(j2.members) && j2.members.some(m => Object.keys(m).some(k => !/^(tribe|name|state|city)$/i.test(k)))) { S.people = j2.members.map(m => Object.assign({}, m)); extra = ' Details (phone, occupation, residence) loaded for ' + S.people.length.toLocaleString() + ' people.'; }
       else extra = ' Phone and occupation are NOT coming through yet: add MemberDetails.gs to the member database script and deploy a new version.';
-    } catch (e) { /* details are optional */ }
+    } catch (e) {   }
     return { ok: true, msg: 'Loaded ' + S.roster.members.length.toLocaleString() + ' members.' + extra };
   } catch (e) {
     S.roster = null; S.people = null; renderStatus();
@@ -2125,7 +2031,6 @@ async function loadRoster() {
   }
 }
 
-/* ---------------------------------------------------------------- compiler bridge */
 function startCompiler() {
   $('compiler').src = 'counter.html';
 }
@@ -2151,7 +2056,6 @@ function sendCsv(file) {
   rd.readAsText(file);
 }
 
-/* ---------------------------------------------------------------- PROCESS: build the submission + checks */
 function buildSubmission(res) {
   const sub = { date: res.dayKey, tribes: Object.assign({}, res.tribes), districts: null, clans: null, unrec: 0, notDb: 0, districtNote: '' };
   if (Array.isArray(res.clans)) { sub.clans = {}; res.clans.forEach(c => { if (c.qualified > 0) sub.clans[c.n] = c.qualified; }); }
@@ -2194,7 +2098,7 @@ function buildChecks() {
       add('warn', 'This day already has numbers in the workbook (' + fmt(dry.overwriting) + ' cells, tribe total ' + fmt(old) + '). Sending will replace them. The old values are saved, so you can undo.');
     } else add('ok', 'This day is empty in the workbook, so nothing will be overwritten.');
   } else if (S.dryErr) add('bad', 'The workbook check failed: ' + S.dryErr);
-  // movement checks against yesterday
+
   const y = prevIso(res.dayKey);
   if (b.dates.includes(y)) {
     const yTotal = b.tribes.reduce((a, t) => a + nz(bookTribeAt(y, t.n)), 0);
@@ -2213,7 +2117,7 @@ function buildChecks() {
     if (zero.length) add('warn', 'Tribes with no attendance today that had people yesterday. This is often a missing or misspelt tribe tag:', zero);
     if (swing.length) add('info', 'Biggest tribe swings (6 or more):', swing.sort((a, c) => c.s - a.s).slice(0, 8).map(z => z.x));
   } else add('info', 'Yesterday (' + shortDate(y) + ') has no numbers in the workbook, so day-to-day checks were skipped.');
-  // roster / districts
+
   if (!S.roster) add('warn', 'The member roster is not loaded, so district numbers will not be updated. Load it in Settings, or send tribes, hubs and colonies only.');
   else if (S.res.db) {
     const loaded = S.res.db.tribes, total = b.tribes.length;
@@ -2305,7 +2209,6 @@ async function undoEntry(id, afterSend) {
   } catch (e) { await ask({ title: 'Could not undo', body: '<div class="banner bad"><span class="ic">✖</span><div>' + esc(e.message) + '</div></div>', ok: 'OK', cancel: false }); }
 }
 
-/* ---------------------------------------------------------------- EDIT */
 const EDIT_TABS = [['tribes', 'Tribes · chief &amp; deputy'], ['hubs', 'Hubs · veteran &amp; deputy'], ['colonies', 'Colonies · regent &amp; admin'], ['salary', 'Admin salary'], ['districts', 'Districts · mayor'], ['clans', 'Clans · steward'], ['hubmap', 'Hub mapping'], ['colmap', 'Colony mapping'], ['baseline', 'Baselines'], ['averages', 'Averages'], ['master', 'Master database'], ['month', 'New month &amp; set-up'], ['history', 'History &amp; undo']];
 const strip = (s, re) => String(s || '').replace(re, '').trim();
 function splitRegent(s) { const m = /^RGT\.?\s+(.*?)(?:\s*&\s*ASSOCIATE\s+(.*))?$/i.exec(String(s || '').trim()); return m ? { regent: m[1] || '', assoc: m[2] || '' } : { regent: String(s || ''), assoc: '' }; }
@@ -2457,7 +2360,6 @@ async function renderHistory() {
   } catch (e) { body.innerHTML = '<div class="banner bad"><span class="ic">✖</span><div>' + esc(e.message) + '</div></div>'; }
 }
 
-/* ---------------------------------------------------------------- EXPORTS */
 function dayHasData(book, i) { return book.colonies.some(c => c.vals[i] !== null && c.vals[i] !== undefined) || (!!book.totalsFromTribes && book.tribes.some(t => t.vals[i] !== null && t.vals[i] !== undefined)); }
 function renderExports() {
   const b = S.book, sel = $('expDate');
@@ -2511,11 +2413,11 @@ function previewDoc(id) {
   $('pvClose').onclick = closeModal; if ($('pvPdf')) $('pvPdf').onclick = () => { closeModal(); printDocs([id]); };
 }
 function printDocs(ids) {
-  if (isAdminRole()) { toast('Admins can preview reports but not save them.'); return; }      // saving / printing is for the central admin only
+  if (isAdminRole()) { toast('Admins can preview reports but not save them.'); return; }
   const D = computeDay(S.book, S.expDate), docs = ids.map(i => DOCS.find(d => d.id === i));
   const root = $('printRoot'), multi = docs.length > 1;
   root.classList.toggle('multi', multi);
-  root.innerHTML = '<img class="print-wm" src="' + LOGO + '" alt="">' + docs.map((d, i) => docBuild(d, D).replace('<section class="rp ', '<section style="' + (i < docs.length - 1 ? 'break-after:page;' : '') + '" class="rp ')).join('');
+  root.innerHTML = '<img class="print-wm" src="icons/logo.png" alt="">' + docs.map((d, i) => docBuild(d, D).replace('<section class="rp ', '<section style="' + (i < docs.length - 1 ? 'break-after:page;' : '') + '" class="rp ')).join('');
   const mb = '@bottom-left{content:"Living by Design Nation · Daily Bethel report";font:8px sans-serif;color:#6b7686}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px sans-serif;color:#6b7686}';
   $('pageStyle').textContent = '@page portrait-p{size:A4 portrait;margin:11mm 12mm 16mm;' + mb + '} @page land-p{size:A4 landscape;margin:10mm 12mm 15mm;' + mb + '} #printRoot .rp{page:portrait-p} #printRoot .rp.landscape{page:land-p}';
   const old = document.title; document.title = fileDay(S.expDate) + ' ' + (multi ? 'DAILY REPORTS' : docs[0].file);
@@ -2524,7 +2426,6 @@ function printDocs(ids) {
   setTimeout(() => window.print(), 150);
 }
 
-/* ---------------------------------------------------------------- SETTINGS */
 function fillSettings() {
   const s = S.settings;
   $('setDbUrl').value = s.dbUrl || ''; $('setDbKey').value = getKey('db') || '';
@@ -2563,7 +2464,7 @@ function windowProblem() {
   return '';
 }
 function showWindowProblem() { const p = windowProblem(); $('winMsg').textContent = p ? '✖ ' + p : ''; return p; }
-/* Sends the time zone and counting window to the compiler. Returns true when something new was sent. */
+
 function pushConfigToCompiler(force) {
   const f = $('compiler'), s = S.settings;
   if (!S.compilerReady || !f.contentWindow) return false;
@@ -2572,9 +2473,8 @@ function pushConfigToCompiler(force) {
   f.contentWindow.postMessage({ type: 'lbd-set-config', tz: s.tz, ...(S.rules || {}), windowStart: s.winStart, windowEnd: s.winEnd, qualifyMinutes: s.qmin }, '*');
   S.cfgSent = key; return true;
 }
-function moveKeysStore() { /* when "remember" changes, copy in-memory keys to the right store */ Object.keys(keyMem).forEach(k => setKey(k, keyMem[k])); }
+function moveKeysStore() {   Object.keys(keyMem).forEach(k => setKey(k, keyMem[k])); }
 
-/* ---------------------------------------------------------------- start-up */
 function wire() {
   document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.page));
   const runSearch = q => { go('search'); $('srQ').value = q; renderSearch(); $('srQ').focus(); };
@@ -2620,7 +2520,6 @@ async function init() {
 }
 window.addEventListener('DOMContentLoaded', init);
 
-/* ---------------------------------------------------------------- BASELINES · AVERAGES · MASTER DATABASE (Edit page tabs) */
 Object.assign(S, { baseLevel: 'tribes', avgInfo: null, avgCfg: null, master: null, masterTab: 'tribes', masterBusy: false });
 
 const round2 = n => Math.round(n * 100) / 100;
@@ -2630,7 +2529,6 @@ const ksel = (key, orig, opts) => '<select data-k="' + esc(key) + '" data-o="' +
 const errBanner = msg => '<div class="banner bad"><span class="ic">✖</span><div>' + esc(msg) + '</div></div>';
 const spinner = t => '<span class="spin"></span> ' + esc(t || 'Loading…');
 
-/** wires the pending-change tracking for every input/select of the current Edit tab */
 function wireEditInputs(body) {
   body.querySelectorAll('[data-k]').forEach(el => el.addEventListener('change', () => {
     const k = el.dataset.k, o = el.dataset.o, v = el.value.trim();
@@ -2642,7 +2540,6 @@ function wireEditInputs(body) {
 }
 const ACTS = {};
 
-/* ================================= averages ================================= */
 function avgWindow(key) {
   const t = S.avgInfo && S.avgInfo.find(x => x.key === key);
   return t && t.found && t.windows && t.windows[0] ? t.windows[0] : null;
@@ -2679,7 +2576,7 @@ function drawAverages() {
     (t.mixed ? '<span class="tag warn">rows differ</span> ' : '<span class="tag ok">same for every row</span> ') + (t.selfRefRows ? '<span class="tag warn" title="The formula range runs into the AVERAGE cell itself">counts its own cell</span>' : '') + '</td>' : '<td colspan="3" class="hint">no AVERAGE column found in ' + esc(t.sheet) + '</td>') + '</tr>').join('');
   const days = dates.filter(d => d >= c.start && d <= c.end).map(d => '<label class="chipbox"><input type="checkbox" data-d="' + d + '"' + (c.exclude.includes(d) ? ' checked' : '') + '>' + esc(parseIso(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })) + '</label>').join('');
   const tg = S.avgInfo.filter(t => t.found).map(t => '<label class="chipbox wide"><input type="checkbox" data-t="' + t.key + '"' + (c.targets.includes(t.key) ? ' checked' : '') + '>' + esc(t.label) + '</label>').join('');
-  // preview: the biggest movers
+
   const nw = { start: c.start, end: c.end, exclude: c.exclude }, mov = [];
   ['tribes', 'hubs', 'colonies'].forEach(k => { if (!c.targets.includes(k) && !(k === 'tribes' && c.targets.includes('tribeDb'))) return; const ow = avgWindow(k); entitiesFor(k).forEach(e => { const a = avgOf(e.vals, dates, ow), z = avgOf(e.vals, dates, nw); if (a !== null && z !== null && Math.abs(z - a) >= 0.05) mov.push({ name: (k === 'colonies' ? 'Colony · ' : '') + e.name, a, z }); }); });
   mov.sort((x, y) => Math.abs(y.z - y.a) - Math.abs(x.z - x.a));
@@ -2711,7 +2608,6 @@ ACTS.avReview = async () => {
   } catch (e) { await ask({ title: 'Nothing was changed', body: errBanner(e.message), ok: 'OK', cancel: false }); }
 };
 
-/* ================================= baselines ================================= */
 function effBase(level, id) {
   const b = S.book, key = 'base:' + level + ':' + (level === 'colony' ? encodeURIComponent(id) : id);
   if (S.pend[key] !== undefined && S.pend[key].val !== '' && !isNaN(Number(S.pend[key].val))) return Number(S.pend[key].val);
@@ -2751,7 +2647,6 @@ ACTS.blRoll = () => {
   toast(n + ' baseline' + (n === 1 ? '' : 's') + ' would change. Review them in the Hubs and Colonies lists.'); renderEdit();
 };
 
-/* ================================ master database ================================ */
 async function loadMaster(force) {
   if (S.master && !force) return S.master;
   S.master = await Engine.call('getMaster'); return S.master;
@@ -2872,7 +2767,6 @@ async function reviewMaster() {
   } catch (e) { await ask({ title: 'Nothing was changed', body: errBanner(e.message), ok: 'OK', cancel: false }); }
 }
 
-/* ================================ new month & set-up ================================ */
 const monthLabel = i => MONTH_NAMES[i - 1].charAt(0) + MONTH_NAMES[i - 1].slice(1).toLowerCase();
 const monthSel = (id, sel) => '<select id="' + id + '">' + MONTH_NAMES.map((n, i) => '<option value="' + (i + 1) + '"' + (i + 1 === sel ? ' selected' : '') + '>' + monthLabel(i + 1) + '</option>').join('') + '</select>';
 function nextMonthAfterBook() {
@@ -2963,17 +2857,13 @@ ACTS.nmRun = async () => {
     }
   }
   S.avgInfo = null; S.avgCfg = null; S.master = null;
-  try { await refreshBook(true); } catch (e) { /* the notice below still says what was made */ }
+  try { await refreshBook(true); } catch (e) {   }
   renderEdit();
   await ask({ title: 'New month ready', ok: 'OK', cancel: false, body: '<p>' + esc(d.note || 'Done.') + '</p>' +
     (d.newBookUrl ? '<p><a href="' + esc(d.newBookUrl) + '" target="_blank" rel="noopener">Open ' + esc(d.newName) + ' in Google Sheets</a></p>' : '') +
     (switched ? '<p class="hint">The tool is now using <b>' + esc(d.newName) + '</b>. To go back to the old month, pick it in Settings under Engine workbook.</p>' : '') +
     ((d.warnings || []).length ? '<div class="banner warn"><span class="ic">!</span><div>' + d.warnings.map(esc).join('<br>') + '</div></div>' : '') });
 };
-
-/* ---------------------------------------------------------------- CSV upload for the Edit tabs
-   A CSV fills in the same boxes you would type into. Nothing is written to the workbook until you
-   review and apply the changes in the usual way. A blank cell means "leave as it is". */
 
 function parseCsv(text) {
   text = String(text || '').replace(/^﻿/, '');
@@ -2997,7 +2887,6 @@ const hdrKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const dnum = v => { const m = /(\d+)/.exec(String(v === null || v === undefined ? '' : v)); return m ? +m[1] : null; };
 const isNone = v => /^(none|n\/a|-|—)$/i.test(String(v).trim());
 
-/** what each tab's CSV looks like: columns (with accepted header spellings), how to find the row, and which box each column fills */
 function csvSpec() {
   const b = S.book, tab = S.editTab;
   const num = v => { const t = String(v).trim().replace(/,/g, ''); return t !== '' && isFinite(Number(t)) && Number(t) >= 0 ? String(Number(t)) : null; };
@@ -3114,15 +3003,12 @@ function addCsvBar() {
     } catch (err) { await ask({ title: 'Could not read that file', body: errBanner(err.message), ok: 'OK', cancel: false }); }
   };
 }
-/* put the bar on every Edit tab that takes a CSV (the tab drawers redraw the page, so re-add after each draw) */
+
 (function () {
   const re = renderEdit; renderEdit = function () { re.apply(this, arguments); addCsvBar(); };
   const rm = renderMaster; renderMaster = async function () { await rm.apply(this, arguments); addCsvBar(); };
 })();
 
-
-
-/* ================================================================ Edit > Admin salary */
 function renderSalary() {
   const body = $('editBody'), b = S.book; $('editBar').style.display = Object.keys(S.pend).length ? 'block' : 'none';
   if (!b) { body.innerHTML = '<div class="banner bad"><span class="ic">✖</span><div>The workbook is not connected' + (S.bookErr ? ': ' + esc(S.bookErr) : '') + '. <button class="btn small ghost" onclick="refreshBook()">Try again</button></div></div>'; return; }
@@ -3147,7 +3033,6 @@ function renderSalary() {
   $('salReset').onclick = () => { S.settings.salaryScale = null; saveSettings(); toast('Scale reset'); renderSalary(); };
 }
 
-/* ================================================================ Backend data page */
 S.beTab = S.beTab || 'tribes'; S.beQ = S.beQ || ''; S.beDays = S.beDays || 'recorded'; S.beSort = S.beSort || 'num';
 function beRows(b) {
   const hubName = n => (n === undefined || n === null) ? '' : 'Hub ' + n;
@@ -3219,13 +3104,11 @@ function renderBackend() {
   };
   if (S._beFocus) { const e = $('beQ'); if (e) { e.focus(); const l = e.value.length; try { e.setSelectionRange(l, l); } catch (x) {} } }
 }
-/* keep the Backend page current after the workbook is re-read (a send, an edit, a refresh) */
+
 (function () {
   const rb = refreshBook; refreshBook = async function () { const r = await rb.apply(this, arguments); if (S.page === 'backend') renderBackend(); return r; };
 })();
 
-
-/* ---------------------------------------------------------------- ATTENDANCE CHECKER (look up one person in a Zoom file) */
 const CK = { people: {}, rows: 0, view: 1 };
 function ckLoad(text) {
   const rows = parseCsv(text), hi = rows.findIndex(r => r.some(c => String(c).trim().toLowerCase() === 'name (original name)'));
@@ -3258,7 +3141,6 @@ $('ckFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const
   r.onerror = () => { $('ckStat').textContent = 'The file could not be read.'; }; r.readAsText(f); };
 $('ckQ').oninput = renderChecker; $('ckV1').onclick = () => { CK.view = 1; renderChecker(); }; $('ckV2').onclick = () => { CK.view = 2; renderChecker(); };
 
-/* Pull a saved Zoom .csv from the Drive folder (backend copy) into the checker */
 function ckShow(name, text) {
   ckLoad(text); $('ckQ').disabled = false; $('ckQ').value = '';
   $('ckStat').innerHTML = '✓ ' + esc(name) + ': ' + fmt(CK.rows) + ' rows, ' + fmt(Object.keys(CK.people).length) + ' different people.'; renderChecker();
@@ -3306,14 +3188,13 @@ $('ckDriveOpen').onclick = async () => {
   back.addEventListener('click', () => setOpen(false));
   $('drawerClose').addEventListener('click', () => setOpen(false));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('open')) setOpen(false); });
-  // close after choosing a page (the app's own click handler still runs first)
+
   $('nav').addEventListener('click', e => { if (e.target.closest('button[data-page]')) setOpen(false); });
-  // swipe left on the open drawer to close it
+
   let sx = null;
   drawer.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   drawer.addEventListener('touchend', e => { if (sx !== null && sx - e.changedTouches[0].clientX > 60) setOpen(false); sx = null; }, { passive: true });
 
-  // keep the header's page pill + the drawer's practice banner in step with the app
   function syncCrumb() {
     const on = document.querySelector('#nav button.on .lbl');
     if (on) $('crumbTxt').textContent = on.textContent.replace(/^\d+\s*·\s*/, '');
@@ -3340,7 +3221,7 @@ $('ckDriveOpen').onclick = async () => {
   }
 
   async function doExport() {
-    try { readSettingsForm(); } catch (e) {}           // include anything typed but not yet saved
+    try { readSettingsForm(); } catch (e) {}
     const keys = collectKeys();
     const n = Object.keys(keys).length;
     const ok = await ask({ title: 'Export settings', body: '<p>This file will include <b>' + n + ' passcode' + (n === 1 ? '' : 's') + '</b> in plain text, together with your workbook links and options.</p><p class="hint">Store it somewhere private. Anyone with the file can open your workbooks.</p>', ok: 'Download file' });
@@ -3370,14 +3251,14 @@ $('ckDriveOpen').onclick = async () => {
     const when = data.exportedAt ? new Date(data.exportedAt).toLocaleString() : 'unknown date';
     const ok = await ask({ title: 'Import settings?', body: '<p>File from <b>' + esc(when) + '</b>: ' + inc.profiles.length + ' workbook' + (inc.profiles.length === 1 ? '' : 's') + ', ' + n + ' passcode' + (n === 1 ? '' : 's') + '.</p><p>This <b>replaces</b> the settings and passcodes on this device.</p>', ok: 'Import and replace', danger: true });
     if (!ok) return;
-    // wipe current passcodes, then apply the imported ones
+
     Object.keys(collectKeys()).forEach(k => forgetKey(k));
     S.settings = inc;
     saveSettings();
     Object.keys(keys).forEach(k => { if (keys[k]) setKey(k, String(keys[k])); });
     moveKeysStore();
     fillSettings();
-    $$('btnSaveSettings').click();                       // re-use the normal save so everything refreshes
+    $$('btnSaveSettings').click();
     say('Imported ✓ (' + n + ' passcode' + (n === 1 ? '' : 's') + ')');
   }
 
@@ -3393,12 +3274,11 @@ $('ckDriveOpen').onclick = async () => {
   const PAGES = ['process', 'edit', 'exports', 'backend', 'search', 'checker', 'settings'];
 
   if (matchMedia('(pointer:coarse)').matches) { const dh = $$('dropHint'); if (dh) dh.textContent = 'Tap here to choose the Zoom file'; }
-  /* ---- splash ---- */
+
   try { $$('splashImg').src = LOGO; } catch (e) {}
   const hideSplash = () => { const s = $$('splash'); if (s) { s.classList.add('hide'); setTimeout(() => s.remove(), 500); } };
   setTimeout(hideSplash, 650);
 
-  /* ---- bottom tab bar ---- */
   const tabs = document.querySelectorAll('#tabbar button');
   tabs.forEach(b => b.addEventListener('click', () => {
     if (b.dataset.tab === '__more') { $$('menuBtn').click(); return; }
@@ -3406,12 +3286,11 @@ $('ckDriveOpen').onclick = async () => {
   }));
   function syncTabs() {
     const on = document.querySelector('#nav button.on'); const pg = on ? on.dataset.page : '';
-    /* tab highlight handled in V2 script */
+
   }
   new MutationObserver(syncTabs).observe($$('nav'), { subtree: true, attributes: true, attributeFilter: ['class'] });
   syncTabs();
 
-  /* ---- Android back button / browser back: step through pages and the menu ---- */
   const origGo = window.go; let popping = false;
   history.replaceState({ page: S.page || 'process' }, '');
   window.go = function (page) {
@@ -3426,22 +3305,19 @@ $('ckDriveOpen').onclick = async () => {
     const p = e.state && e.state.page; if (!p) return;
     popping = true; origGo(p); popping = false;
   });
-  /* opening the menu counts as one back step */
+
   $$('menuBtn').addEventListener('click', () => { if ($$('drawer').classList.contains('open')) history.pushState({ page: S.page, menu: 1 }, ''); });
   $$('drawerBack').addEventListener('click', () => { if (history.state && history.state.menu) history.back(); });
   $$('drawerClose').addEventListener('click', () => { if (history.state && history.state.menu) history.back(); });
 
-  /* home-screen shortcuts (#exports etc.) */
   const h = (location.hash || '').replace('#', '');
   if (PAGES.includes(h)) { setTimeout(() => go(h), 0); }
 
-  /* ---- offline indicator ---- */
   const bar = $$('offlineBar');
   const net = () => bar.classList.toggle('on', !navigator.onLine);
   window.addEventListener('online', () => { net(); try { toast('Back online'); } catch (e) {} });
   window.addEventListener('offline', net); net();
 
-  /* ---- install button ---- */
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   let deferred = null;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3453,18 +3329,17 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  /* ---- service worker + forced updates (needs https or localhost) ---- */
-  const APP_VERSION = 'lbd-v66';        // keep equal to VERSION in sw.js: a different value on the server means "update now"
+  const APP_VERSION = 'lbd-v69';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
-    const quietSignOut = async () => {          // same clean-up as Sign out, without the question
+    const quietSignOut = async () => {
       try { const live = !S.settings.practice; try { await Engine.call('signout'); } catch (e) {} const p = activeProfile(); if (live && p) forgetKey('eng:' + p.id); if (S.settings.practice) Mock.session = null; } catch (e) {}
       try { localStorage.removeItem(roleCacheKey()); } catch (e) {}
     };
     const applyUpdate = async v => {
       if (updating) return; updating = true;
       let tried = ''; try { tried = sessionStorage.getItem('lbd_upd') || ''; } catch (e) {}
-      if (tried === v) { updating = false; return; }               // already tried once for this version: never loop
+      if (tried === v) { updating = false; return; }
       try { sessionStorage.setItem('lbd_upd', v); localStorage.setItem('lbd_just_updated', v); } catch (e) {}
       const ov = document.createElement('div');
       ov.setAttribute('style', 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 600px at 70% 0%,#8a3208,#2a0d06 70%);color:#fff;font-family:Roboto,system-ui,sans-serif;text-align:center');
@@ -3496,7 +3371,7 @@ $('ckDriveOpen').onclick = async () => {
     setInterval(checkVersion, 150000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
     window.addEventListener('focus', checkVersion);
-    /* after an update: say why the sign-in page is showing */
+
     setTimeout(() => {
       let j = ''; try { j = localStorage.getItem('lbd_just_updated') || ''; localStorage.removeItem('lbd_just_updated'); } catch (e) {}
       if (!j) return;
@@ -3527,7 +3402,6 @@ $('ckDriveOpen').onclick = async () => {
 
   try { $$('lockImg').src = LOGO; $$('coverImg').src = LOGO; } catch (e) {}
 
-  /* ---------- PIN ---------- */
   async function hashPin(pin, saltB64) {
     const salt = saltB64 ? unb64u(saltB64) : rnd(16);
     const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
@@ -3540,7 +3414,6 @@ $('ckDriveOpen').onclick = async () => {
     return h.hash === L.pin.hash;
   }
 
-  /* ---------- biometric / device lock (WebAuthn, user verification required) ---------- */
   async function createCredential() {
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: rnd(32), rp: { name: 'LBD Daily Report Tool', id: location.hostname },
@@ -3560,12 +3433,11 @@ $('ckDriveOpen').onclick = async () => {
     const ad = new Uint8Array(a.response.authenticatorData);
     const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(location.hostname)));
     const sameRp = rpHash.every((v, i) => v === ad[i]);
-    const verified = (ad[32] & 0x04) !== 0;               // "user verified" flag: fingerprint, face or screen-lock PIN passed
+    const verified = (ad[32] & 0x04) !== 0;
     if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(challenge) || !sameRp || !verified) throw new Error('bad');
     return true;
   }
 
-  /* ---------- lock / unlock state ---------- */
   const others = () => Array.from(document.body.children).filter(el => !['lockscreen', 'privacyCover'].includes(el.id) && el.tagName !== 'SCRIPT');
   function setLocked(on) {
     html.classList.toggle('locked', on);
@@ -3604,10 +3476,8 @@ $('ckDriveOpen').onclick = async () => {
   $$('lkPin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
   $$('lkPin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); });
 
-  /* initial state on open */
   if (L.on) { setLocked(true); setTimeout(() => tryBio(true), 350); } else html.classList.remove('locked');
 
-  /* leaving the app: cover the screen (app switcher), re-lock after the chosen time */
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (!L.on) return;
@@ -3621,7 +3491,6 @@ $('ckDriveOpen').onclick = async () => {
   window.addEventListener('pagehide', () => { if (L.on) html.classList.add('covered'); });
   window.addEventListener('pageshow', () => html.classList.remove('covered'));
 
-  /* ---------- settings card ---------- */
   async function askPin(title, body) {
     for (;;) {
       const pr = ask({ title, body, input: 'password', ok: 'Continue' });
@@ -3640,7 +3509,7 @@ $('ckDriveOpen').onclick = async () => {
     if (a !== b) { toast('The PINs did not match.'); return null; }
     return hashPin(a);
   }
-  async function reAuth(why) {                          // prove it is the owner before weakening the lock
+  async function reAuth(why) {
     if (L.cred && webauthnOK()) { try { await verifyDevice(); return true; } catch (e) {} }
     if (L.pin) {
       const v = await askPin('Enter your backup PIN', '<p>' + why + '</p>');
@@ -3688,7 +3557,7 @@ $('ckDriveOpen').onclick = async () => {
 </script>
 
 <script>
-/* ---------- save the uploaded Zoom .csv to the Google Drive backend ---------- */
+
 function csvFolderId(v) {
   v = String(v || '').trim(); if (!v) return '';
   const m = v.match(/folders\/([A-Za-z0-9_-]{10,})/) || v.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
@@ -3726,7 +3595,7 @@ async function csvAutoSave(force) {
   S.csvArch = { key, status: 'saving' }; csvStatPaint();
   try {
     const r = await Engine.call('saveCsv', { date: S.res.dayKey, fileName: S.csvName, csv: S.csvText, note: 'LBD tool · ' + S.csvName });
-    if (!S.csvArch || S.csvArch.key !== key) return;       // a different file was loaded meanwhile
+    if (!S.csvArch || S.csvArch.key !== key) return;
     S.csvArch = { key, status: 'ok', name: r.name, url: r.url, folder: r.folder, already: !!r.already };
     toast(r.already ? 'This file is already in Google Drive' : 'CSV saved to Google Drive ✓');
   } catch (e) {
@@ -3736,14 +3605,11 @@ async function csvAutoSave(force) {
   csvStatPaint();
 }
 
-/* ---------- Upload Zoom exports: files go straight to the backend Drive folder ---------- */
-/* Finds the day a Zoom participants file belongs to, from its own Join time column (converted to Nigeria time).
-   If the file holds more than one date, the date with the most rows is the day (a late session that crosses midnight stays on its day). */
 function zxDetectDay(text) {
   const rows = parseCsv(text); let hi = -1, col = -1;
   for (let i = 0; i < Math.min(rows.length, 40) && hi < 0; i++) { const c = rows[i].findIndex(x => /^\s*join\s*time/i.test(String(x))); if (c >= 0) { hi = i; col = c; } }
   if (hi < 0) return { error: 'no "Join time" column was found, so the day could not be read' };
-  const tz = parseFloat(S.settings && S.settings.tz); const shift = 1 - (isFinite(tz) ? tz : 1);       // file time zone -> Nigeria time (UTC+1)
+  const tz = parseFloat(S.settings && S.settings.tz); const shift = 1 - (isFinite(tz) ? tz : 1);
   const re = /^\s*(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4})[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i, count = {}; let total = 0;
   for (let i = hi + 1; i < rows.length; i++) {
     const m = re.exec(String(rows[i][col] || '')); if (!m) continue;
@@ -3799,9 +3665,7 @@ document.getElementById('btnCsvTest').addEventListener('click', async () => {
 });
 </script>
 <script>
-/* =====================================================================
-   V2: shell (collapsible sidebar), dashboard, roles, update requests
-   ===================================================================== */
+
 const ADMIN_EDIT = ['tribes', 'hubs', 'colonies', 'districts', 'clans', 'hubmap', 'colmap', 'baseline'];
 const isAdminRole = () => S.role === 'admin';
 const SVG = (d, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -3824,7 +3688,6 @@ const ago = ts => {
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
 const $v = id => document.getElementById(id);
 
-/* ---------------------------------------------------------------- sidebar: collapse + drag to resize */
 (function () {
   const KEY = 'lbd_sb_v1', body = document.body, desktop = () => window.matchMedia('(min-width: 1000px)').matches;
   let st = { c: false, w: 272 }; try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -3844,7 +3707,7 @@ const $v = id => document.getElementById(id);
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
   });
   h.addEventListener('dblclick', () => { st.c = !st.c; save(); apply(); });
-  // Ctrl/Cmd + K jumps to search
+
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''); $v('kbdHint').textContent = mac ? '⌘ K' : 'Ctrl K';
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -3857,7 +3720,6 @@ const $v = id => document.getElementById(id);
   try { $v('drLogo').src = LOGO; } catch (e) {}
 })();
 
-/* ---------------------------------------------------------------- edit sub-menu in the sidebar */
 const TAB_DOT = { tribes: '#4f5bd5', hubs: '#1f8a5b', colonies: '#c9772b', salary: '#b4893a', districts: '#2b6f77', hubmap: '#7a3fd0', colmap: '#d6452a', baseline: '#69738a', averages: '#2b5fa8', master: '#3d4651', history: '#aab1c5' };
 function editTabsFor() { return EDIT_TABS.filter(t => !isAdminRole() || ADMIN_EDIT.indexOf(t[0]) >= 0); }
 function renderNavSub() {
@@ -3880,7 +3742,6 @@ new MutationObserver(syncNavSub).observe($v('editTabs'), { childList: true, subt
 new MutationObserver(syncNavSub).observe($v('nav'), { subtree: true, attributes: true, attributeFilter: ['class'] });
 $v('needCard').addEventListener('click', () => { go('requests'); if ($v('drawer').classList.contains('open')) $v('drawerClose').click(); });
 
-/* tab bar: highlight "More" for every page that has no tab of its own */
 (function () {
   const tabs = document.querySelectorAll('#tabbar button');
   const own = ['dashboard', 'process', 'edit', 'requests', 'search'];
@@ -3891,7 +3752,6 @@ $v('needCard').addEventListener('click', () => { go('requests'); if ($v('drawer'
   new MutationObserver(sync).observe($v('nav'), { subtree: true, attributes: true, attributeFilter: ['class'] }); sync();
 })();
 
-/* ---------------------------------------------------------------- role + header chips */
 function roleCacheKey() { const p = activeProfile(); return 'lbd_role:' + (S.settings.practice ? 'practice' : (p ? p.id : '')); }
 async function loadWho() {
   try {
@@ -3899,7 +3759,7 @@ async function loadWho() {
     S.role = r.role === 'admin' ? 'admin' : 'central'; S.who = r.name || ''; S.area = S.role === 'admin' ? (r.area || '') : '';
     try { localStorage.setItem(roleCacheKey(), JSON.stringify({ role: S.role, who: S.who, area: S.area })); } catch (e) {}
   } catch (e) {
-    if (/unknown action/i.test(e.message || '')) { S.role = 'central'; S.who = ''; }       // older script: no roles yet
+    if (/unknown action/i.test(e.message || '')) { S.role = 'central'; S.who = ''; }
     else { try { const c = JSON.parse(localStorage.getItem(roleCacheKey()) || 'null'); if (c) { S.role = c.role; S.who = c.who; S.area = c.area || ''; } } catch (x) {} }
   }
   applyRole();
@@ -3929,7 +3789,6 @@ $v('statusChips').addEventListener('click', async e => {
   if (S.page === 'edit') renderEdit(); if (S.page === 'requests') renderRequests();
 });
 
-/* ---------------------------------------------------------------- update requests: data */
 async function refreshRequests(quiet) {
   if (!S.book) return;
   try { const r = await Engine.call('listRequests', {}); S.reqs = r.requests || []; S.reqsErr = ''; S.reqsNA = false; }
@@ -3966,7 +3825,6 @@ function updateRequestUi() {
 setInterval(() => { if (!document.hidden && S.book) refreshRequests(true); }, 90000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.book) refreshRequests(true); });
 
-/* ---------------------------------------------------------------- describe an edit in plain words (for requests) */
 function describeEdit(e) {
   const b = S.book || {}, nz = v => (v === '' || v === null || v === undefined) ? 'none' : String(v);
   try {
@@ -3995,7 +3853,6 @@ function changesTable(rows) {
     rows.map(c => '<tr><td>' + esc(c.what) + '</td><td>' + esc(c.old) + '</td><td>→</td><td><b>' + esc(c.val !== undefined ? c.val : c.value) + '</b></td></tr>').join('') + '</tbody></table></div>';
 }
 
-/* ---------------------------------------------------------------- other admin: send a request */
 async function requestEdits() {
   const edits = pendToEdits();
   if (!edits.length) { await ask({ title: 'No changes yet', body: '<p>Change at least one name or mapping first.</p>', ok: 'OK', cancel: false }); return; }
@@ -4017,7 +3874,6 @@ async function requestEdits() {
   } catch (e) { await ask({ title: 'Request not sent', body: '<div class="banner bad"><span class="ic">✖</span><div>' + esc(e.message) + '</div></div>', ok: 'OK', cancel: false }); }
 }
 
-/* ---------------------------------------------------------------- central admin: approve / reject */
 async function approveRequest(id) {
   const rq = (S.reqs || []).find(r => r.id === id); if (!rq) return;
   let dry;
@@ -4055,7 +3911,6 @@ async function cancelRequest(id) {
   catch (e) { toast(e.message); }
 }
 
-/* ---------------------------------------------------------------- requests page */
 const STATUS_TAG = { pending: ['warn', 'Pending'], approved: ['ok', 'Approved'], rejected: ['bad', 'Declined'], cancelled: ['', 'Withdrawn'] };
 function reqCard(r, central) {
   const st = STATUS_TAG[r.status] || ['', r.status], pend = r.status === 'pending';
@@ -4097,7 +3952,6 @@ function wireReq(body) {
   const nr = body.querySelector('#btnNewReq'); if (nr) nr.onclick = () => go('edit');
 }
 
-/* ---------------------------------------------------------------- central admin: manage other admins */
 const genKey = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(12)); const s = Array.from(r).map(x => a[x % a.length]).join(''); return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8); };
 function adminSetupFile(a) {
   const prof = activeProfile(); if (!prof) return;
@@ -4128,7 +3982,6 @@ async function renderAdminsLegacy(body) {
   };
 }
 
-/* ---------------------------------------------------------------- dashboard */
 function sparkSvg(vals, w, h, pad) {
   if (vals.length < 2) return '';
   const mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rng = (mx - mn) || 1;
@@ -4217,7 +4070,7 @@ function renderDashboard() {
     wireDash(box); return;
   }
   if (!rec.length) { box.innerHTML = '<div class="card"><div class="empty"><b>No attendance recorded yet</b>' + (isAdminRole() ? 'Numbers will show here once the central admin processes the first day.' : 'Process a Zoom file to see the month take shape here.') + '</div></div>'; wireDash(box); return; }
-  const li = rec[rec.length - 1], D = computeDay(b, b.dates[li]);     // the same numbers as the exported reports
+  const li = rec[rec.length - 1], D = computeDay(b, b.dates[li]);
   const trend = D.trend, totals = trend.map(x => x.total), lastT = D.total.t;
   const prevT = D.vsBase ? (D.total.base || null) : (trend.length > 1 ? trend[trend.length - 2].total : null), prevDay = D.vsBase ? '' : (trend.length > 1 ? trend[trend.length - 2].iso : ''), prevLbl = D.vsBase ? 'baseline' : shortDate(prevDay);
   const base = D.total.base, avg = D.total.cum, vs = base ? avg / base * 100 : 0, delta = prevT ? (lastT - prevT) / prevT * 100 : 0;
@@ -4234,7 +4087,7 @@ function renderDashboard() {
     kpi({ label: 'Colonies reporting', icon: 'people', tone: 'a', drill: 'colony', val: colRep, thumb: kpiSquares(colRep, b.colonies.length), foot: 'of ' + b.colonies.length + ' colonies · tap to open', pill: '<span class="pill ' + (colBelow ? 'warn' : 'up') + '">' + colBelow + ' below baseline</span>' }),
     kpi({ label: admin ? 'My open requests' : 'Awaiting approval', icon: 'inbox', tone: need && !admin ? 'r' : '', go: 'requests', val: S.reqsNA ? '–' : (S.reqs === null ? '…' : need), thumb: kpiRows(pend.map(r => r.title)), foot: S.reqsNA ? 'Setup needed' : (admin ? 'with the central admin' : (need ? 'tap to review' : 'all clear')), pill: '' })
   ].join('');
-  // colonies today
+
   const cols = b.colonies.map(c => ({ n: c.name, v: c.vals[li] || 0, base: c.baseline || 0 })).sort((x, y) => y.v - x.v), mxc = Math.max(1, cols[0] ? cols[0].v : 1);
   const rc = D.colonies.filter(c => c.has).sort(rankOv), rh = D.hubs.slice().sort(rankOv), rt = D.tribes.slice().sort(rankOv);
   const cap = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
@@ -4258,7 +4111,7 @@ function renderDashboard() {
     (S.reqsNA ? '<div class="hint" style="margin-top:10px">' + (admin ? 'Requests are not switched on yet.' : 'Finish the one-time script setup in Requests to switch this on.') + '</div>' : mini.length ? mini.map(r => '<div class="rq-mini"><span class="av">' + esc(initials(r.admin)) + '</span><div class="tx"><b>' + esc(r.title) + '</b><span>' + esc(admin ? '' : r.admin + ' · ') + esc(ago(r.created)) + '</span></div><span class="tag ' + (STATUS_TAG[r.status] || [''])[0] + '">' + esc((STATUS_TAG[r.status] || ['', r.status])[1]) + '</span></div>').join('') : '<div class="empty"><b>No requests yet</b>' + (admin ? 'Ask for a change from the Edit page.' : 'Other admins\' requests will show here.') + '</div>') + '</div>';
   const dayLab = esc(shortDate(b.dates[li]));
   const vsPill = (v, base) => '<span class="pill ' + (v - base > 0.005 ? 'up' : v - base < -0.005 ? 'down' : '') + '">' + (v - base > 0.005 ? '+' : v - base < -0.005 ? '−' : '') + fmt(Math.abs(v - base), Number.isInteger(v - base) ? 0 : 1) + '</span>';
-  const pctOf = (v, base) => { if (!(base > 0)) return 'no baseline'; const g = (v - base) / base * 100; return (g > 0.00499 ? '+' : g < -0.00499 ? '−' : '') + fmt(Math.abs(g), 2) + '% vs baseline'; };   // growth = (new − baseline) ÷ baseline × 100
+  const pctOf = (v, base) => { if (!(base > 0)) return 'no baseline'; const g = (v - base) / base * 100; return (g > 0.00499 ? '+' : g < -0.00499 ? '−' : '') + fmt(Math.abs(g), 2) + '% vs baseline'; };
   const colVB = D.colonies.filter(c => c.has).map(c => ({ n: c.name, v: c.t, base: c.baseline })).sort((x, y) => ((y.v - y.base) - (x.v - x.base)) || (y.v - x.v));
   const colVs = '<div class="card fade-in"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colonies on ' + dayLab + '</h3><span class="hint">rated against baseline · best first</span></div>' +
     (colVB.length ? colVB.map(c => { const sc = Math.max(c.v, c.base, 1), ok = c.v >= c.base; return '<div class="vb-row"><div class="vb-top"><b>' + esc(cap(c.n)) + '</b><span>' + fmt(c.v) + ' / base ' + fmt(c.base, 1) + ' · ' + pctOf(c.v, c.base) + ' ' + vsPill(c.v, c.base) + '</span></div><div class="vb-bar"><i style="width:' + (c.v / sc * 100).toFixed(1) + '%;background:' + (ok ? 'linear-gradient(90deg,#34b98a,#1f9d6b)' : 'linear-gradient(90deg,#f0b04f,#e0892f)') + '"></i><u style="left:' + (c.base / sc * 100).toFixed(1) + '%" title="Baseline"></u></div></div>'; }).join('') : '<div class="empty">No colony numbers for this day.</div>') + '<div class="hint" style="margin-top:6px">The dark tick on each bar is the colony\'s baseline.</div></div>';
@@ -4271,7 +4124,7 @@ function renderDashboard() {
   const topTribes = topCard('Top 5 tribes', D.tribes, r => r.label.replace('TRIBE', 'Tribe'), r => cap(strip(r.chief, /^CHIEF\s+/i)));
   box.innerHTML = '<div class="kpis">' + cards + '</div>' + hero + (admin ? '<div class="dash-two">' + reqList + colList + '</div>' : colVs + '<div class="dash-two eq">' + topHubs + topTribes + '</div>');
   wireDash(box);
-  try { const hn = box.querySelector('.hero-net'); if (hn && typeof LBDNet !== 'undefined') LBDNet.mount(hn, { spec: netSpecFromBook(b, li), labels: true, rate: 9 }); if (typeof countUps === 'function') countUps(box); } catch (e) { /* the animation is optional */ }
+  try { const hn = box.querySelector('.hero-net'); if (hn && typeof LBDNet !== 'undefined') LBDNet.mount(hn, { spec: netSpecFromBook(b, li), labels: true, rate: 9 }); if (typeof countUps === 'function') countUps(box); } catch (e) {   }
 }
 function wireDash(box) {
   box.querySelectorAll('[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
@@ -4280,45 +4133,41 @@ function wireDash(box) {
   $v('dashActions').querySelectorAll('[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
 }
 
-/* ---------------------------------------------------------------- start-up hooks */
 (function () {
   try { const c = JSON.parse(localStorage.getItem(roleCacheKey()) || 'null'); if (c) { S.role = c.role; S.who = c.who; } } catch (e) {}
   applyRole(); renderDashboard();
   const wait = setInterval(() => { if (S.book) { clearInterval(wait); refreshRequests(true); } }, 700); setTimeout(() => clearInterval(wait), 20000);
 })();
 
-
 </script>
 
 <script>
-/* =====================================================================
-   V3: admin sign up / sign in, approval of new admins, backend sheets
-   ===================================================================== */
+
 const A = { tab: 'signin', url: '', busy: false };
 const JOIN_KEY = 'lbd_join_url';
 const encJoin = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const decJoin = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
 const EXEC_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
-(function () {                                    // ?join=… link from the central admin
+(function () {
   try {
     const q = new URLSearchParams(location.search).get('join');
     if (q) { const u = decJoin(q); if (EXEC_RE.test(u)) { A.url = u; localStorage.setItem(JOIN_KEY, u); } history.replaceState(null, '', location.pathname + location.hash); }
   } catch (e) {}
 })();
-/* Put the workbook's /exec link between the quotes and nobody has to paste it: the sign-in page opens ready to use on every phone and computer. */
+
 let DEFAULT_URL = '';
 const authUrl = () => A.url || ((typeof activeProfile === 'function' && activeProfile()) || {}).url || (EXEC_RE.test(DEFAULT_URL) ? DEFAULT_URL : '') || localStorage.getItem(JOIN_KEY) || '';
 function seedDefaultProfile() {
   const s = S.settings;
   if (EXEC_RE.test(DEFAULT_URL) && !s.profiles.length) { const prof = { id: 'w' + Date.now(), name: 'LBD workbook', url: DEFAULT_URL }; s.profiles.push(prof); s.active = prof.id; s.practice = false; }
 }
-(async function loadConfig() {      // config.json holds ONLY the workbook link. Never put a passcode or key in it: anyone can open that file.
+(async function loadConfig() {
   try {
     const r = await fetch('config.json', { cache: 'no-store' }); if (!r.ok) return; const c = await r.json();
     if (c && EXEC_RE.test(c.workbookUrl || '')) { DEFAULT_URL = c.workbookUrl; seedDefaultProfile(); if (S.settings.practice && !S.settings.practiceChosen) { let pr = S.settings.profiles.find(x => x.url === DEFAULT_URL); if (!pr) { pr = { id: 'w' + Date.now(), name: 'LBD workbook', url: DEFAULT_URL }; S.settings.profiles.push(pr); } S.settings.active = pr.id; S.settings.practice = false; saveSettings(); renderStatus(); } if (document.getElementById('authScreen').classList.contains('on')) showAuth(A.tab); }
-  } catch (e) { /* no config file: fine */ }
+  } catch (e) {   }
 })();
-function needsAuth() { return !A.skip; }       // every page load opens on the sign-in page
+function needsAuth() { return !A.skip; }
 Engine.public = async function (url, action, body) {
   if (S.settings.practice && !A.url) return Mock.call(action, body || {});
   if (!url) throw new Error('Add the workbook link first.');
@@ -4332,7 +4181,6 @@ Engine.public = async function (url, action, body) {
 };
 function sessionEnded() { S.book = null; S.reqs = null; renderStatus(); showAuth('signin', 'Your session ended. Please sign in again.', 'warn'); }
 
-/* ---------------------------------------------------------------- the page */
 function authMsg(t, cls) { const m = $v('authMsg'); m.textContent = t || ''; m.className = 'auth-msg' + (cls ? ' ' + cls : ''); }
 function setAuthTab(tab) {
   A.tab = tab; $v('authTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.at === tab));
@@ -4446,7 +4294,6 @@ async function doSignOut() {
 }
 $v('btnSignOut').addEventListener('click', doSignOut);
 
-/* ---------------------------------------------------------------- central admin: sign-ups + accounts */
 const pendingAccts = () => (S.accts || []).filter(a => a.status === 'pending');
 async function refreshRequests(quiet) {
   if (!S.book) return;
@@ -4556,9 +4403,9 @@ document.addEventListener('DOMContentLoaded', () => { $v('btnPreviewAuth'); });
 </script>
 
 <style>
-/* normal admins can preview reports but not print or save them */
+
 @media print { body.role-admin > *:not(#printRoot) { display: none !important; } }
-/* explorer */
+
 .kpi[data-drill] { cursor: pointer; } .kpi[data-drill]:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(40,50,110,.14); }
 .drill-back { position: fixed; inset: 0; background: rgba(10,20,40,.55); z-index: 120; display: none; align-items: center; justify-content: center; padding: 18px; }
 .drill-back.on { display: flex; }
@@ -4586,10 +4433,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
 }
 </style>
 <script>
-/* =====================================================================
-   EXPLORER: tap Tribes / Hubs / Colonies on the dashboard to open the full list.
-   Colony > hubs > tribes > members, all from the workbook plus the member database (roster).
-   ===================================================================== */
+
 (function () {
   const g = id => document.getElementById(id);
   const cap = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
@@ -4599,7 +4443,7 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
   const sgn = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + fmt(Math.abs(v), 1);
   const tone = v => (v > 0.005 ? 'up' : v < -0.005 ? 'down' : '');
   const PHONE = /phone|mobile|whatsapp|\btel\b|contact/i;
-  const people = () => (S.people ? { members: S.people } : S.roster);      // detailed list first, the compiler roster otherwise
+  const people = () => (S.people ? { members: S.people } : S.roster);
   const LABELS = { phone: 'Phone', occupation: 'Occupation', state: 'State of residence', city: 'City / town' }, ORDER = ['phone', 'occupation', 'state', 'city'], HIDE = /^(submitted.?by|timestamp|id|row)$/i;
 
   function build() {
@@ -4618,7 +4462,6 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
   }
   const tribesOf = r => r.kind === 'tribe' ? [r] : r.kind === 'hub' ? r.tribes : [].concat.apply([], r.hubs.map(h => h.tribes));
 
-  /* ---------- pieces ---------- */
   const leadText = r => { const a = r.lead ? esc(r.l1 + ': ' + r.lead) : '', b = r.lead2 ? ' · ' + esc(r.l2 + ': ' + r.lead2) : ''; return (a + b) || '<i>No leader on file</i>'; };
   const rowHtml = r => '<button type="button" class="dr-row" data-open="' + r.kind + ':' + esc(r.key) + '"><span class="dx-name"><b>' + esc(r.name) + '</b><small>' + leadText(r) + '</small></span><span class="dr-n">' + fmt(r.baseline, 1) + '</span><span class="dr-n">' + fmt(r.avg, 1) + '</span><span class="dr-n dr-sc ' + tone(r.score) + '">' + sgn(r.score) + '</span></button>';
   const headRow = '<div class="dr-row dx-head"><span class="dx-name">Name</span><span class="dr-n">Baseline</span><span class="dr-n">Cum. avg</span><span class="dr-n">Score</span></div>';
@@ -4640,7 +4483,6 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
     box.innerHTML = r.length ? headRow + r.map(rowHtml).join('') + '<div class="hint" style="margin-top:8px">' + r.length + ' of ' + X.rows.length + ' shown · score = cumulative average − baseline</div>' : '<div class="empty">Nothing matches that filter.</div>';
   }
 
-  /* ---------- members ---------- */
   const label = k => LABELS[k] || String(k).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, c => c.toUpperCase());
   const val = (k, v) => { v = String(v).trim();
     if (PHONE.test(k) && /\d{6,}/.test(v)) return '<a href="tel:' + esc(v.replace(/[^\d+]/g, '')) + '">' + esc(v) + '</a>';
@@ -4667,7 +4509,6 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
     box.innerHTML = list.length ? list.slice(0, LIM).map(m => memberCard(m, X.showTribe && tribeNo(m.tribe) !== null ? '<span class="sr-chip tribe">Tribe ' + tribeNo(m.tribe) + '</span>' : '')).join('') + (list.length > LIM ? '<div class="hint">Showing the first ' + LIM + '. Type a name to narrow it down.</div>' : '') : '<div class="empty">' + (X.mem.length ? 'No member matches that search.' : 'No members are listed for this in the member database.') + '</div>';
   }
 
-  /* ---------- views ---------- */
   const entry = (M, v) => v.k === 'tribe' ? M.tById[+v.id] : v.k === 'hub' ? M.hById[+v.id] : v.k === 'colony' ? M.cByN[normName(v.id)] : null;
   const titleOf = (M, v) => { if (v.k === 'list') return LEVELS[v.level]; if (v.k === 'members') return 'Members'; const e = M && entry(M, v); return e ? e.name : v.id; };
   function render() {
@@ -4695,7 +4536,6 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
     paintList(); paintMembers();
   }
 
-  /* ---------- open / close ---------- */
   function ensure() {
     if (g('drillBack')) return;
     const d = document.createElement('div'); d.id = 'drillBack'; d.className = 'drill-back';
@@ -4719,7 +4559,6 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
   };
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-drill-open]'); if (t) window.openDrill(t.dataset.drillOpen); });
 
-  /* ---------- search: also look inside the member database ---------- */
   function memberHits(q) {
     const R = people(); if (!R) return null;
     const f = srFold(q); if (f.length < 2) return [];
@@ -4733,17 +4572,17 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
     if (hits === null) { box.insertAdjacentHTML('beforeend', '<div class="sr-meta" style="margin-top:14px">The member database is not loaded, so people in it cannot be searched. Load it in Settings &gt; Member database.</div>'); return; }
     if (!hits.length) { box.insertAdjacentHTML('beforeend', '<div class="sr-meta" style="margin-top:14px">No member in the database matches “' + esc(q) + '”.</div>'); return; }
     const needDetails = onlyBasics(people());
-    const nm = box.querySelector('.sr-meta'); if (nm && /^Nothing matched/.test(nm.textContent)) nm.remove();   // people were found, so the "nothing matched" note would be wrong
+    const nm = box.querySelector('.sr-meta'); if (nm && /^Nothing matched/.test(nm.textContent)) nm.remove();
     const M = S.book ? build() : null, LIM = 30;
     const ctx = m => { const n = tribeNo(m.tribe), t = M && n !== null ? M.tById[n] : null; if (!t && n === null) return '';
       return '<div class="mb-ctx">' + (n !== null ? '<button type="button" class="sr-chip tribe" data-drill-open="tribe:' + n + '">Tribe ' + n + '</button>' : '') + (t && t.hub ? '<button type="button" class="sr-chip hub" data-drill-open="hub:' + t.hub.key + '">' + esc(t.hub.name) + '</button>' : '') + (t && t.hub && t.hub.colony ? '<button type="button" class="sr-chip colony" data-drill-open="colony:' + esc(t.hub.colony.key) + '">' + esc(t.hub.colony.name) + '</button>' : '') + (t && t.lead ? '<span class="sr-sub">Chief: ' + esc(t.lead) + '</span>' : '') + '</div>'; };
     box.insertAdjacentHTML('beforeend', (needDetails ? '<div class="banner warn" style="margin-top:14px"><span class="ic">!</span><div><b>Phone and occupation are not coming through.</b> The member database is only sending name, tribe and state. Add <b>MemberDetails.gs</b> to its script and deploy a new version, then tap <b>Test &amp; load roster</b> in Settings.</div></div>' : '') + '<div class="sr-meta" style="margin-top:14px"><b>' + hits.length + '</b> member' + (hits.length === 1 ? '' : 's') + ' in the database match “' + esc(q) + '”' + (hits.length > LIM ? ' · showing the first ' + LIM : '') + '</div>' + hits.slice(0, LIM).map(m => '<div class="sr-card">' + memberCard(m, '') + ctx(m) + '</div>').join(''));
   }
-  if (typeof renderSearch === 'function') { const rs = renderSearch; window.renderSearch = function () { const r = rs.apply(this, arguments); try { addMembers(); } catch (e) { /* search must never break */ } return r; }; }
+  if (typeof renderSearch === 'function') { const rs = renderSearch; window.renderSearch = function () { const r = rs.apply(this, arguments); try { addMembers(); } catch (e) {   } return r; }; }
 })();
 </script>
 <style>
-/* colony select + fingerprint sign-in */
+
 .auth-main select { width: 100%; min-height: 46px; border: 1px solid #dde1ee; border-radius: 13px; padding: 10px 14px; background: #fff; font-size: 16px; color: inherit; box-sizing: border-box; }
 .auth-main select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(79,91,213,.14); }
 #authBio { text-align: center; margin: 2px 0 4px; }
@@ -4754,14 +4593,11 @@ button.dr-row:hover { border-color: #aab4f3; background: #f8f9ff; } .dx-head { b
 .areasel { min-height: 36px; padding: 4px 8px; border: 1px solid #dde1ee; border-radius: 10px; font-size: 14px; background: #fff; max-width: 180px; }
 </style>
 <script>
-/* =====================================================================
-   COLONIES + FINGERPRINT / FACE SIGN-IN
-   ===================================================================== */
+
 const COLONY_LIST = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'];
 const colonyOpts = (sel, placeholder) => (placeholder ? '<option value="">' + placeholder + '</option>' : '') + COLONY_LIST.map(c => '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + c + '</option>').join('');
 (function () { const el = document.getElementById('suArea'); if (el) el.innerHTML = colonyOpts('', 'Choose your colony…'); })();
 
-/* the same rule the server applies: a colony admin only ever holds their colony, its hubs and their tribes (used by practice mode) */
 function restrictBookClient(book, area) {
   const a = normName(area), match = n => normName(n).replace(/\s*colony$/, '') === a;
   const colonyMap = (book.colonyMap || []).filter(m => match(m.colony)), hubSet = {}, tribeSet = {};
@@ -4793,7 +4629,7 @@ window.LBDBio = (function () {
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
     return b64u(c.rawId);
   }
-  async function verify(credId) {          // fingerprint, face or the phone's screen lock must pass ("user verified")
+  async function verify(credId) {
     if (native()) { await nativeBio().authenticate({ reason: 'Sign in to LBD', cancelTitle: 'Cancel', allowDeviceCredential: true, androidTitle: 'LBD sign-in', androidSubtitle: 'Use your fingerprint, face or screen lock' }); return; }
     const challenge = rnd(32);
     const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, userVerification: 'required', timeout: 60000, allowCredentials: [{ type: 'public-key', id: unb64u(credId), transports: ['internal'] }] } });
@@ -4802,7 +4638,6 @@ window.LBDBio = (function () {
     if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(challenge) || !rpHash.every((v, i) => v === ad[i]) || !(ad[32] & 0x04)) throw new Error('bad');
   }
 
-  /* ---- the button on the sign-in page ---- */
   function refreshUi() {
     const B = load(), box = g('authBio'); if (!box) return;
     const show = !!B && webOK() && A.tab !== 'signup';
@@ -4837,12 +4672,12 @@ window.LBDBio = (function () {
       else authMsg(m);
     } finally { running = false; btn.disabled = false; }
   }
-  /* ---- offered right after a normal sign-in ---- */
+
   async function offer(info) {
     try {
       if (!(await platformOK())) return;
       const ex = load();
-      if (ex && ex.role === info.role && ex.name === info.name && ex.url === info.url) { ex.secret = info.secret; ex.area = info.area || ''; ex.practice = !!info.practice; save(ex); return; }   // same account: keep the stored session fresh
+      if (ex && ex.role === info.role && ex.name === info.name && ex.url === info.url) { ex.secret = info.secret; ex.area = info.area || ''; ex.practice = !!info.practice; save(ex); return; }
       const nag = +localStorage.getItem(NAG) || 0; if (nag >= 2) return;
       const yes = await ask({ title: 'Sign in with your fingerprint or face next time?', ok: 'Turn on',
         body: '<p>Next time you can open the app with your fingerprint, face or phone screen lock instead of typing your ' + (info.role === 'central' ? 'passcode' : 'email and password') + '.</p><p class="hint">This device will remember your sign-in, protected by your phone\'s lock. Do this only on your own phone or computer.</p>' });
@@ -4867,10 +4702,7 @@ window.LBDBio = (function () {
 })();
 </script>
 <style>
-/* =====================================================================
-   MATERIAL 3 LAYER: colour roles, shapes, typography, top app bar, navigation bar, buttons, cards, fields, dialogs, snackbar
-   (switch it off by removing class "m3" from <body>)
-   ===================================================================== */
+
 :root {
   --md-primary: #4355b9; --md-on-primary: #fff; --md-primary-container: #dfe0ff; --md-on-primary-container: #00105c;
   --md-secondary-container: #e0e1f9; --md-on-secondary-container: #181a2c;
@@ -4883,7 +4715,6 @@ window.LBDBio = (function () {
 body.m3 { background: var(--md-surface); color: var(--md-on-surface); font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; accent-color: var(--md-primary); -webkit-tap-highlight-color: transparent; }
 body.m3 { --accent: var(--md-primary); --accent-soft: var(--md-primary-container); --accent-ink: var(--md-on-primary-container); --bg: var(--md-surface); --line: var(--md-outline-variant); --ink: var(--md-on-surface); --mute: var(--md-on-surface-variant); }
 
-/* top app bar */
 body.m3 .topbar { background: var(--md-surface); color: var(--md-on-surface); box-shadow: none; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.m3 .topbar::after { display: none; }
 body.m3 .topbar .ttl b { color: var(--md-on-surface); letter-spacing: .08em; font-weight: 600; } body.m3 .topbar .ttl b em { color: var(--md-primary); letter-spacing: .1em; font-weight: 500; }
@@ -4893,7 +4724,6 @@ body.m3 .topbar .chip { background: var(--md-surface-container); color: var(--md
 body.m3 .topbar .chip.practice { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); border-color: transparent; box-shadow: none; letter-spacing: .5px; }
 body.m3 .topbar button, body.m3 .topbar .hamb { background: transparent; color: var(--md-on-surface-variant); box-shadow: none; border: 0; border-radius: 50%; }
 
-/* navigation bar (phone) */
 @media (max-width: 960px) {
   body.m3 .tabbar { background: var(--md-surface-container); border-top: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 12px 6px calc(14px + env(safe-area-inset-bottom)); gap: 0; }
   body.m3 .tabbar button { padding: 0; gap: 4px; color: var(--md-on-surface-variant); font-size: 12px; font-weight: 500; letter-spacing: .4px; border-radius: 0; min-height: 56px; justify-content: flex-start; background: none; }
@@ -4904,7 +4734,6 @@ body.m3 .topbar button, body.m3 .topbar .hamb { background: transparent; color: 
   body.m3 .tabbar button:active::before { background: var(--md-surface-highest); } body.m3 .tabbar button.on:active::before { background: var(--md-primary-container); }
 }
 
-/* navigation drawer */
 body.m3 .drawer { background: var(--md-surface-low); color: var(--md-on-surface); border-radius: 0 var(--md-r-xl) var(--md-r-xl) 0; box-shadow: none; }
 body.m3 .drawer *, body.m3 .nav button { color: inherit; }
 body.m3 .nav button { color: var(--md-on-surface-variant); height: 56px; border-radius: 28px; font-weight: 500; letter-spacing: .1px; }
@@ -4913,42 +4742,36 @@ body.m3 .nav button.on { background: var(--md-secondary-container); color: var(-
 body.m3 .nav-sec { color: var(--md-on-surface-variant); letter-spacing: .5px; font-weight: 500; }
 body.m3 .drawer-back { background: rgba(0,0,0,.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-/* cards */
 body.m3 .card, body.m3 .kpi, body.m3 .callout, body.m3 .dr-sum, body.m3 .dr-row, body.m3 .mb, body.m3 .sr-card { background: #fff; border: 1px solid var(--md-outline-variant); box-shadow: none; border-radius: var(--md-r-lg); }
 body.m3 .kpi { border-radius: 20px; } body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover, body.m3 button.dr-row:hover { box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.12); border-color: var(--md-outline-variant); background: #fff; transform: none; }
 body.m3 .hero { background: var(--md-primary-container); border: 0; color: var(--md-on-primary-container); border-radius: var(--md-r-xl); } body.m3 .hero .sub, body.m3 .hero .eyebrow { color: var(--md-on-primary-container); opacity: .8; }
 body.m3 .dash-h { font-weight: 500; letter-spacing: -.01em; }
 body.m3 .dx-head, body.m3 .dx-head:hover { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
 
-/* buttons: filled, tonal, outlined shapes */
 body.m3 .btn { background: var(--md-primary); color: var(--md-on-primary); border-radius: 999px; min-height: 40px; padding: 0 24px; font-weight: 500; letter-spacing: .1px; box-shadow: none; position: relative; overflow: hidden; filter: none; }
 body.m3 .btn:hover:not(:disabled) { box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 body.m3 .btn.ghost { background: var(--md-secondary-container); color: var(--md-on-secondary-container); } body.m3 .btn.gold { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
 body.m3 .btn.danger { background: var(--md-error); color: #fff; } body.m3 .btn.small { min-height: 32px; padding: 0 16px; font-size: 13px; } body.m3 .btn:disabled { background: rgba(27,27,33,.12); color: rgba(27,27,33,.38); box-shadow: none; opacity: 1; }
 body.m3 .auth-btn { border-radius: 999px; font-weight: 500; letter-spacing: .1px; background: var(--md-primary); }
 
-/* text fields, chips, banners */
 body.m3 input[type=text], body.m3 input[type=url], body.m3 input[type=password], body.m3 input[type=date], body.m3 input[type=time], body.m3 input[type=search], body.m3 input[type=number], body.m3 input[type=email], body.m3 select, body.m3 textarea { border: 1px solid var(--md-outline); border-radius: var(--md-r-sm); background: #fff; color: var(--md-on-surface); }
 body.m3 input:focus, body.m3 select:focus, body.m3 textarea:focus { outline: none; border-color: var(--md-primary); box-shadow: inset 0 0 0 1px var(--md-primary); }
 body.m3 .banner { border-radius: var(--md-r-md); } body.m3 .banner.info { background: var(--md-primary-container); color: var(--md-on-primary-container); } body.m3 .banner.bad { background: var(--md-error-container); color: #410002; }
 body.m3 .pill { border-radius: 8px; } body.m3 .sr-chip { border-radius: var(--md-r-sm); }
 body.m3 .auth-tabs { background: var(--md-surface-container); border-radius: 999px; } body.m3 .auth-tabs button.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); box-shadow: none; }
 
-/* dialogs and snackbar */
 body.m3 .modalback, body.m3 .drill-back { background: rgba(0,0,0,.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.m3 .modal { background: var(--md-surface-high); border-radius: var(--md-r-xl); box-shadow: 0 6px 24px rgba(0,0,0,.2); } body.m3 .modal h3 { font-weight: 500; font-size: 22px; }
 body.m3 .drill { background: var(--md-surface); border-radius: var(--md-r-xl); } body.m3 .drill-top { background: var(--md-surface); border-bottom: 1px solid var(--md-outline-variant); }
 body.m3 .toast, body.m3 #toast, body.m3 .snack { background: var(--md-inverse-surface); color: var(--md-inverse-on-surface); border-radius: var(--md-r-sm); box-shadow: 0 3px 8px rgba(0,0,0,.3); font-weight: 400; }
 @media (max-width: 700px) { body.m3 .modal, body.m3 .modal.wide { border-radius: 0; } body.m3 .drill { border-radius: 0; } }
 
-/* ripple */
 .md-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: mdr .55s ease-out forwards; pointer-events: none; }
 @keyframes mdr { to { transform: scale(1); opacity: 0; } }
 body.m3 .nav button, body.m3 .dr-row, body.m3 .kpi { position: relative; overflow: hidden; }
 body.m3 .kpi { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .md-ripple { animation: none; display: none; } }
 
-/* ===================== LOGIN THEME: burnt orange, red, yellow, white ===================== */
 #authScreen { --bo: #cc5500; --bo-d: #a94400; --red: #c8281e; --yel: #f5b82e; --cream: #fff7ec; background: #2a0a07; }
 .auth-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   background: radial-gradient(1200px 700px at 84% 6%, rgba(245,184,46,.34), transparent 60%), radial-gradient(1000px 660px at 0% 100%, rgba(204,85,0,.62), transparent 62%), linear-gradient(140deg, #2a0a07 0%, #5c130a 46%, #9a3208 100%); }
@@ -4964,7 +4787,6 @@ body.m3 .kpi { overflow: visible; }
   box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 50px 120px -30px rgba(0,0,0,.7), 0 0 100px -14px rgba(255,120,30,.38); animation: authIn .8s cubic-bezier(.2,.8,.2,1) both; }
 #authScreen .auth-wrap::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 3; background: linear-gradient(90deg, #f5b82e, #cc5500, #c8281e, #cc5500, #f5b82e); background-size: 200% 100%; animation: authBar 5s linear infinite; }
 
-/* left panel: translucent, so the live network shows through it */
 #authScreen .auth-side { background: linear-gradient(165deg, rgba(34,8,5,.74), rgba(112,28,10,.6) 55%, rgba(176,62,8,.5)); }
 #authScreen .auth-side p { color: rgba(255,255,255,.94); }
 #authScreen .auth-side li { color: #fff; }
@@ -4977,7 +4799,6 @@ body.m3 .kpi { overflow: visible; }
 #authScreen .as-copy > * { animation: authRise .7s cubic-bezier(.2,.8,.2,1) both; }
 #authScreen .as-copy > :nth-child(2) { animation-delay: .1s; } #authScreen .as-copy > :nth-child(3) { animation-delay: .2s; } #authScreen .as-copy > :nth-child(4) { animation-delay: .3s; }
 
-/* form side */
 #authScreen .auth-main { background: #fff; }
 #authScreen .auth-tabs { background: var(--cream); border: 1px solid rgba(204,85,0,.12); }
 #authScreen .auth-tabs button { color: #6b4a33; }
@@ -5018,7 +4839,6 @@ body.m3 .kpi { overflow: visible; }
 }
 @media print { .auth-bg { display: none !important; } }
 
-/* ===================== DASHBOARD: live network hero + motion ===================== */
 #dashBody .hero.live { position: relative; padding: 0; min-height: 480px; color: #fff; border: 0; border-radius: 28px; isolation: isolate; overflow: hidden;
   background: radial-gradient(900px 420px at 88% -12%, rgba(245,184,46,.34), transparent 60%), radial-gradient(760px 440px at -4% 112%, rgba(204,85,0,.58), transparent 62%), linear-gradient(140deg, #2a0a07 0%, #5c130a 50%, #8f2a07 100%);
   box-shadow: 0 34px 70px -34px rgba(170,50,8,.75), inset 0 0 0 1px rgba(255,190,110,.16); }
@@ -5075,14 +4895,12 @@ body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover { box-shadow: 0 18px 38px -18
 }
 @media print { #dashBody .hero.live::before { display: none; } }
 
-/* ===================== EXPORTS: categories ===================== */
 .doc-group { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding-bottom: 8px; border-bottom: 2px solid #f3e2cf; position: relative; }
 .doc-group:first-child { margin-top: 0; }
 .doc-group h3 { margin: 0; font-size: 15px; letter-spacing: .02em; color: #5c130a; }
 .doc-group h3::before { content: ""; display: inline-block; width: 4px; height: 14px; border-radius: 3px; margin-right: 8px; vertical-align: -2px; background: linear-gradient(180deg, #f5b82e, #cc5500, #c8281e); }
 .doc-group span { font-size: 12px; color: #8a6a52; }
 
-/* ===================== DASHBOARD CARDS: login theme (burnt orange, red, yellow, white) ===================== */
 .kpi { background: linear-gradient(180deg, #fff 0%, #fffaf3 100%); border: 1px solid rgba(204,85,0,.16); box-shadow: 0 1px 2px rgba(120,40,0,.06), 0 20px 36px -24px rgba(170,50,8,.5); }
 .kpi:hover { box-shadow: 0 2px 4px rgba(120,40,0,.08), 0 24px 42px -18px rgba(204,85,0,.5); }
 .k-thumb { position: relative; isolation: isolate; border: 1px solid rgba(255,190,110,.22);
@@ -5109,9 +4927,8 @@ body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover { box-shadow: 0 18px 38px -18
   .kt-line { stroke-dashoffset: 0 !important; } .kt-area, .kt-dot { opacity: 1 !important; }
 }
 
-/* ===================== PHONES: keep the live network on show ===================== */
 @media (max-width: 860px) {
-  /* the network lives in the top part of the screen; the form slides over it like a sheet */
+  
   #authScreen .auth-wrap { grid-template-rows: auto 1fr; }
   #authScreen .auth-side { min-height: clamp(210px, 34svh, 300px); justify-content: space-between; background: linear-gradient(180deg, rgba(34,8,5,.42), rgba(112,28,10,.12) 70%, transparent); padding: calc(18px + env(safe-area-inset-top)) 22px 34px; }
   #authScreen .auth-side .as-copy { display: block; margin-top: auto; }
@@ -5128,7 +4945,7 @@ body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover { box-shadow: 0 18px 38px -18
 }
 </style>
 <script>
-/* Material 3: ripple on press, theme colour for the phone's status bar */
+
 (function () {
   document.body.classList.add('m3');
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', '#fbf8ff');
@@ -5142,12 +4959,7 @@ body.m3 .kpi:hover, body.m3 .kpi[data-drill]:hover { box-shadow: 0 18px 38px -18
 })();
 </script>
 <script>
-/* =====================================================================
-   LBD LIVING NETWORK: colonies > hubs > tribes drawn as a glowing graph.
-   Light travels from every tribe up through its hub to its colony, the way
-   attendance flows in. Used behind the sign-in page and in the dashboard hero.
-   Pure canvas, no libraries. Stops by itself when its host leaves the page.
-   ===================================================================== */
+
 var LBDNet = (function () {
   var TAU = Math.PI * 2;
   var YEL = '255,196,60', ORG = '255,122,26', RED = '255,84,52', WHT = '255,240,214';
@@ -5163,7 +4975,6 @@ var LBDNet = (function () {
   }
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  /* a believable structure for the sign-in page (no data is available before sign-in) */
   function synth() {
     var names = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'], r = rng(11), spec = { colonies: [], hubs: [], tribes: [] }, hn = 0, tn = 0;
     names.forEach(function (n, i) {
@@ -5267,7 +5078,7 @@ var LBDNet = (function () {
     function draw() {
       ctx.clearRect(0, 0, W, H);
       var i, n, e, a, b;
-      // links
+
       ctx.lineCap = 'round';
       [[0, 0.26, 1.3], [1, 0.15, 1], [2, 0.1, 1]].forEach(function (kind) {
         ctx.beginPath(); ctx.strokeStyle = 'rgba(255,214,150,' + kind[1] + ')'; ctx.lineWidth = kind[2]; ctx.setLineDash(kind[0] === 2 ? [3, 7] : []);
@@ -5278,7 +5089,7 @@ var LBDNet = (function () {
       ctx.beginPath(); ctx.strokeStyle = 'rgba(255,214,150,0.05)'; ctx.lineWidth = 1;
       for (i = 0; i < edges.length; i++) { e = edges[i]; if (e.lit) continue; a = nodes[e.a]; b = nodes[e.b]; ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
       ctx.stroke();
-      // cursor light and constellation lines
+
       if (mouse.on) {
         ctx.globalAlpha = 0.22; ctx.drawImage(glow(WHT), mouse.x - 150, mouse.y - 150, 300, 300); ctx.globalAlpha = 1;
         for (i = 0; i < nodes.length; i++) {
@@ -5286,7 +5097,7 @@ var LBDNet = (function () {
           if (d < 150 && n.lit) { ctx.strokeStyle = 'rgba(255,224,150,' + ((1 - d / 150) * 0.4).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
         }
       }
-      // pulses
+
       for (i = 0; i < pulses.length; i++) {
         var q = pulses[i], ed = edges[q.e], from = nodes[ed.b], to = nodes[ed.a];
         for (var k = 3; k >= 0; k--) {
@@ -5295,7 +5106,7 @@ var LBDNet = (function () {
         }
         ctx.globalAlpha = 1;
       }
-      // nodes
+
       for (i = 0; i < nodes.length; i++) {
         n = nodes[i];
         var prox = 0; if (mouse.on) { var ddx = n.x - mouse.x, ddy = n.y - mouse.y, dd = Math.sqrt(ddx * ddx + ddy * ddy); if (dd < 120) prox = 1 - dd / 120; }
@@ -5306,22 +5117,22 @@ var LBDNet = (function () {
         ctx.beginPath(); ctx.arc(n.x, n.y, n.r * (1 + prox * 0.35 + n.charge * 0.2), 0, TAU); ctx.fill();
         if (n.kind === 0) { ctx.strokeStyle = 'rgba(' + YEL + ',' + (0.35 + n.charge * 0.5).toFixed(2) + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4 + n.charge * 3, 0, TAU); ctx.stroke(); }
       }
-      // colony flashes (a pulse has just arrived)
+
       for (i = 0; i < flashes.length; i++) {
         var fl = flashes[i], cn = nodes[fl.n];
         ctx.strokeStyle = 'rgba(' + YEL + ',' + ((1 - fl.t) * 0.7).toFixed(3) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cn.x, cn.y, cn.r + 4 + fl.t * 36, 0, TAU); ctx.stroke();
       }
-      // colony names
+
       if (opt.labels && W > 520) {
         ctx.font = '600 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,240,214,0.72)';
-        try { ctx.letterSpacing = '1.6px'; } catch (er) { /* older browsers */ }
+        try { ctx.letterSpacing = '1.6px'; } catch (er) {   }
         for (i = 0; i < nodes.length; i++) { n = nodes[i]; if (n.kind !== 0 || !n.label) continue; ctx.fillText(String(n.label).toUpperCase(), n.x, n.y + (n.by > H / 2 ? n.r + 20 : -(n.r + 12))); }
       }
     }
 
     function frame(ts) {
       if (dead) return;
-      if (!cv.isConnected || !host.isConnected) { destroy(); return; }          // the page replaced this host: stop for good
+      if (!cv.isConnected || !host.isConnected) { destroy(); return; }
       if (!host.clientWidth || !host.clientHeight || document.hidden) { last = 0; tmo = setTimeout(function () { if (!dead) raf = requestAnimationFrame(frame); }, 350); return; }
       if (host.clientWidth !== W || host.clientHeight !== H) resize();
       var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016; last = ts;
@@ -5346,7 +5157,6 @@ var LBDNet = (function () {
   return { mount: mount, synth: synth };
 })();
 
-/* the dashboard hero draws the real structure: bright = reporting on the latest day */
 function netSpecFromBook(b, li) {
   var norm = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
   var val = function (o) { var v = o.vals && o.vals[li]; return typeof v === 'number' ? v : 0; };
@@ -5362,10 +5172,9 @@ function netSpecFromBook(b, li) {
   return { colonies: colonies, hubs: hubs, tribes: tribes };
 }
 
-/* numbers count up once when the dashboard opens */
 function countUps(root) {
   try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-  if (typeof S !== 'undefined' && S._cuAt && Date.now() - S._cuAt < 45000) return;       // not again on every refresh
+  if (typeof S !== 'undefined' && S._cuAt && Date.now() - S._cuAt < 45000) return;
   if (typeof S !== 'undefined') S._cuAt = Date.now();
   root.querySelectorAll('.k-val, .hero-num').forEach(function (el) {
     if (el.children.length) return;
@@ -5378,14 +5187,13 @@ function countUps(root) {
   });
 }
 
-/* sign-in page: run the network only while the page is showing */
 (function () {
   var host = document.getElementById('authNet'), scr = document.getElementById('authScreen'); if (!host || !scr) return;
   var inst = null;
   function sync() {
     var on = scr.classList.contains('on');
     var phone = window.innerWidth <= 860;
-    if (inst && inst.phone !== phone) { inst.destroy(); inst = null; }          // rotated / resized across the phone breakpoint: lay it out again
+    if (inst && inst.phone !== phone) { inst.destroy(); inst = null; }
     if (on && !inst) { inst = LBDNet.mount(host, phone ? { labels: false, rate: 7, cx: 0.5, cy: 0.17, rx: 0.4, ry: 0.1 } : { labels: true, rate: 6 }); inst.phone = phone; }
     else if (!on && inst) { inst.destroy(); inst = null; }
   }
@@ -5393,25 +5201,25 @@ function countUps(root) {
   var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(sync, 250); }, { passive: true });
   sync();
 })();
-/* if the dashboard was drawn before this script loaded, draw it again so the network appears */
+
 try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'function') renderDashboard(); } catch (e) {}
 </script>
 
 <style id="authScrollFx">
-/* ===== Sign-up / sign-in: smooth, scrollable form with scroll effects ===== */
+
 #authScreen { display: none; align-items: flex-start; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; scroll-padding: 84px 0 120px; scrollbar-width: thin; scrollbar-color: rgba(245,184,46,.55) transparent; }
 #authScreen.on { display: flex; }
 #authScreen::-webkit-scrollbar { width: 8px; } #authScreen::-webkit-scrollbar-thumb { background: rgba(245,184,46,.5); border-radius: 8px; }
-/* overflow:clip keeps the rounded corners but lets sticky children work */
+
 #authScreen .auth-wrap { overflow: hidden; overflow: clip; margin: auto; }
-/* thin progress bar that fills as you scroll */
+
 .auth-prog { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 260; pointer-events: none; opacity: 0; transition: opacity .25s; }
 .auth-prog i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--sp, 0)); background: linear-gradient(90deg, #f5b82e, #cc5500, #c8281e); }
 #authScreen.scrolled ~ .auth-prog, .auth-prog.on { opacity: 1; }
-/* fields glide in as they enter view */
+
 #authScreen.rv-ready .rv { opacity: 0; transform: translateY(18px); transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
 #authScreen.rv-ready .rv.in { opacity: 1; transform: none; }
-/* tabs float with a shadow once you scroll; submit button stays reachable (phones) */
+
 @media (max-width: 860px) {
   #authScreen .auth-tabs { position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 6; align-self: stretch; display: flex; transition: box-shadow .2s; }
   #authScreen .auth-tabs button { flex: 1; }
@@ -5430,7 +5238,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mobile = function () { return window.innerWidth <= 860; };
 
-  /* progress bar (sibling after the screen so :has-free CSS works) */
   var prog = document.createElement('div'); prog.className = 'auth-prog'; prog.setAttribute('aria-hidden', 'true'); prog.innerHTML = '<i></i>';
   scr.insertAdjacentElement('afterend', prog);
   function onScroll() {
@@ -5442,7 +5249,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   scr.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  /* reveal-on-scroll for form fields */
   var items = scr.querySelectorAll('.auth-main form > label.f, .auth-main form > .auth-grid, .auth-main form > .auth-check, .auth-main form > h3, .auth-main form > .sub');
   if (!reduce && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) {
@@ -5452,17 +5258,14 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     scr.classList.add('rv-ready');
   }
 
-  /* switching tabs: back to the top, smoothly */
   var tabs = document.getElementById('authTabs');
   if (tabs) tabs.addEventListener('click', function () { scr.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); });
 
-  /* keep the focused field clear of the keyboard / sticky bars */
   scr.addEventListener('focusin', function (e) {
     var t = e.target; if (!t || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || !mobile()) return;
     setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } catch (x) {} }, 260);
   });
 
-  /* when an error/success message appears, bring it into view */
   var msg = document.getElementById('authMsg');
   if (msg && 'MutationObserver' in window) new MutationObserver(function () {
     if (msg.textContent.trim()) msg.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
@@ -5472,7 +5275,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 })();
 </script>
 <style id="mn-css">
-/* ===== Members Notice, bell, click feedback (added on top of the original design) ===== */
+
 #topProg { position: fixed; left: 0; top: 0; height: 3px; width: 0; z-index: 99999; background: linear-gradient(90deg, #ffc43c, #ff8a30, #ff6a4a); box-shadow: 0 0 10px rgba(255,138,48,.6); opacity: 0; pointer-events: none; transition: width .25s ease, opacity .3s ease; }
 .page.on { animation: pgIn .24s ease both; }
 @keyframes pgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -5522,14 +5325,12 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 
 </style>
 <script>
-/* ===================== Members Notice, notifications bell, click feedback ===================== */
+
 (function () {
   'use strict';
-  /* ---- tidy-up logic taken from the LBD Member Intake tool: names, phones, states, cities, occupations ---- */
 
     const state = { rows: [], nextId: 1, sending: false, sentAll: false };
 
-    /* ------------------------------------------------------------------ states */
     const STATES = ['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
     const FCT = 'FCT Abuja';
     const STATE_LOWER = new Map(STATES.map(s => [s.toLowerCase(), s]));
@@ -5572,16 +5373,15 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
         return { value: out.map(o => o.value).join(' / '), ok: out.every(o => o.ok), fixed: out.some(o => o.fixed), bad: out.filter(o => !o.ok).map(o => o.value) };
     }
 
-    /* ------------------------------------------------------------ text helpers */
     const SMALL_WORDS = new Set(['and', 'or', 'of', 'in', 'for', 'the', 'to', 'at', 'on', '&']);
 
     function titleCase(str, opts) {
         opts = opts || {};
         return String(str).replace(/\s+/g, ' ').trim().split(' ').map((word, i) => {
-            if (opts.keepShortCaps && /^[A-Z]{2,3}$/.test(word)) return word;                      // IT, HR
+            if (opts.keepShortCaps && /^[A-Z]{2,3}$/.test(word)) return word;
             if (opts.small && i > 0 && SMALL_WORDS.has(word.toLowerCase())) return word.toLowerCase();
             const mixed = /[a-z]/.test(word) && /[A-Z]/.test(word.slice(1));
-            if (mixed) return word;                                                                // McDonald, OluwaSeun stay
+            if (mixed) return word;
             return word.toLowerCase().replace(/(^|[\/(\-\u2013])([a-z\u00c0-\u024f])/g, (m, a, b) => a + b.toUpperCase());
         }).join(' ');
     }
@@ -5612,7 +5412,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
         return { value: d, notes };
     }
 
-    /* ---------------------------------------------------------- location logic */
     const AREA_WORDS = new Set(['mainland', 'island', 'central', 'north', 'south', 'east', 'west', 'city', 'town', 'metropolis', 'municipal', 'environs', 'axis', 'area']);
     const CITY_STATE = {
         'calabar': 'Cross River', 'port harcourt': 'Rivers', 'benin city': 'Edo', 'benin': 'Edo', 'aba': 'Abia', 'umuahia': 'Abia',
@@ -5633,7 +5432,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
         return CITY_STATE[k] || CITY_STATE[k.replace(/\s+(city|town)$/, '')] || null;
     }
 
-    /* ---------------------------------------------------------------- places abroad */
     const FOREIGN = [
         ['United Kingdom', ['uk', 'u k', 'united kingdom', 'great britain', 'britain', 'england', 'scotland', 'wales', 'northern ireland'],
             ['london', 'manchester', 'birmingham', 'leeds', 'liverpool', 'sheffield', 'bristol', 'leicester', 'nottingham', 'coventry', 'newcastle', 'glasgow', 'edinburgh', 'cardiff', 'belfast', 'croydon', 'luton', 'milton keynes', 'peterborough', 'swansea', 'derby', 'southampton', 'portsmouth', 'brighton', 'oxford', 'cambridge', 'slough', 'watford', 'essex', 'kent', 'surrey', 'middlesex', 'wolverhampton', 'bradford', 'reading uk', 'stoke on trent']],
@@ -5702,20 +5500,20 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
         parts.forEach(part => {
             const sub = part.split(/\s*(?:\/|&|\+)\s*|\s+and\s+/i).filter(Boolean);
             const subRes = sub.map(normStatePart);
-            if (subRes.length && subRes.every(r => r && r.ok)) {                                   // 1. a state, or two joined by / or &
+            if (subRes.length && subRes.every(r => r && r.ok)) {
                 subRes.forEach(r => { if (!states.includes(r.value)) states.push(r.value); if (r.fixed && !notes.includes('State spelling corrected')) notes.push('State spelling corrected'); });
                 known++; return;
             }
             const c = lookupCity(part);
-            if (c) {                                                                               // 2. a known city
+            if (c) {
                 cities.push(titleCase(part)); const lab = stateLabel(c); if (!implied.includes(lab)) implied.push(lab); known++; return;
             }
             const fc = findCountry(part);
-            if (fc) {                                                                              // 2b. a place abroad: keep the country
+            if (fc) {
                 foreign = fc.country; if (!fc.isCountry) cities.push(titleCase(part)); known++; return;
             }
             const words = part.split(' ');
-            for (let n = Math.min(2, words.length - 1); n >= 1; n--) {                             // 3. state + area word ("Lagos Mainland")
+            for (let n = Math.min(2, words.length - 1); n >= 1; n--) {
                 const head = normStatePart(words.slice(0, n).join(' '));
                 const tail = words.slice(n).join(' ').toLowerCase().replace(/\./g, '').split(' ');
                 if (head && head.ok && tail.every(w => AREA_WORDS.has(w))) {
@@ -5723,7 +5521,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
                     cities.push(titleCase(part)); known++; return;
                 }
             }
-            cities.push(titleCase(part));                                                          // unknown place: keep as city / area
+            cities.push(titleCase(part));
         });
         let st = states.join(' / ');
         if (!st && foreign) st = foreign;
@@ -5731,10 +5529,8 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
         return { state: st, city: cities.join(', '), known, total: parts.length, notes };
     }
 
-    /* -------------------------------------------------------- message parsing */
     const LABEL_RE = /((?:full\s*)?name\b|(?:phone|mobile|whatsapp)(?:\s*(?:number|no|num)\b\.?)?|state\s+of\s+[a-z]+|state(?=\s*:)|location|residence|occupation\b|profession\b)\s*[:\-\u2013.]*\s*/gi;
     const MARKER_RE = /^[ \t]*(\d{1,3})(?:[ \t]*[.:)\-]+[ \t]*|[ \t]+)(?=[^\s\d.:)\-])/gm;
-
 
   function tidyRow(r) {
     const o = Object.assign({}, r);
@@ -5752,7 +5548,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const ago = ts => { const m = Math.round((Date.now() - Number(ts)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
   const chipOf = s => '<span class="tag ' + (ST[s] || ST.none)[0] + '">' + (ST[s] || ST.none)[1] + '</span>';
 
-  /* ---------- progress bar and click feedback ---------- */
   let pend = 0, pt = 0;
   const bar = () => document.getElementById('topProg');
   function pStart() { pend++; const b = bar(); if (!b) return; clearTimeout(pt); b.style.opacity = 1; if (pend === 1) { b.style.transition = 'none'; b.style.width = '6%'; void b.offsetWidth; b.style.transition = 'width 8s cubic-bezier(.1,.7,.2,1), opacity .3s'; b.style.width = '84%'; } }
@@ -5765,7 +5560,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   async function busy(btn, fn) { if (btn) btn.classList.add('busy'); try { return await fn(); } finally { if (btn) btn.classList.remove('busy'); } }
   const fail = e => toast(String((e && e.message) || e).replace(/^Error: /, ''), 5200);
 
-  /* ---------- page shell and nav ---------- */
   const SVG_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 004 0"/></svg>';
   const SVG_MEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M17 5.5a3 3 0 010 5.6M18.5 14.8c1.6.8 2.5 2.4 2.5 5.2"/></svg>';
   document.querySelector('main').insertAdjacentHTML('beforeend', '<section class="page" id="page-notices"><div id="mnBody"></div></section>');
@@ -5778,11 +5572,10 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const _go = window.go; window.go = function (p) { _go(p); if (p === 'notices') renderNotices(); };
   window.renderNotices = renderNotices;
 
-  /* ---------- bell ---------- */
   async function loadAlerts(quiet) {
     if (!S.book) return;
     try { const r = await _call('listAlerts', {}); const was = N.unread; N.alerts = r.alerts || []; N.unread = r.unread || 0; paintBell(); if (N.unread > was && quiet) { document.getElementById('bellBtn').classList.add('ring'); setTimeout(() => document.getElementById('bellBtn').classList.remove('ring'), 1600); } }
-    catch (e) { /* older backend or practice mode: the bell stays quiet */ }
+    catch (e) {   }
   }
   function paintBell() {
     const c = document.getElementById('bellCnt'); c.hidden = !N.unread; c.textContent = N.unread > 99 ? '99+' : N.unread;
@@ -5798,7 +5591,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const wait = setInterval(() => { if (S.book) { clearInterval(wait); loadAlerts(); setInterval(() => loadAlerts(true), 60000); } }, 700); setTimeout(() => clearInterval(wait), 30000);
   const _ref = window.refreshBook; if (typeof _ref === 'function') window.refreshBook = async function () { const r = await _ref.apply(this, arguments); loadAlerts(); return r; };
 
-  /* ---------- the page ---------- */
   const body = () => document.getElementById('mnBody');
   const skeleton = () => '<div class="sk" style="height:34px;width:46%;margin-bottom:16px"></div>' + '<div class="sk" style="height:110px;margin-bottom:12px"></div>'.repeat(3);
   async function renderNotices() {
@@ -5856,7 +5648,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     return t.status === 'submitted' || t.status === 'approved' ? '' : '<button class="btn small ' + (t.status === 'returned' ? 'gold' : '') + '" data-fill="' + t.tribe + '">' + (t.status === 'none' ? 'Add members' : t.status === 'returned' ? 'Fix and resend' : 'Continue') + '</button>';
   }
 
-  /* ---------- the fill form ---------- */
   const blank = () => ({ name: '', phone: '', gender: '', marital: '', state: '', city: '', occupation: '', birthday: '', joined: '' });
   function paintFill() {
     const D = N.detail, n = D.notice, t = D.tribes.find(x => x.tribe === N.tribe) || {}, el = body(), req = n.required;
@@ -5884,7 +5675,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     document.getElementById('mnAdd').onclick = () => { N.rows.push(blank()); paintR(); const last = document.querySelector('#mnRows .mn-r:last-child input'); if (last) last.focus(); };
     document.getElementById('mnImp').onclick = () => importDialog(rows => { N.rows = N.rows.filter(r => r.name || r.phone).concat(rows); paintR(); toast(rows.length + ' members added to the form'); });
     const send = async (btn, submit) => {
-      N.rows = N.rows.map(tidyRow); paintR();       // tidy before saving, so the sheet stays clean
+      N.rows = N.rows.map(tidyRow); paintR();
       const rows = N.rows.filter(r => r.name || r.phone || r.state || r.city);
       if (!rows.length) return toast('Add at least one member first.');
       await busy(btn, async () => {
@@ -5918,7 +5709,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     };
   }
 
-  /* ---------- review (central) ---------- */
   async function reviewDialog(tribe) {
     let r; try { r = await Engine.call('getNotice', { id: N.id, tribe }); } catch (e) { return fail(e); }
     const t = r.tribes.find(x => x.tribe === tribe), rows = t.rows || [], can = t.status === 'submitted';
@@ -5928,7 +5718,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     if (can) { document.getElementById('rvOk').onclick = e => act(e.currentTarget, 'approve'); document.getElementById('rvRet').onclick = e => act(e.currentTarget, 'return'); }
   }
 
-  /* ---------- new notice (central) ---------- */
   function composer() {
     const cols = ['Partnership', 'Apprenticeship', 'Entrepreneurship', 'Relationship', 'Citizenship', 'Leadership', 'Stewardship'];
     openModal('<h3>New Members Notice</h3><label class="hint">Title</label><input id="cnT" type="text" style="width:100%" value="Add your tribe members">' +
@@ -5952,7 +5741,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     });
   }
 
-  /* ---------- the workbook and the members always load together, and reload together ---------- */
   const _lp = window.loadPeople;
   window.loadPeople = async function (quiet) {
     await _lp(quiet);
@@ -5961,7 +5749,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   let lastLoad = Date.now();
   async function softReload() {
     if (!S.book || S.hist || document.hidden) return;
-    try { const g = await Promise.all([_call('getBook', {}), _call('getMembers', {})]); S.book = g[0]; if (Array.isArray(g[1].members)) { S.people = g[1].members; S.peopleNote = g[1].note || ''; } lastLoad = Date.now(); renderStatus(); if (S.page === 'dashboard') renderDashboard(); loadAlerts(true); } catch (e) { /* the next reload tries again */ }
+    try { const g = await Promise.all([_call('getBook', {}), _call('getMembers', {})]); S.book = g[0]; if (Array.isArray(g[1].members)) { S.people = g[1].members; S.peopleNote = g[1].note || ''; } lastLoad = Date.now(); renderStatus(); if (S.page === 'dashboard') renderDashboard(); loadAlerts(true); } catch (e) {   }
   }
   document.getElementById('bellBtn').insertAdjacentHTML('beforebegin', '<button class="bell" id="reloadBtn" type="button" aria-label="Reload workbook and members" title="Reload workbook and members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>');
   document.getElementById('reloadBtn').onclick = async e => { const b = e.currentTarget; if (b.classList.contains('spin')) return; b.classList.add('spin'); const ok = await refreshBook(false); b.classList.remove('spin'); lastLoad = Date.now(); toast(ok ? 'Workbook and members reloaded' + (S.people ? ' (' + S.people.length.toLocaleString() + ' members)' : '') : 'Could not reload: ' + (S.bookErr || 'try again'), 3200); };
@@ -5970,7 +5758,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   window.addEventListener('online', () => softReload());
   setInterval(() => { if (Date.now() - lastLoad > 300000) softReload(); }, 60000);
 
-  /* ---------- home: an action card for whoever has something to do ---------- */
   const _rd = window.renderDashboard;
   let hc = { t: 0, l: null };
   window.renderDashboard = function () {
@@ -5992,7 +5779,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 
 </script>
 <script>
-/* ===================== Attendance checker: search one name across EVERY Zoom file in Drive ===================== */
+
 (function () {
   'use strict';
   const ALL = '__all__';
@@ -6002,7 +5789,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   openBtn.insertAdjacentHTML('afterend', '<button class="btn gold" id="ckGo" type="button" hidden>Search all files</button>');
   const go = document.getElementById('ckGo');
 
-  /* an "all files" choice at the top of the Drive list */
   new MutationObserver(() => {
     if (sel.options.length && sel.options[0].value !== ALL) { sel.insertAdjacentHTML('afterbegin', '<option value="' + ALL + '">★ All files in Drive (search every file)</option>'); sel.value = ALL; syncOpen(); }
   }).observe(sel, { childList: true });
@@ -6010,7 +5796,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   sel.addEventListener('change', syncOpen);
   openBtn.addEventListener('click', e => { if (sel.value !== ALL) return; e.stopImmediatePropagation(); if (!CK.all) enterAll(); else if (q.value.trim()) run(); else { q.focus(); } }, true);
 
-  /* choosing or opening a single file leaves "all files" mode */
   const _ckLoad = window.ckLoad; window.ckLoad = function (t) { token++; CK.all = false; go.hidden = true; found = []; return _ckLoad(t); };
   q.oninput = () => { if (!CK.all) renderChecker(); };
   q.addEventListener('keydown', e => { if (e.key === 'Enter' && CK.all) { e.preventDefault(); run(); } });
@@ -6049,7 +5834,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const iso2 = t => new Date(t).toISOString().slice(0, 10);
   const nice = iso => new Date(U(iso)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const dd = iso => +iso.slice(8);
-  /* the summary first: per month, then the whole span, measured against the calendar days between the first and last file */
+
   function summary(name, attDays) {
     const days = Array.from(new Set(fileDays)).sort(); if (!days.length) return '';
     const first = days[0], lastD = days[days.length - 1], att = Array.from(new Set(attDays)).sort(), rows = [];
@@ -6099,11 +5884,10 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 
 </script>
 <script>
-/* ===================== Admin daily run rate: one new person per day, 30 or 31 by month length ===================== */
+
 (function () {
   'use strict';
-  /* run rate = (target - gained so far) / days left, where gained so far = cumulative average - baseline,
-     target = days in the month (one per day), days left counts the report day itself, never below 0 */
+
   function runRate(c, iso) {
     const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8), dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const gain = r2(c.overall), left = dim - d + 1, need = dim - gain, met = gain >= dim, rate = met ? 0 : (left > 0 ? need / left : need), pace = dim * d / dim;
@@ -6114,7 +5898,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   const sameColony = (a, b) => { a = normName(a); b = normName(b); return !!a && !!b && (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
   window.runRateFor = runRate;
 
-  /* ---------- the PDF ---------- */
   function colonyPage(D, c) {
     const r = runRate(c, D.iso), b = S.book;
     const hubNums = new Set(b.colonyMap.filter(x => sameColony(x.colony, c.name)).map(x => +x.hub)), tribeNums = new Set(b.hubMap.filter(x => hubNums.has(+x.hub)).map(x => +x.tribe));
@@ -6134,7 +5917,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     return pick.map(c => colonyPage(D, c)).join('');
   }
   DOCS.push({ id: 'runrate', name: "Admin's Copy · colony run rate", file: 'ADMINS COPY RUN RATE', color: '#b4691c', orient: 'portrait', desc: 'One page per colony: cumulative average minus baseline, the run rate needed to reach one new person a day, then that colony\'s hubs and tribes. Pick one colony or all.', central: true, build: reportRunRate });
-  /* the colony picker sits above the report cards */
+
   const _re = window.renderExports;
   window.renderExports = function () {
     _re.apply(this, arguments);
@@ -6144,7 +5927,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     document.getElementById('rrColony').onchange = e => { S.rrColony = e.target.value; };
   };
 
-  /* ---------- the card on each admin's home screen ---------- */
   const _rd = window.renderDashboard;
   window.renderDashboard = function () {
     _rd.apply(this, arguments);
@@ -6163,24 +5945,21 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 
 </script>
 <script>
-/* ===================== Admins in training: list under Requests > Trainees, and its export ===================== */
+
 (function () {
   'use strict';
   const MEM = { list: [] };
-                                                   // practice mode keeps the list in memory
-  
+
   const api = (action, body) => Engine.call(action, body);
   async function load() { const r = await api('listTrainees', {}); S.trainees = (r.trainees || []).map(x => ({ id: x.id, name: x.name, tribe: +x.tribe })); return S.trainees; }
   window.loadTrainees = load;
 
-  /* tribe number -> {hub, colony} from the workbook's maps */
   function where(b, n) {
     const h = (b.hubMap || []).find(x => +x.tribe === +n), c = h && (b.colonyMap || []).find(x => +x.hub === +h.hub);
     return { hub: h ? +h.hub : null, colony: c ? c.colony : '' };
   }
   const colonyName = (D, raw) => { if (!raw) return ''; const k = normName(raw), c = D.colonies.find(x => { const a = normName(x.name); return a === k || a.indexOf(k) >= 0 || k.indexOf(a) >= 0; }); return c ? c.name : raw; };
 
-  /* ---------- the Requests > Trainees tab ---------- */
   window.renderTrainees = async function (body) {
     body.innerHTML = '<div class="card"><span class="spin"></span> Loading…</div>';
     let list; try { list = await load(); } catch (e) {
@@ -6208,7 +5987,6 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     });
   };
 
-  /* ---------- the export ---------- */
   const sg2 = v => (v > 0.0049 ? '+' : v < -0.0049 ? '−' : '') + fmt(Math.abs(v), 2);
   function reportTrainees(D) {
     const b = S.book, list = S.trainees;
@@ -6232,15 +6010,14 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 })();
 </script>
 <script>
-/* ===================== Zoom room peak: the time the room first hit 1,000 at once (saved per day, printed on Map's Copy) ===================== */
+
 (function () {
   'use strict';
   const MEM = {};
   let saving = null;
-  
-  
+
   S.peaks = S.peaks || {};
-  window.roomRemember = function (d) {                                   // called each time the counter finishes a file
+  window.roomRemember = function (d) {
     if (!d || !d.room || !d.dayKey || !d.room.max) return;
     const r = d.room; S.peaks[d.dayKey] = { first: r.first || '', max: r.max, maxAt: r.maxAt || '', times: r.times, cap: r.cap };
     if (typeof isAdminRole === 'function' && isAdminRole()) return;
@@ -6252,9 +6029,9 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const msg = p.first ? 'The Zoom room reached <b>' + cap + ' people at once</b> at <b>' + esc(p.first) + '</b>.' : 'The Zoom room never reached ' + cap + ' at once.';
     return '<div style="margin:0 0 10px;padding:8px 12px;border:1px solid #d9c690;border-left:5px solid #b8892b;border-radius:8px;background:#fbf6e6;font-size:11.5px;color:#1d2433">' + msg + '</div>';
   };
-  /* The ROOM PEAKS tab is the record: Map's Copy reads it afresh every time it is previewed or printed. */
+
   async function readPeaks() {
-    await saving;                                   // let a time that is still being saved reach the sheet first
+    await saving;
     try { S.peaks = (await Engine.call('listPeaks', {})).peaks || {}; }
     catch (e) { S.peaks = {}; toast('Could not read the room time from the sheet, so it is left off this copy.'); }
   }
@@ -6264,17 +6041,16 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   window.printDocs = async function (ids) { if (ids.some(needsPeak)) await readPeaks(); return _print(ids); };
 })();
 
-
 </script>
 <script>
-/* ===================== Central admin settings follow the sign-in (kept on the APP SETTINGS tab) ===================== */
+
 (function () {
   'use strict';
-  /* Not listed on purpose: passcodes and keys, workbook links, practice and "remember me": those belong to each device. */
+
   const KEYS = ['prepared', 'unrec', 'mapsAdmin', 'mapsSalary', 'altBase', 'salaryScale', 'adminSalary', 'tz', 'winStart', 'winEnd', 'qmin', 'hubDeputies', 'csvMode', 'dbUrl'];
   const snap = k => JSON.stringify(S.settings[k] === undefined ? null : S.settings[k]);
   const last = {}; KEYS.forEach(k => { last[k] = snap(k); });
-  const store = () => 'lbd_unsynced_' + (S.settings.active || '');     // changes not yet on the sheet (kept if offline)
+  const store = () => 'lbd_unsynced_' + (S.settings.active || '');
   const dirty = () => { try { return JSON.parse(localStorage.getItem(store()) || '[]'); } catch (e) { return []; } };
   const setDirty = a => { try { localStorage.setItem(store(), JSON.stringify(a)); } catch (e) {} };
   const on = () => !S.settings.practice && !isAdminRole();
@@ -6296,7 +6072,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     KEYS.forEach(k => {
       if (mine.includes(k)) return;
       if (k in got) { if (got[k] !== snap(k)) { S.settings[k] = JSON.parse(got[k]); changed = true; } }
-      else if (snap(k) !== JSON.stringify(def[k] === undefined ? null : def[k])) mine.push(k);     // first time: send what this device has
+      else if (snap(k) !== JSON.stringify(def[k] === undefined ? null : def[k])) mine.push(k);
       last[k] = snap(k);
     });
     setDirty(mine); ready = S.settings.active; warned = false;
@@ -6313,7 +6089,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     KEYS.forEach(k => { const v = snap(k); if (v !== last[k]) { last[k] = v; n = true; if (!d.includes(k)) d.push(k); } });
     if (n && on()) { setDirty(d); queue(push); }
   };
-  /* Every refresh of the workbook (sign-in included) also re-reads the settings, training list and clan roster. */
+
   const _refresh = window.refreshBook;
   window.refreshBook = async function () {
     S.trainees = undefined; S.clanRoster = undefined;
@@ -6322,14 +6098,14 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     return r;
   };
   let seen = Date.now();
-  document.addEventListener('visibilitychange', () => {               // coming back to an app left open
+  document.addEventListener('visibilitychange', () => {
     if (document.hidden || !S.book || Date.now() - seen < 60000 || Object.keys(S.pend || {}).length) return;
     seen = Date.now(); window.refreshBook();
   });
 })();
 </script>
 <script>
-/* ===================== Rules come from the RULES tab. The values written elsewhere in the app are only a safety net. ===================== */
+
 (function () {
   'use strict';
   const KEY = 'lbd_rules_v1';
@@ -6346,7 +6122,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   }
   try { apply(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
   async function load() {
-    try { const r = (await Engine.call('getRules', {})).rules; localStorage.setItem(KEY, JSON.stringify(r)); apply(r); } catch (e) { /* keep the last copy */ }
+    try { const r = (await Engine.call('getRules', {})).rules; localStorage.setItem(KEY, JSON.stringify(r)); apply(r); } catch (e) {   }
   }
   const _refresh = window.refreshBook;
   window.refreshBook = async function () { await load(); return _refresh.apply(this, arguments); };
@@ -6372,7 +6148,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
 @media(max-width:860px){.dx .w7,.dx .w5{grid-column:1/-1}}
 </style>
 <script>
-/* ===================== Dashboard extras: ticker, colony race, share, movers, daily columns, tribe heat map ===================== */
+
 (function () {
   'use strict';
   const HUE = ['#4f5bd5', '#1f8a5b', '#e0871f', '#d6452a', '#7a3fd0', '#0f8b9d', '#c2378a'];
@@ -6385,15 +6161,15 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const up = moves.filter(m => m.d > 0).slice(0, 5), down = moves.filter(m => m.d < 0).slice(-5).reverse(), since = D.vsBase ? 'against baseline' : 'since the day before';
     const tick = '<div class="tick">' + up.concat(down).map(m => '<span>' + esc(m.n) + '<i style="color:' + (m.d > 0 ? '#6ee7a8' : '#ffa59a') + '">' + (m.d > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(m.d)) + '</i></span>').join('') + '</div>';
     const mx = Math.max(1, ...cols.map(c => Math.max(c.cum, c.baseline || 0)));
-    const race = '<div class="w7"><h3>Colony race <small>average so far, dark line is baseline</small></h3>' + cols.slice().sort((a, z) => z.overall - a.overall).map((c, i) =>
+    const race = '<div class="w7"><h3>Colony race</h3>' + cols.slice().sort((a, z) => z.overall - a.overall).map((c, i) =>
       '<div class="race"><span>' + (['🥇', '🥈', '🥉'][i] || i + 1) + '</span><span>' + esc(c.name) + '</span><div class="bar" title="' + fmt(c.cum, 1) + ' against ' + fmt(c.baseline || 0, 1) + '"><i style="width:' + c.cum / mx * 100 + '%;background:' + hue(c) + '"></i><b style="left:' + (c.baseline || 0) / mx * 100 + '%"></b></div><b style="color:' + (c.overall >= 0 ? '#1b7a4b' : '#c0392b') + '">' + sign(r2(c.overall)) + '</b></div>').join('') + '</div>';
     const sum = cols.reduce((a, c) => a + c.t, 0); let at = 0;
     const slices = sum ? cols.map(c => { const from = at; at += c.t / sum * 100; return hue(c) + ' ' + from + '% ' + at + '%'; }).join(',') : '#eef1f7 0 100%';
-    const share = '<div class="w5"><h3>Who came <small>latest day by colony</small></h3><div class="donut" style="background:conic-gradient(' + slices + ')"><div>' + fmt(sum) + '</div></div><div class="key">' + cols.map(c => '<span><i style="background:' + hue(c) + '"></i>' + esc(c.name) + ' ' + fmt(c.t) + '</span>').join('') + '</div></div>';
-    const list = (title, rows, bg, ink) => '<div class="w5"><h3>' + title + ' <small>' + since + '</small></h3>' + (rows.length ? rows.map(m => '<div class="mv" style="background:' + bg + '"><span>' + esc(m.n) + '</span><b style="color:' + ink + '">' + sign(m.d) + '</b></div>').join('') : '<small>None on this day.</small>') + '</div>';
+    const share = '<div class="w5"><h3>Who came</h3><div class="donut" style="background:conic-gradient(' + slices + ')"><div>' + fmt(sum) + '</div></div><div class="key">' + cols.map(c => '<span><i style="background:' + hue(c) + '"></i>' + esc(c.name) + ' ' + fmt(c.t) + '</span>').join('') + '</div></div>';
+    const list = (title, rows, bg, ink) => '<div class="w5"><h3>' + title + '</h3>' + (rows.length ? rows.map(m => '<div class="mv" style="background:' + bg + '"><span>' + esc(m.n) + '</span><b style="color:' + ink + '">' + sign(m.d) + '</b></div>').join('') : '<small>None on this day.</small>') + '</div>';
     const days = D.trend.slice(-31), top = Math.max(1, ...days.map(x => x.total));
     const daily = '<div class="w7"><h3>Day by day</h3><div class="cols">' + days.map(x => '<i style="height:' + x.total / top * 100 + '%" title="' + esc(shortDate(x.iso)) + ': ' + fmt(x.total) + '"></i>').join('') + '</div><small>' + esc(shortDate(days[0].iso)) + ' to ' + esc(shortDate(days[days.length - 1].iso)) + '. Best day: ' + fmt(top) + '</small></div>';
-    const heat = '<div class="w12"><h3>Every tribe <small>green is at or above baseline, red is below; the number is today</small></h3><div class="heat">' + tribes.slice().sort((a, z) => dnum(a.label) - dnum(z.label)).map(t => {
+    const heat = '<div class="w12"><h3>Every tribe</h3><div class="heat">' + tribes.slice().sort((a, z) => dnum(a.label) - dnum(z.label)).map(t => {
       const s = r2(t.overall), k = Math.min(1, Math.abs(s) / 8), bg = s >= 0 ? 'rgba(31,160,95,' + (0.18 + k * 0.6) + ')' : 'rgba(220,70,55,' + (0.18 + k * 0.6) + ')';
       return '<span style="background:' + bg + '" title="' + esc(t.label) + ': ' + sign(s) + ' against baseline">T' + dnum(t.label) + '<b>' + fmt(t.t) + '</b></span>'; }).join('') + '</div></div>';
     return '<div class="dx">' + tick + race + share + list('Biggest rises', up, '#e8f7ee', '#1b7a4b') + daily + list('Biggest drops', down, '#fdeceb', '#c0392b') + '<div class="w7"><h3>Hubs at ' + HUB_TARGET + '+ today</h3><div class="heat">' + D.hubs.slice().sort((a, z) => z.t - a.t).map(x => '<span style="background:' + (x.t >= HUB_TARGET ? '#ffd56b' : '#eef1f7') + '">' + esc(x.label.replace(/hub\s*/i, 'H')) + '<b>' + fmt(x.t) + '</b></span>').join('') + '</div></div>' + heat + '</div>';
