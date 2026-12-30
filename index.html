@@ -1624,9 +1624,11 @@ function clanByAdmin(rows) {
   if (!rows || !rows.some(r => r.admin)) return '';
   const g = {}; rows.forEach(r => { const k = (r.admin || '').replace(/^ADMIN\s+/i, '').trim() || 'No admin in charge yet'; (g[k] = g[k] || { k, clans: [], t: 0, y: 0 }); g[k].clans.push(r.n); g[k].t += r.t; g[k].y += r.y; });
   const list = Object.values(g).sort((a, b) => (b.t - b.y) - (a.t - a.y) || b.t - a.t);
-  return '<div class="rp-clanadm" style="--accent:#6a4c93;--accent-soft:#efe9f6;--accent-ink:#46306a;margin-top:14px;break-inside:avoid">' + sec('By admin in charge', 'clans grouped under the admin who looks after them', list.length) +
-    table([{ h: 'Admin in charge', td: 'name' }, { h: 'Clans', td: 'sub' }, { h: 'Yesterday', cls: 'c', td: 'num', w: '58px' }, { h: 'Today', cls: 'c', td: 'num', w: '58px' }, { h: 'Change', cls: 'c', td: 'num', w: '58px' }],
-      list.map(x => [esc(x.k), esc(x.clans.sort((a, b) => a - b).join(', ')), fmt(x.y), '<b>' + fmt(x.t) + '</b>', sgn(x.t - x.y)])) + '</div>';
+  const mC = Math.max(1, ...list.map(x => Math.abs(x.t - x.y)));
+  return sec('Admins in charge ranked by clan attendance', 'today minus yesterday') +
+    table([{ h: 'S/N', cls: 'c', td: 'rank' }, { h: 'Admin in charge', td: 'name' }, { h: 'Clans', td: 'sub' }, { h: 'Yesterday', cls: 'c', td: 'num' }, { h: 'Today', cls: 'c', td: 'num' }, { h: 'Today vs yesterday', cls: 'c', td: 'scorecell', w: '130px' }],
+      list.map((x, i) => [i + 1, esc(x.k), esc(x.clans.sort((a, b) => a - b).join(', ')), fmt(x.y), '<b>' + fmt(x.t) + '</b>', sbar(x.t - x.y, mC)]),
+      ['', 'TOTAL', '', fmt(sum(list, 'y')), fmt(sum(list, 't')), pill(sum(list, 't') - sum(list, 'y'))]);
 }
 function reportMaps(D) {
   const cols = D.colonies.filter(c => c.has).sort((a, b) => b.overall - a.overall);
@@ -3329,7 +3331,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v69';
+  const APP_VERSION = 'lbd-v71';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
@@ -6006,7 +6008,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   }
   DOCS.push({ id: 'trainees', name: 'Admins in training · tribe score', file: 'ADMINS IN TRAINING', color: '#0f766e', orient: 'portrait', desc: 'Each admin in training with the tribe and colony they fall under, that tribe\'s baseline and cumulative average, and the score (cumulative − baseline). Names come from Requests › Trainees.', central: true, build: reportTrainees });
   const _re = window.renderExports;
-  window.renderExports = function () { _re.apply(this, arguments); if (!isAdminRole() && S.trainees === undefined) { S.trainees = null; load().then(() => { S.trainees = S.trainees || []; }).catch(() => { S.trainees = []; }); } };
+  window.renderExports = function () { _re.apply(this, arguments); if (!isAdminRole() && S.trainees === undefined) { S.trainees = null; load().then(() => { S.trainees = S.trainees || []; if (S.page === 'exports') renderExports(); }).catch(() => { S.trainees = []; }); } };
 })();
 </script>
 <script>
@@ -6059,11 +6061,16 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     if (warned) return; warned = true;
     toast(/unknown action/i.test(e.message || '') ? 'Settings cannot sync yet: deploy the new Code.gs.' : 'Settings are not synced yet. They will be sent when the workbook answers.');
   }));
+  function scrub() {
+    if (!on() || ready !== S.settings.active) return;
+    try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'), d = dirty(); KEYS.forEach(k => { if (!d.includes(k)) delete o[k]; }); localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {}
+  }
   async function push() {
     const keys = dirty(); if (!on() || ready !== S.settings.active || !keys.length) return;
     const sent = {}; keys.forEach(k => { sent[k] = snap(k); });
     await Engine.call('saveAppSettings', { settings: sent });
     setDirty(dirty().filter(k => snap(k) !== sent[k]));
+    scrub();
   }
   async function pull() {
     if (!on()) return;
@@ -6081,6 +6088,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
       if (S.page === 'exports') renderExports(); if (S.page === 'edit') renderEdit(); if (S.page === 'settings') fillSettings();
     }
     await push();
+    scrub();
   }
   const _save = window.saveSettings;
   window.saveSettings = function () {
@@ -6088,6 +6096,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const d = dirty(); let n = false;
     KEYS.forEach(k => { const v = snap(k); if (v !== last[k]) { last[k] = v; n = true; if (!d.includes(k)) d.push(k); } });
     if (n && on()) { setDirty(d); queue(push); }
+    scrub();
   };
 
   const _refresh = window.refreshBook;
@@ -6120,9 +6129,9 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     if (doc && title) { doc.name = title; doc.file = title.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); }
     pushConfigToCompiler();
   }
-  try { apply(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
+  try { localStorage.removeItem(KEY); } catch (e) {}
   async function load() {
-    try { const r = (await Engine.call('getRules', {})).rules; localStorage.setItem(KEY, JSON.stringify(r)); apply(r); } catch (e) {   }
+    try { const r = (await Engine.call('getRules', {})).rules; apply(r); } catch (e) {   }
   }
   const _refresh = window.refreshBook;
   window.refreshBook = async function () { await load(); return _refresh.apply(this, arguments); };
@@ -6183,6 +6192,30 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const hero = box.querySelector('.hero');
     if (hero) hero.insertAdjacentHTML('afterend', html); else box.insertAdjacentHTML('beforeend', html);
   };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const frame = () => document.getElementById('compiler');
+  let chain = Promise.resolve();
+  window.addEventListener('message', e => {
+    const d = e.data || {}; if (!frame() || e.source !== frame().contentWindow || isAdminRole()) return;
+    if (d.type === 'lbd-need-fixes') chain = chain.then(async () => {
+      const r = await Engine.call('getFixes', { date: d.dayKey });
+      if (r.fixes) frame().contentWindow.postMessage({ type: 'lbd-set-fixes', dayKey: d.dayKey, fixes: JSON.parse(r.fixes) }, '*');
+    }).catch(() => toast('Could not read the saved name fixes from the sheet.'));
+    if (d.type === 'lbd-fixes') chain = chain.then(() => Engine.call('saveFixes', { date: d.dayKey, fixes: JSON.stringify(d.fixes) }))
+      .catch(err => toast('Name fixes NOT saved to the sheet: ' + (err.message || 'check the connection.')));
+  });
+  const _preview = window.previewDoc, _print = window.printDocs;
+  const fresh = async ids => {
+    if (!ids.includes('trainees') || isAdminRole()) return;
+    try { await window.loadTrainees(); } catch (e) { S.trainees = undefined; toast('Could not read the training list from the sheet.'); }
+  };
+  window.previewDoc = async function (id) { await fresh([id]); return _preview(id); };
+  window.printDocs = async function (ids) { await fresh(ids); return _print(ids); };
+  window.addEventListener('beforeunload', e => { if (Object.keys(S.pend || {}).length) { e.preventDefault(); e.returnValue = ''; } });
 })();
 </script>
 </body>
