@@ -2008,10 +2008,21 @@
             state.dayKey = best && best.secs > 0 ? best.key : byDay[0].key;
             state.overrides = freshOverrides();
             renderAll();
+            needFixes();
         } catch (err) {
             showError(err && err.message ? err.message : String(err));
         }
     }
+
+    function needFixes() { parent.postMessage({ type: 'lbd-need-fixes', dayKey: state.dayKey }, '*'); }
+    function sendFixes() { parent.postMessage({ type: 'lbd-fixes', dayKey: state.dayKey, fixes: state.overrides }, '*'); }
+    window.addEventListener('message', e => {
+        const d = e.data || {};
+        if (e.source !== parent || d.type !== 'lbd-set-fixes' || !state.data || d.dayKey !== state.dayKey) return;
+        if (JSON.stringify(state.overrides) !== JSON.stringify(freshOverrides())) return;
+        state.overrides = Object.assign(freshOverrides(), d.fixes);
+        renderAll();
+    });
 
     function applyAction(a) {
         const o = state.overrides;
@@ -2041,7 +2052,7 @@
             return;
         }
         const action = state.actions[parseInt(t.getAttribute('data-act'), 10)];
-        if (action && applyAction(action)) renderAll();
+        if (action && applyAction(action)) { renderAll(); sendFixes(); }
     });
 
     $('csvFileInput').addEventListener('change', function (e) {
@@ -2062,6 +2073,7 @@
         state.dayKey = this.value;
         state.overrides = freshOverrides();
         renderAll();
+        needFixes();
     });
 
     $('exportStatesBtn').addEventListener('click', exportStates);
@@ -2121,7 +2133,7 @@
         if (state.data) renderAll();
     });
 
-    $('resetBtn').addEventListener('click', function () { state.overrides = freshOverrides(); if (state.data) renderAll(); });
+    $('resetBtn').addEventListener('click', function () { state.overrides = freshOverrides(); if (state.data) { renderAll(); sendFixes(); } });
 
     (function initDb() {
         const c = connSettings(); $('dbUrl').value = c.url || ''; $('dbKey').value = c.key || '';
