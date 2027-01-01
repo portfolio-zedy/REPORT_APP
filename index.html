@@ -1405,11 +1405,14 @@ const MONTH_NAMES = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JU
 
 const avgUpTo = (vals, di) => { const s = vals.slice(0, di + 1).filter(v => v !== null && v !== undefined); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
 
+let CLAN_FROM = 15;
+const clanWords = (D, html) => (D.clanBase ? html.replace(/since yesterday/g, 'against baseline').replace(/vs yesterday/gi, 'vs baseline').replace(/minus yesterday/g, 'minus baseline').replace(/Yesterday|Yest\./g, 'Baseline').replace(/Clans have no baseline yet, so this report compares today with yesterday\./, 'Each clan is compared with its baseline: its saved one, or else its average before day ' + CLAN_FROM + ' of the month.') : html);
 function computeDay(book, iso) {
   const di = book.dates.indexOf(iso);
   if (di < 0) return null;
   const pi = book.dates.indexOf(prevIso(iso));
   const vsBase = pi < 0;
+  const clanBase = Number(iso.slice(8, 10)) >= CLAN_FROM;
   const get = (vals, i) => (i >= 0 && vals[i] !== undefined ? vals[i] : null);
   const rank = (a, b) => (b.score - a.score) || (nz(b.t) - nz(a.t)) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
 
@@ -1438,8 +1441,12 @@ function computeDay(book, iso) {
   });
   const clans = [];
   (book.clans || []).forEach(c => {
-    const tt = get(c.vals, di), yy = vsBase ? c.baseline : get(c.vals, pi);
+    let tt = get(c.vals, di), yy = vsBase ? c.baseline : get(c.vals, pi);
     if (tt === null) return;
+    if (clanBase) {
+      const early = book.dates.map((d, i) => (d.slice(0, 7) === iso.slice(0, 7) && Number(d.slice(8, 10)) < CLAN_FROM ? get(c.vals, i) : null)).filter(v => v !== null);
+      yy = Number(c.baseline) > 0 ? Math.round(Number(c.baseline)) : early.length ? Math.round(early.reduce((a, v) => a + Number(v), 0) / early.length) : yy;
+    }
     clans.push({ n: c.n, label: 'Clan ' + c.n, name: c.name || ('Clan ' + c.n), lead: c.lead || '', admin: c.admin || '', t: tt, y: nz(yy), score: tt - nz(yy), baseline: c.baseline, avg: nz(avgUpTo(c.vals, di)) });
   });
   tribes.sort(rank); hubs.sort(rank); districts.sort(rank); clans.sort((a, b) => a.n - b.n);
@@ -1451,7 +1458,7 @@ function computeDay(book, iso) {
 
   const trend = [];
   book.dates.forEach((d, i) => { if (i > di) return; const vals = (book.totalsFromTribes ? book.tribes : book.colonies).map(c => c.vals[i]); if (vals.every(v => v === null || v === undefined)) return; trend.push({ iso: d, total: vals.reduce((a, v) => a + nz(v), 0) }); });
-  return { iso, prev: prevIso(iso), vsBase, hasYesterday: vsBase || (pi >= 0 && trend.some(x => x.iso === prevIso(iso))), tribes, hubs, colonies, districts, clans, notIn, total, trend };
+  return { iso, prev: prevIso(iso), vsBase, clanBase, hasYesterday: vsBase || (pi >= 0 && trend.some(x => x.iso === prevIso(iso))), tribes, hubs, colonies, districts, clans, notIn, total, trend };
 }
 
 function docBuild(doc, D) {
@@ -1545,7 +1552,7 @@ function reportClan(D) {
     sec('All clans', D.vsBase ? 'ranked by change since baseline' : 'ranked by change since yesterday', rows.length) +
     (rows.length ? ystTable(rows.slice().sort((a, b) => (b.score - a.score) || (a.n - b.n)), 'Clan', 'Clan steward', r => r.label, r => r.lead ? (/^STEWARD/i.test(r.lead) ? r.lead : 'STEWARD ' + r.lead) : 'no steward yet') : noData('No clan numbers have been saved for this day yet. Process the day\'s Zoom file and send it to the workbook first.')) +
     '<div class="rp-note">A person counts in a clan when the clan tag is in their Zoom name (for example CL26 or Clan 28) and they stayed for the qualifying minutes. Clans have no baseline yet, so this report compares today with yesterday.</div>';
-  return wrap('clan', 'portrait', D.iso, 'Daily Clan Report', 'Bethel attendance · by clan', inner);
+  return wrap('clan', 'portrait', D.iso, 'Daily Clan Report', 'Bethel attendance · by clan', clanWords(D, inner));
 }
 
 function reportDistrict(D) {
@@ -1573,8 +1580,8 @@ function clanFive(D) {
   if (!rows.length) return '';
   const who = r => r.lead ? (/^STEWARD/i.test(r.lead) ? r.lead : 'STEWARD ' + r.lead) : 'no steward yet';
   const note = D.vsBase ? 'change since baseline (clans have no baseline yet)' : 'change since yesterday (clans have no baseline yet)';
-  return sec('Clans', 'five best · ' + note) + ystTable(rows.slice(0, 5), 'Clan', 'Clan steward', r => r.label, who) +
-    sec('Clans', 'five least · change since ' + (D.vsBase ? 'baseline' : 'yesterday')) + ystTable(rows.slice().sort((a, b) => (a.score - b.score) || (a.t - b.t) || (a.n - b.n)).slice(0, 5), 'Clan', 'Clan steward', r => r.label, who);
+  return clanWords(D, sec('Clans', 'five best · ' + note) + ystTable(rows.slice(0, 5), 'Clan', 'Clan steward', r => r.label, who) +
+    sec('Clans', 'five least · change since ' + (D.vsBase ? 'baseline' : 'yesterday')) + ystTable(rows.slice().sort((a, b) => (a.score - b.score) || (a.t - b.t) || (a.n - b.n)).slice(0, 5), 'Clan', 'Clan steward', r => r.label, who));
 }
 function reportLeague(D) {
   const cols = D.colonies.filter(c => c.has).sort(rankOv);
@@ -1642,7 +1649,7 @@ function reportMaps(D) {
     table(dropAdm([{ h: 'S/N', cls: 'c', td: 'rank' }, { h: 'Salary scale', cls: 'c', td: 'num' }, { h: 'Admin team', td: 'name' }, { h: 'Colony', td: showAdm ? 'sub' : 'name' }, { h: 'Baseline', cls: 'c', td: 'num' }, { h: 'Cumulative', cls: 'c', td: 'num' }, { h: 'Yest.', cls: 'c', td: 'num' }, { h: 'Today', cls: 'c', td: 'num' },
       { h: 'Today vs baseline', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Today vs yesterday', cls: 'c', td: 'scorecell', w: '120px' }, { h: 'Overall performance', cls: 'c', td: 'scorecell', w: '130px' }, { h: 'Run rate / day', cls: 'c', td: 'num', w: '78px' }]), rows,
       dropAdm(['', '', '', 'TOTAL', fmt(sum(cols, 'baseline'), 1), fmt(sum(cols, 'cum'), 1), fmt(sum(cols, 'y')), fmt(sum(cols, 't')), '', '', '', ''])) +
-    '<div class="rp-note">S/N is the rank: the best colony is 1' + (showSal ? ' and earns ' + fmt(sc[0]) + ', down to 7 on ' + fmt(sc[6]) : '') + '. Every other column is calculated for the day from the colony dashboard. Run rate / day is the number of new people the colony must add each day, from today, to reach one a day for the month: (days in the month − cumulative minus baseline) ÷ days left, counting today. “Met” means the target is already reached.' + (D._alt ? ' Picked baseline: each colony\'s baseline is its attendance on ' + esc(longDate(D._alt)) + ', and cumulative is the average attendance from that day to this day.' : '') + '</div>' + clanByAdmin(D.clans);
+    '<div class="rp-note">S/N is the rank: the best colony is 1' + (showSal ? ' and earns ' + fmt(sc[0]) + ', down to 7 on ' + fmt(sc[6]) : '') + '. Every other column is calculated for the day from the colony dashboard. Run rate / day is the number of new people the colony must add each day, from today, to reach one a day for the month: (days in the month − cumulative minus baseline) ÷ days left, counting today. “Met” means the target is already reached.' + (D._alt ? ' Picked baseline: each colony\'s baseline is its attendance on ' + esc(longDate(D._alt)) + ', and cumulative is the average attendance from that day to this day.' : '') + '</div>' + clanWords(D, clanByAdmin(D.clans));
   return wrap('maps', 'landscape', D.iso, "Map's Copy" + (D._alt ? ' · from ' + shortDate(D._alt) : ''), 'Performance baselines vs daily Bethel attendance · colonies', inner);
 }
 
@@ -3331,7 +3338,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v71';
+  const APP_VERSION = 'lbd-v72';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
@@ -6123,6 +6130,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     const int = v => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null), list = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
     S.rules = {}; ['maxClan', 'listedTribes', 'roomCap'].forEach(k => { if (int(r[k])) S.rules[k] = int(r[k]); });
     if (int(r.hubTarget)) HUB_TARGET = int(r.hubTarget);
+    if (int(r.clanBaselineFrom)) CLAN_FROM = int(r.clanBaselineFrom);
     const pay = list(r.defaultSalaries).map(Number); if (pay.length === 7 && pay.every(v => v >= 0)) SALARY_DEFAULT.splice(0, 7, ...pay);
     const cols = list(r.colonies); if (cols.length) COLONY_LIST.splice(0, COLONY_LIST.length, ...cols);
     const doc = DOCS.find(d => d.id === 'nneoma'), title = String(r.leagueReportTitle || '').trim();
