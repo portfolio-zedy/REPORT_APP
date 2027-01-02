@@ -3056,12 +3056,17 @@ function reportBaselines(D, part, title) {
   const base = r => (part === 'districts' ? b.districts[r.n].baseline : r.baseline);
   const has = v => v !== null && v !== undefined && v !== '';
   const st = (x, re) => strip(x, re) || '';
-  const heads = { tribes: ['Tribe', 'Chief', 'Associate', 'Hub'], hubs: ['Hub', 'Veteran', 'Associate', 'Colony'], colonies: ['Colony', 'Regent', 'Associate', 'Admin team'], districts: ['District', 'Mayor'], clans: ['Clan', 'Clan steward', 'Admin in charge'] }[part];
+  const heads = { tribes: ['Tribe', 'Chief & associate', 'Hub'], hubs: ['Hub', 'Veteran & associate', 'Colony'], colonies: ['Colony', 'Regent & associate', 'Admin team'], districts: ['District', 'Mayor'], clans: ['Clan', 'Clan steward', 'Admin in charge'] }[part];
+  const bare = x => String(x || '').trim().replace(/^(CHIEF|VETERAN|REGENT|RGT\.?|MAYOR|STEWARDS?|DPT\.?|DEPUTY|ASSOCIATE|ASSO\.?)\s+/i, '');
+  const cased = x => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s(.'-])([a-z])/g, (m, p, c) => p + c.toUpperCase()) : x);
+  const titled = (title, x) => (bare(x) ? title + ' ' + cased(bare(x)) : '');
+  const pair = (title, lead, assoc) => [titled(title, lead), titled('Associate', assoc)].filter(Boolean).join(' & ');
   const names = r => {
-    if (part === 'tribes') { const t = b.tribes.find(x => x.n === r.n); return [r.a, st(t.chief, /^CHIEF\s+/i), st(t.deputy, /^DPT\.?\s+/i), r.c]; }
-    if (part === 'hubs') { const h = b.hubs.find(x => x.n === r.n); return [r.a, st(h.veteran, /^VETERAN\s+/i), hubDeputyGet(h.n), r.c]; }
-    if (part === 'colonies') { const g = splitRegent(b.colonies[r.n].regent); return [r.a, g.regent, g.assoc, r.c]; }
-    return [r.a, r.b, r.c].slice(0, heads.length);
+    if (part === 'tribes') { const t = b.tribes.find(x => x.n === r.n); return [r.a, pair('Chief', t.chief, t.deputy), r.c]; }
+    if (part === 'hubs') { const h = b.hubs.find(x => x.n === r.n); return [r.a, pair('Veteran', h.veteran, hubDeputyGet(h.n)), r.c]; }
+    if (part === 'colonies') { const g = splitRegent(b.colonies[r.n].regent); return [r.a, pair('Regent', g.regent, g.assoc), r.c]; }
+    if (part === 'districts') return [r.a, titled('Mayor', r.b)];
+    return [r.a, titled('Clan Steward', r.b), r.c];
   };
   const num = v => (has(v) ? fmt(Number(v), Number.isInteger(Number(v)) ? 0 : 2) : '–');
   const total = M.rows.reduce((a, r) => a + (Number(base(r)) || 0), 0);
@@ -3365,7 +3370,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v76';
+  const APP_VERSION = 'lbd-v77';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
