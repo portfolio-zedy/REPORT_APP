@@ -1406,12 +1406,13 @@ const MONTH_NAMES = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JU
 const avgUpTo = (vals, di) => { const s = vals.slice(0, di + 1).filter(v => v !== null && v !== undefined); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
 
 let CLAN_FROM = 15;
-const clanWords = (D, html) => (D.clanBase ? html.replace(/since yesterday/g, 'against baseline').replace(/vs yesterday/gi, 'vs baseline').replace(/minus yesterday/g, 'minus baseline').replace(/Yesterday|Yest\./g, 'Baseline').replace(/Clans have no baseline yet, so this report compares today with yesterday\./, 'Each clan is compared with its baseline: its saved one, or else its average before day ' + CLAN_FROM + ' of the month.') : html);
+const clanWords = (D, html) => (!D.clanBase ? html.replace(/vs yesterday/gi, 'vs previous day').replace(/since yesterday/g, 'since the previous day').replace(/minus yesterday/g, 'minus previous day').replace(/with yesterday/g, 'with the previous day').replace(/Yesterday|Yest\./g, 'Prev. day') : D.clanBase ? html.replace(/since yesterday/g, 'against baseline').replace(/vs yesterday/gi, 'vs baseline').replace(/minus yesterday/g, 'minus baseline').replace(/Yesterday|Yest\./g, 'Baseline').replace(/Clans have no baseline yet, so this report compares today with yesterday\./, 'Each clan is compared with its baseline: its saved one, or else its average before day ' + CLAN_FROM + ' of the month.') : html);
 function computeDay(book, iso) {
+  book = countedBook(book, iso);
   const di = book.dates.indexOf(iso);
   if (di < 0) return null;
-  const pi = book.dates.indexOf(prevIso(iso));
-  const vsBase = pi < 0;
+  const prevI = book.dates.indexOf(prevIso(iso)), pi = -1;   // reports compare with the baseline, not the day before
+  const vsBase = true;
   const clanBase = Number(iso.slice(8, 10)) >= CLAN_FROM;
   const get = (vals, i) => (i >= 0 && vals[i] !== undefined ? vals[i] : null);
   const rank = (a, b) => (b.score - a.score) || (nz(b.t) - nz(a.t)) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
@@ -1441,7 +1442,7 @@ function computeDay(book, iso) {
   });
   const clans = [];
   (book.clans || []).forEach(c => {
-    let tt = get(c.vals, di), yy = vsBase ? c.baseline : get(c.vals, pi);
+    let tt = get(c.vals, di), yy = prevI < 0 ? c.baseline : get(c.vals, prevI);
     if (tt === null) return;
     if (clanBase) {
       const early = book.dates.map((d, i) => (d.slice(0, 7) === iso.slice(0, 7) && Number(d.slice(8, 10)) < CLAN_FROM ? get(c.vals, i) : null)).filter(v => v !== null);
@@ -1461,9 +1462,27 @@ function computeDay(book, iso) {
   return { iso, prev: prevIso(iso), vsBase, clanBase, hasYesterday: vsBase || (pi >= 0 && trend.some(x => x.iso === prevIso(iso))), tribes, hubs, colonies, districts, clans, notIn, total, trend };
 }
 
+function dropYesterday(h) {
+  const page = new DOMParser().parseFromString(h, 'text/html');
+  page.querySelectorAll('table').forEach(t => {
+    const head = t.querySelector('thead tr'); if (!head) return;
+    const names = [...head.children].map(c => c.textContent.trim());
+    const out = names.map((n, i) => (/^(yesterday|yest\.)$/i.test(n) || (/^today vs yesterday/i.test(n) && names.includes('Today vs baseline')) ? i : -1)).filter(i => i >= 0).reverse();
+    if (out.length) t.querySelectorAll('tr').forEach(r => { if (r.children.length === names.length) out.forEach(i => r.children[i].remove()); });
+  });
+  return page.body.innerHTML;
+}
+/* Counting can restart part-way through a month (RULES tab, countFrom): earlier days are then left out of the averages. Clans are not affected. */
+function countedBook(book, iso) {
+  const from = String((S.rules || {}).countFrom || '');
+  if (!book || !from || iso.slice(0, 7) !== from.slice(0, 7) || iso < from) return book;
+  const cut = list => (list || []).map(x => Object.assign({}, x, { vals: x.vals.map((v, i) => (book.dates[i] < from ? null : v)) }));
+  return Object.assign({}, book, { tribes: cut(book.tribes), hubs: cut(book.hubs), colonies: cut(book.colonies), districts: cut(book.districts) });
+}
 function docBuild(doc, D) {
   let h = doc.build(D);
   if (!D.vsBase) return h;
+  h = dropYesterday(h);
   return h.split(' vs ' + esc(shortDate(D.prev))).join(' vs baseline')
     .replace(/>Yesterday</g, '>Baseline<').replace(/Change vs yesterday/g, 'Change vs baseline').replace(/Today vs yesterday/g, 'Today vs baseline (day 1)')
     .replace(/change since yesterday/g, 'change against baseline').replace(/changes since yesterday/g, 'changes against baseline')
@@ -2558,7 +2577,7 @@ function avgWindow(key) {
 }
 function avgOf(vals, dates, w) {
   let n = 0, sum = 0;
-  dates.forEach((d, i) => { if (vals[i] === null || vals[i] === undefined) return; if (w && (d < w.start || d > w.end || (w.exclude || []).includes(d))) return; sum += vals[i]; n++; });
+  const from = String((S.rules || {}).countFrom || ''); dates.forEach((d, i) => { if (from && d.slice(0, 7) === from.slice(0, 7) && d < from) return; if (vals[i] === null || vals[i] === undefined) return; if (w && (d < w.start || d > w.end || (w.exclude || []).includes(d))) return; sum += vals[i]; n++; });
   return n ? sum / n : null;
 }
 async function loadAvgInfo() {
@@ -3075,6 +3094,8 @@ function reportBaselines(D, part, title) {
   return wrap('baseline', 'portrait', D.iso, title, b.workbook || '', table(cols, rows, ['', 'TOTAL'].concat(heads.slice(1).map(() => ''), [num(Math.round(total * 100) / 100)])));
 }
 function beRows(b) {
+  const last = b.dates[b.dates.length - 1];
+  if (S.beTab !== 'clans' && last) b = countedBook(b, last);
   const hubName = n => (n === undefined || n === null) ? '' : 'Hub ' + n;
   const hubOfTribe = {}, colOfHub = {};
   (b.hubMap || []).forEach(m => { if (m.hub !== null && m.hub !== undefined) hubOfTribe[m.tribe] = m.hub; });
@@ -3370,7 +3391,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v78';
+  const APP_VERSION = 'lbd-v79';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
@@ -6161,6 +6182,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
     if (!r) return;
     const int = v => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null), list = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
     S.rules = {}; ['maxClan', 'listedTribes', 'roomCap'].forEach(k => { if (int(r[k])) S.rules[k] = int(r[k]); });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r.countFrom || '')) S.rules.countFrom = r.countFrom;
     if (int(r.hubTarget)) HUB_TARGET = int(r.hubTarget);
     if (int(r.clanBaselineFrom)) CLAN_FROM = int(r.clanBaselineFrom);
     const pay = list(r.defaultSalaries).map(Number); if (pay.length === 7 && pay.every(v => v >= 0)) SALARY_DEFAULT.splice(0, 7, ...pay);
