@@ -3055,10 +3055,18 @@ function reportBaselines(D, part, title) {
   const b = S.book, keep = S.beTab; S.beTab = part; let M; try { M = beRows(b); } finally { S.beTab = keep; }
   const base = r => (part === 'districts' ? b.districts[r.n].baseline : r.baseline);
   const has = v => v !== null && v !== undefined && v !== '';
-  const heads = M.heads.filter(Boolean), num = v => (has(v) ? fmt(Number(v), Number.isInteger(Number(v)) ? 0 : 2) : '–');
+  const st = (x, re) => strip(x, re) || '';
+  const heads = { tribes: ['Tribe', 'Chief', 'Associate', 'Hub'], hubs: ['Hub', 'Veteran', 'Associate', 'Colony'], colonies: ['Colony', 'Regent', 'Associate', 'Admin team'], districts: ['District', 'Mayor'], clans: ['Clan', 'Clan steward', 'Admin in charge'] }[part];
+  const names = r => {
+    if (part === 'tribes') { const t = b.tribes.find(x => x.n === r.n); return [r.a, st(t.chief, /^CHIEF\s+/i), st(t.deputy, /^DPT\.?\s+/i), r.c]; }
+    if (part === 'hubs') { const h = b.hubs.find(x => x.n === r.n); return [r.a, st(h.veteran, /^VETERAN\s+/i), hubDeputyGet(h.n), r.c]; }
+    if (part === 'colonies') { const g = splitRegent(b.colonies[r.n].regent); return [r.a, g.regent, g.assoc, r.c]; }
+    return [r.a, r.b, r.c].slice(0, heads.length);
+  };
+  const num = v => (has(v) ? fmt(Number(v), Number.isInteger(Number(v)) ? 0 : 2) : '–');
   const total = M.rows.reduce((a, r) => a + (Number(base(r)) || 0), 0);
   const cols = [{ h: 'S/N', cls: 'c', td: 'rank' }].concat(heads.map((h, i) => ({ h, td: i ? 'sub' : 'name' }))).concat([{ h: 'Baseline', cls: 'c', td: 'num' }]);
-  const rows = M.rows.map((r, i) => [i + 1].concat([r.a, r.b, r.c].slice(0, heads.length).map(x => esc(x || ''))).concat([num(base(r))]));
+  const rows = M.rows.map((r, i) => [i + 1].concat(names(r).map(x => esc(x || ''))).concat([num(base(r))]));
   return wrap('baseline', 'portrait', D.iso, title, b.workbook || '', table(cols, rows, ['', 'TOTAL'].concat(heads.slice(1).map(() => ''), [num(Math.round(total * 100) / 100)])));
 }
 function beRows(b) {
@@ -3357,7 +3365,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v75';
+  const APP_VERSION = 'lbd-v76';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
@@ -6243,6 +6251,52 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   window.previewDoc = async function (id) { await fresh([id]); return _preview(id); };
   window.printDocs = async function (ids) { await fresh(ids); return _print(ids); };
   window.addEventListener('beforeunload', e => { if (Object.keys(S.pend || {}).length) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+<style>
+#expDate{display:none}
+#expCal{width:100%;max-width:340px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 14px #0000001a;color:#4a5560}
+#expCal .h{display:flex;align-items:center;justify-content:space-between;background:#6fc3cd;color:#fff;padding:12px 10px;text-align:center;text-transform:uppercase;letter-spacing:.06em}
+#expCal .h small{display:block;font-size:11px;font-weight:700}
+#expCal .h button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:4px 12px}
+#expCal .g{display:grid;grid-template-columns:repeat(7,1fr);padding:8px;gap:0}
+#expCal .g b{font-size:10px;color:#6fb7c0;text-align:center;padding:6px 0;text-transform:uppercase}
+#expCal .g button{position:relative;aspect-ratio:1;border:0;outline:1px solid #eceff1;background:#fff;color:#c4cbd0;font:inherit;font-size:14px}
+#expCal .g button:not(:disabled){color:#4a5560;cursor:pointer;background:#fbfcfc}
+#expCal .g button:not(:disabled):hover{background:#e6f5f7}
+#expCal .g button:not(:disabled)::after{content:'';position:absolute;bottom:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#6fc3cd}
+#expCal .g button.on{background:#6fc3cd!important;color:#fff!important;font-weight:700}
+#expCal .g button.on::after{background:#fff!important}
+</style>
+<script>
+(function () {
+  'use strict';
+  let shown = '', chosen = '';
+  const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const iso = d => d.toISOString().slice(0, 10);
+  function draw() {
+    const sel = document.getElementById('expDate'); if (!sel) return;
+    let box = document.getElementById('expCal');
+    if (!box) { box = document.createElement('div'); box.id = 'expCal'; sel.insertAdjacentElement('afterend', box); }
+    const days = new Set([...sel.options].map(o => o.value)); box.hidden = !days.size; if (!days.size) return;
+    if (chosen !== sel.value) { chosen = sel.value; shown = chosen.slice(0, 7); }
+    const y = Number(shown.slice(0, 4)), m = Number(shown.slice(5, 7)) - 1;
+    const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    let cells = '';
+    for (let i = 0; i < Math.ceil((lead + count) / 7) * 7; i++) {
+      const d = new Date(Date.UTC(y, m, 1 - lead + i)), k = iso(d);
+      cells += '<button type="button" data-d="' + k + '"' + (k === sel.value ? ' class="on"' : '') + (days.has(k) && k.slice(0, 7) === shown ? '' : ' disabled') + ' aria-label="' + k + '">' + d.getUTCDate() + '</button>';
+    }
+    box.innerHTML = '<div class="h"><button type="button" data-s="-1" aria-label="Previous month">◀</button><span>' + NAMES[m] + '<small>' + y + '</small></span><button type="button" data-s="1" aria-label="Next month">▶</button></div><div class="g">' +
+      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => '<b>' + x + '</b>').join('') + cells + '</div>';
+    box.onclick = e => {
+      const t = e.target.closest('button'); if (!t || t.disabled) return;
+      if (t.dataset.s) { shown = iso(new Date(Date.UTC(y, m + Number(t.dataset.s), 1))).slice(0, 7); draw(); return; }
+      sel.value = t.dataset.d; sel.dispatchEvent(new Event('change'));
+    };
+  }
+  const _re = window.renderExports;
+  window.renderExports = function () { _re.apply(this, arguments); draw(); };
 })();
 </script>
 </body>
