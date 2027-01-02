@@ -2383,12 +2383,14 @@ function renderExports() {
   $('expMsg').innerHTML = D.hasYesterday ? '' : '<div class="banner warn"><span class="ic">!</span><div>Yesterday (' + esc(shortDate(D.prev)) + ') has no numbers in the workbook, so scores for this day compare against zero.</div></div>';
   const admin = isAdminRole(), gh = (t, h) => '<div class="doc-group"><h3>' + t + '</h3><span>' + h + '</span></div>';
   const card = d => '<div class="doc" style="--c:' + d.color + '"><h4>' + esc(d.name) + '</h4><p>' + esc(d.desc) + '</p><div class="row"><button class="btn small ghost" data-prev="' + d.id + '">Preview</button>' + (admin ? '' : '<button class="btn small" data-pdf="' + d.id + '">Save PDF</button>' + (d.csv ? '<button class="btn small ghost" data-mcsv="' + (d.part || 'all') + '">⬇ CSV</button>' : '')) + '</div></div>';
+  const bases = DOCS.filter(d => d.group === 'baseline' && !(admin && S.area && d.part === 'districts'));
   const daily = DOCS.filter(d => !d.group && (!d.central || !admin) && !(admin && S.area && (d.id === 'district' || d.id === 'league')));
   const MM = monthlyData(S.expDate), have = {}; ((MM && MM.sections) || []).forEach(x => have[x[4]] = 1);
   const monthly = DOCS.filter(d => d.group === 'monthly' && (d.part ? have[d.part] : MM && MM.sections.length));
   $('docGrid').innerHTML = gh('Daily reports', 'compared with the day before') + daily.map(card).join('') +
-    (monthly.length ? gh('Monthly reports', 'month to date, up to the day you picked') + monthly.map(card).join('') : '');
-  $('docGrid').insertAdjacentHTML('beforeend', gh('Data', 'for spreadsheets') + '<div class="doc" style="--c:#0f766e"><h4>Backend data</h4><p>The numbers behind the reports, straight from the workbook: every day recorded, the baseline, the average and cumulative minus baseline. Download as a spreadsheet (CSV).</p><div class="row">' + [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts']].map(t => '<button class="btn small ghost" data-be="' + t[0] + '">⬇ ' + t[1] + '</button>').join('') + '</div></div>');
+    (monthly.length ? gh('Monthly reports', 'month to date, up to the day you picked') + monthly.map(card).join('') : '') +
+    gh('Baselines', 'this month') + bases.map(card).join('');
+  $('docGrid').insertAdjacentHTML('beforeend', gh('Data', 'for spreadsheets') + '<div class="doc" style="--c:#0f766e"><h4>Backend data</h4><p>The numbers behind the reports, straight from the workbook: every day recorded, the baseline, the average and cumulative minus baseline. Download as a spreadsheet (CSV).</p><div class="row">' + [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts'], ['clans', 'Clans']].map(t => '<button class="btn small ghost" data-be="' + t[0] + '">⬇ ' + t[1] + '</button>').join('') + '</div></div>');
   $('docGrid').querySelectorAll('[data-be]').forEach(x => x.onclick = () => exportBackendCsv(x.dataset.be));
   $('docGrid').querySelectorAll('[data-mcsv]').forEach(x => x.onclick = () => exportMonthlyCsv(x.dataset.mcsv === 'all' ? '' : x.dataset.mcsv));
   $('docGrid').querySelectorAll('[data-prev]').forEach(x => x.onclick = () => previewDoc(x.dataset.prev));
@@ -2416,6 +2418,7 @@ function exportBackendCsv(tab) {
   a.href = url; a.download = 'LBD_backend_' + tab + '_' + b.dates[last] + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   toast('Backend data (' + tab + ') downloaded');
 }
+[['tribes', 'Tribe'], ['hubs', 'Hub'], ['districts', 'District'], ['colonies', 'Colony'], ['clans', 'Clan']].forEach(([part, word]) => DOCS.push({ id: 'base_' + part, group: 'baseline', part, name: word + ' baselines', file: word.toUpperCase() + ' BASELINES', color: '#3d4651', orient: 'portrait', desc: 'Every ' + word.toLowerCase() + ' with its baseline for the month.', build: D => reportBaselines(D, part, word + ' Baselines') }));
 function previewDoc(id) {
   const doc = DOCS.find(d => d.id === id), D = computeDay(S.book, S.expDate);
   openModal('<div class="row"><h3 style="margin:0">' + esc(doc.name) + ' · ' + esc(shortDate(S.expDate)) + '</h3><span class="grow"></span>' + (isAdminRole() ? '' : '<button class="btn small" id="pvPdf">Save PDF</button>') + '<button class="btn small ghost" id="pvClose">Close</button></div><div class="previewwrap" style="margin-top:10px"><div class="previewpage">' + docBuild(doc, D) + '</div></div>', true);
@@ -3043,6 +3046,21 @@ function renderSalary() {
 }
 
 S.beTab = S.beTab || 'tribes'; S.beQ = S.beQ || ''; S.beDays = S.beDays || 'recorded'; S.beSort = S.beSort || 'num';
+function clanBaseline(b, c) {
+  if (Number(c.baseline) > 0) return Number(c.baseline);
+  const v = b.dates.map((d, i) => (Number(d.slice(8, 10)) < CLAN_FROM ? c.vals[i] : null)).filter(x => x !== null && x !== undefined);
+  return v.length ? Math.round(v.reduce((a, x) => a + Number(x), 0) / v.length) : null;
+}
+function reportBaselines(D, part, title) {
+  const b = S.book, keep = S.beTab; S.beTab = part; let M; try { M = beRows(b); } finally { S.beTab = keep; }
+  const base = r => (part === 'districts' ? b.districts[r.n].baseline : r.baseline);
+  const has = v => v !== null && v !== undefined && v !== '';
+  const heads = M.heads.filter(Boolean), num = v => (has(v) ? fmt(Number(v), Number.isInteger(Number(v)) ? 0 : 2) : '–');
+  const total = M.rows.reduce((a, r) => a + (Number(base(r)) || 0), 0);
+  const cols = [{ h: 'S/N', cls: 'c', td: 'rank' }].concat(heads.map((h, i) => ({ h, td: i ? 'sub' : 'name' }))).concat([{ h: 'Baseline', cls: 'c', td: 'num' }]);
+  const rows = M.rows.map((r, i) => [i + 1].concat([r.a, r.b, r.c].slice(0, heads.length).map(x => esc(x || ''))).concat([num(base(r))]));
+  return wrap('baseline', 'portrait', D.iso, title, b.workbook || '', table(cols, rows, ['', 'TOTAL'].concat(heads.slice(1).map(() => ''), [num(Math.round(total * 100) / 100)])));
+}
 function beRows(b) {
   const hubName = n => (n === undefined || n === null) ? '' : 'Hub ' + n;
   const hubOfTribe = {}, colOfHub = {};
@@ -3052,11 +3070,12 @@ function beRows(b) {
   if (T === 'tribes') return { heads: ['Tribe', 'Chief & deputy', 'Hub'], base: true, rows: b.tribes.map(t => ({ a: 'Tribe ' + t.n, b: (strip(t.chief, /^CHIEF\s+/i) + (strip(t.deputy, /^DPT\.?\s+/i) ? ' · ' + strip(t.deputy, /^DPT\.?\s+/i) : '')), c: hubName(hubOfTribe[t.n]), vals: t.vals, baseline: t.baseline, n: t.n })) };
   if (T === 'hubs') return { heads: ['Hub', 'Veteran', 'Colony'], base: true, rows: b.hubs.map(h => ({ a: h.label, b: strip(h.veteran, /^VETERAN\s+/i), c: colOfHub[h.n] || '', vals: h.vals, baseline: h.baseline, n: h.n })) };
   if (T === 'colonies') return { heads: ['Colony', 'Regent & associate', 'Admin team'], base: true, rows: b.colonies.map((c, i) => { const r = splitRegent(c.regent); return { a: c.name, b: r.regent + (r.assoc ? ' · ' + r.assoc : ''), c: strip(c.admin, /^ADMIN\s+/i), vals: c.vals, baseline: c.baseline, n: i }; }) };
+  if (T === 'clans') return { heads: ['Clan', 'Steward', 'Admin in charge'], base: true, rows: (b.clans || []).map((c, i) => ({ a: 'Clan ' + c.n, b: strip(c.lead, /^STEWARDS?\s+/i), c: strip(c.admin, /^ADMIN\s+/i), vals: c.vals, baseline: clanBaseline(b, c), n: i })) };
   return { heads: ['District', 'Mayor', ''], base: false, rows: b.districts.map((d, i) => ({ a: d.name, b: strip(d.mayor, /^MAYOR\s+/i), c: '', vals: d.vals, baseline: null, n: i })) };
 }
 function renderBackend() {
   const b = S.book, box = $('beBody');
-  $('beTabs').innerHTML = [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts']].map(t => '<button data-t="' + t[0] + '" class="' + (S.beTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
+  $('beTabs').innerHTML = [['tribes', 'Tribes'], ['hubs', 'Hubs'], ['colonies', 'Colonies'], ['districts', 'Districts'], ['clans', 'Clans']].map(t => '<button data-t="' + t[0] + '" class="' + (S.beTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
   $('beTabs').querySelectorAll('button').forEach(x => x.onclick = () => { S.beTab = x.dataset.t; renderBackend(); });
   if (!b) { $('beBar').innerHTML = ''; $('beStats').innerHTML = ''; box.innerHTML = '<div class="banner bad"><span class="ic">✖</span><div>The workbook is not connected' + (S.bookErr ? ': ' + esc(S.bookErr) : '') + '. <button class="btn small ghost" onclick="refreshBook()">Try again</button></div></div>'; return; }
   const M = beRows(b), nd = b.dates.length;
@@ -3338,7 +3357,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v72';
+  const APP_VERSION = 'lbd-v74';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
@@ -6035,7 +6054,7 @@ try { if (typeof S !== 'undefined' && S.book && typeof renderDashboard === 'func
   window.roomLine = function (iso) {
     const p = S.peaks && S.peaks[iso]; if (!p || !p.max) return '';
     const cap = (p.cap || 1000).toLocaleString('en-US');
-    const msg = p.first ? 'The Zoom room reached <b>' + cap + ' people at once</b> at <b>' + esc(p.first) + '</b>.' : 'The Zoom room never reached ' + cap + ' at once.';
+    const msg = p.first ? 'Bethel reached <b>' + cap + ' people at once</b> at <b>' + esc(p.first) + '</b>.' : 'Bethel never reached ' + cap + ' at once.';
     return '<div style="margin:0 0 10px;padding:8px 12px;border:1px solid #d9c690;border-left:5px solid #b8892b;border-radius:8px;background:#fbf6e6;font-size:11.5px;color:#1d2433">' + msg + '</div>';
   };
 
