@@ -3067,10 +3067,10 @@ function beRows(b) {
   (b.hubMap || []).forEach(m => { if (m.hub !== null && m.hub !== undefined) hubOfTribe[m.tribe] = m.hub; });
   (b.colonyMap || []).forEach(m => { if (m.colony) colOfHub[m.hub] = m.colony; });
   const T = S.beTab;
-  if (T === 'tribes') return { heads: ['Tribe', 'Chief & deputy', 'Hub'], base: true, rows: b.tribes.map(t => ({ a: 'Tribe ' + t.n, b: (strip(t.chief, /^CHIEF\s+/i) + (strip(t.deputy, /^DPT\.?\s+/i) ? ' · ' + strip(t.deputy, /^DPT\.?\s+/i) : '')), c: hubName(hubOfTribe[t.n]), vals: t.vals, baseline: t.baseline, n: t.n })) };
-  if (T === 'hubs') return { heads: ['Hub', 'Veteran', 'Colony'], base: true, rows: b.hubs.map(h => ({ a: h.label, b: strip(h.veteran, /^VETERAN\s+/i), c: colOfHub[h.n] || '', vals: h.vals, baseline: h.baseline, n: h.n })) };
+  if (T === 'tribes') return { heads: ['Tribe', 'Chief & associate', 'Hub'], base: true, rows: b.tribes.map(t => ({ a: 'Tribe ' + t.n, b: (strip(t.chief, /^CHIEF\s+/i) + (strip(t.deputy, /^DPT\.?\s+/i) ? ' · ' + strip(t.deputy, /^DPT\.?\s+/i) : '')), c: hubName(hubOfTribe[t.n]), vals: t.vals, baseline: t.baseline, n: t.n })) };
+  if (T === 'hubs') return { heads: ['Hub', 'Veteran & associate', 'Colony'], base: true, rows: b.hubs.map(h => ({ a: h.label, b: [strip(h.veteran, /^VETERAN\s+/i), hubDeputyGet(h.n)].filter(Boolean).join(' · '), c: colOfHub[h.n] || '', vals: h.vals, baseline: h.baseline, n: h.n })) };
   if (T === 'colonies') return { heads: ['Colony', 'Regent & associate', 'Admin team'], base: true, rows: b.colonies.map((c, i) => { const r = splitRegent(c.regent); return { a: c.name, b: r.regent + (r.assoc ? ' · ' + r.assoc : ''), c: strip(c.admin, /^ADMIN\s+/i), vals: c.vals, baseline: c.baseline, n: i }; }) };
-  if (T === 'clans') return { heads: ['Clan', 'Steward', 'Admin in charge'], base: true, rows: (b.clans || []).map((c, i) => ({ a: 'Clan ' + c.n, b: strip(c.lead, /^STEWARDS?\s+/i), c: strip(c.admin, /^ADMIN\s+/i), vals: c.vals, baseline: clanBaseline(b, c), n: i })) };
+  if (T === 'clans') return { heads: ['Clan', 'Clan steward', 'Admin in charge'], base: true, rows: (b.clans || []).map((c, i) => ({ a: 'Clan ' + c.n, b: strip(c.lead, /^STEWARDS?\s+/i), c: strip(c.admin, /^ADMIN\s+/i), vals: c.vals, baseline: clanBaseline(b, c), n: i })) };
   return { heads: ['District', 'Mayor', ''], base: false, rows: b.districts.map((d, i) => ({ a: d.name, b: strip(d.mayor, /^MAYOR\s+/i), c: '', vals: d.vals, baseline: null, n: i })) };
 }
 function renderBackend() {
@@ -3357,7 +3357,7 @@ $('ckDriveOpen').onclick = async () => {
     ask({ title: 'Install on iPhone / iPad', body: '<p>In Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p><p class="hint">The app then opens full screen with its own icon and keeps working offline.</p>', ok: 'Got it', cancel: false });
   });
 
-  const APP_VERSION = 'lbd-v74';
+  const APP_VERSION = 'lbd-v75';
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
     let updating = false;
     const quietSignOut = async () => {
